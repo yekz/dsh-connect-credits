@@ -225,10 +225,35 @@ node lib/theme-patch.js           # 立刻修补
 右半边（模型 / 发送）始终显示：窄屏折行后它落在右边，是「当前用什么在答、
 发不发得出去」，随时要看。
 
+顺手把这一行下面的留白也收掉（原先行底 6px + 输入区底 4px，收起后只剩两颗小
+控件，空得明显）：
+
+```css
+[data-composer-card="true"] > [class$="_row"] { padding-bottom: 1px !important; row-gap: 6px !important }
+```
+
 认这一行的办法与 `dsh-pocket/client/mobile/mobile.css.ts` 一致 —— composer 卡片
 `[data-composer-card="true"]` 的直接子元素里唯一一个 `*_row`（宿主的 module 类名是
 `JZLxKW_row` 这种哈希名，只能按后缀认）。焦点靠 `:focus-within`：卡片里任何元素
 被聚焦都算，包括 `contenteditable` 的编辑区。菜单/弹层是 portal 出去的，不受影响。
+
+## 手机端隐藏输入 / 输出词数
+
+会话统计条（`dsh-claude-style` 画的 `.dsh-claude-inline-stats`）在窄屏会折行，
+折行后最占地方的就是中间那两个 `↑ 292,329,853 tok` / `↓ 1,322,254 tok`。手机上
+把这两段收掉，只留轮/步、tok/s、费用、总词数与缓存命中率、上下文环：
+
+```css
+@media (max-width:767px){
+  .dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(3),
+  .dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(4) { display: none !important }
+}
+```
+
+段是主题自己搭的，DOM 顺序固定 —— 轮/步、tok/s、↑输入、↓输出、费用、总词数、
+缓存命中，所以按 `nth-child(3)`/`(4)` 认，不依赖主题的哈希类名。主题的
+`data-dsh-claude-footer-detail=directions` 只改视觉 `order`，不改 DOM 顺序，选择器
+仍然对得上。别的主题没有这段 DOM，规则不会误伤。
 
 ## 模型名关键词高亮
 

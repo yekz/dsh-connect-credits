@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.10';
+    var BUILD = '1.11.12';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -126,6 +126,16 @@ window.__ModuleLoader__.load({
       // （卡片里唯一的 *_row 直接子元素），它的第一个孩子就是左半边那组工具。
       '@media (max-width:767px){',
       '[data-composer-card="true"]:not(:focus-within) > [class$="_row"] > :first-child{display:none!important}',
+      // 那一行下面原本还压着 6px 内边距 + 4px 外底边距，收起后右半边只有模型和
+      // 发送两颗小控件，这点留白就显空。手机上一起收掉，输入框离屏底更近。
+      '[data-composer-card="true"] > [class$="_row"]{padding-bottom:1px!important;row-gap:6px!important}',
+      // 手机上把「↑ 输入词数 / ↓ 输出词数」两段收掉：窄屏这行会折行，中间最长的
+      // 就是这两个六位到九位的 token 数，占了折行后的大半条。轮/步、tok/s、费用、
+      // 缓存命中率和上下文环留着 —— 这些一眼能看完。
+      // 段是主题 dsh-claude-style 自己搭的 .dsh-claude-inline-stats，DOM 顺序固定为
+      // 轮/步、tok/s、↑输入、↓输出、费用、总词数、缓存命中；隐藏第 3、4 段。
+      '.dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(3),',
+      '.dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(4){display:none!important}',
       '}',
       '.dcc-iconbtn:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary)}',
       '.dcc-iconbtn[data-spin="true"] svg{animation:dcc-spin 1s linear infinite}',
