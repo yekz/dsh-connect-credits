@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.3';
+    var BUILD = '1.11.4';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -109,13 +109,17 @@ window.__ModuleLoader__.load({
       '.dsh-mcp-quick-trigger:hover,',
       '.dsh-mcp-quick-trigger.sel,',
       '.dsh-mcp-quick-trigger:focus-visible{background:transparent!important;background-color:transparent!important;color:var(--dsw-alias-label-primary)!important}',
+      '.dcc-mini-lim{font-style:normal;flex:0 0 auto;font-size:9px;line-height:1.5;padding:0 4px;border-radius:4px;font-weight:600;white-space:nowrap;color:var(--dsw-alias-state-warn-primary, #e08a00);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e08a00) 14%, transparent)}',
       '.dcc-mini{display:flex;align-items:center;gap:6px;padding:2px 5px;font-size:11px;font-variant-numeric:tabular-nums}',
       '.dcc-mini .dcc-name{color:var(--dsw-alias-label-secondary)}',
 
       '.dcc-iconbtn:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary)}',
       '.dcc-iconbtn[data-spin="true"] svg{animation:dcc-spin 1s linear infinite}',
       '@keyframes dcc-spin{to{transform:rotate(360deg)}}',
-      '.dcc-total{display:flex;align-items:baseline;gap:7px;padding:7px 9px;border-radius:8px;background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));margin-bottom:9px}',
+      '.dcc-total{display:flex;align-items:baseline;flex-wrap:wrap;gap:7px;row-gap:3px;padding:7px 9px;border-radius:8px;background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));margin-bottom:9px}',
+      // 窄面板下这一行塞了三个指标（合计 / 限流 / 临期）。允许整块换行，但每个
+      // 指标内部不许折断，否则会出现「合计积/分」「临/期」这种断字。
+      '.dcc-total span,.dcc-total em{white-space:nowrap}',
       '.dcc-total b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-0.02em}',
       '.dcc-total span{color:var(--dsw-alias-label-secondary);font-size:10.5px}',
       '.dcc-total-exp{font-style:normal;margin-left:auto;display:flex;align-items:baseline;gap:4px}',
@@ -156,6 +160,19 @@ window.__ModuleLoader__.load({
       '.dcc-mtag{flex:0 0 auto;display:inline-flex;align-items:center;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;letter-spacing:0.01em;color:var(--dcc-mtag-color, var(--dsw-alias-brand-primary, #5686fe));background:color-mix(in srgb, var(--dcc-mtag-color, var(--dsw-alias-brand-primary, #5686fe)) 14%, transparent)}',
       '.dcc-mtag[data-tone="warm"]{color:var(--dsw-alias-state-warn-primary, #e08a00);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e08a00) 16%, transparent)}',
       '.dcc-mtag[data-tone="info"]{color:var(--dsw-alias-label-secondary, #70686a);background:var(--dsw-alias-interactive-bg-hover-solid, rgba(0,0,0,.06))}',
+
+      // 限流胶囊（模型行）和限流徽标（面板行）用同一套语义色：
+      // warn = 现在真的用不了；info = 排队 / 积分耗尽这类「换个账号或等一会」。
+      '.dcc-ltag{flex:0 0 auto;display:inline-flex;align-items:center;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;letter-spacing:0.01em;color:var(--dsw-alias-state-warn-primary, #e08a00);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e08a00) 16%, transparent)}',
+      '.dcc-ltag[data-tone="info"]{color:var(--dsw-alias-label-secondary, #70686a);background:var(--dsw-alias-interactive-bg-hover-solid, rgba(0,0,0,.06))}',
+            // 限流徽标单独占一段：面板只有 ~250px，塞进那一行会把账号名挤成「叶.」。
+      // 缩进 19px 对齐名字（行内 padding 5 + 圆点 4 + gap 6 + 一点余量）。
+      '.dcc-entry{border-radius:6px}',
+      '.dcc-entry:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-1))}',
+      '.dcc-limit-line{display:flex;margin:-1px 5px 2px 19px}',
+      '.dcc-limit{flex:0 0 auto;font-size:9px;line-height:1.5;padding:0 4px;border-radius:4px;font-weight:600;white-space:nowrap;color:var(--dsw-alias-state-warn-primary, #e08a00);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e08a00) 14%, transparent)}',
+      '.dcc-limit[data-tone="info"]{color:var(--dsw-alias-label-secondary, #70686a);background:var(--dsw-alias-interactive-bg-hover-solid, rgba(0,0,0,.06))}',
+      '.dcc-total-lim{font-style:normal;color:var(--dsw-alias-state-warn-primary, #e08a00);font-size:10.5px;font-weight:500}',
 
       // ── 模型名里的关键词高亮 ──────────────────────────────────────────────
       // 命中后整条模型名上色：只给 .dsh-claude-model-name 打一个 data-dcc-kw，
@@ -222,7 +239,6 @@ window.__ModuleLoader__.load({
       totals: { credits: 0, expiringSoon: 0, hasCredits: false },
       updatedAt: null,
       failures: 0,
-      lastError: null,
       freeModel: 'idle',
       freeModelReason: null,
       build: BUILD
@@ -392,6 +408,74 @@ window.__ModuleLoader__.load({
       return rounded.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
     }
 
+    // ── 限流 / 排队 ───────────────────────────────────────────────────────────
+    // 三个连接器都把「最近一次可用性探测」放在 pool.accounts[].probe：
+    //   { outcome, atMs, retryAtMs?, retrySource?, modelId?, queue?, message? }
+    // outcome 由各自的 exclusionOf() 判定，只有这几种代表「现在用不了」；
+    // 其余（ok / unavailable / failed / 证书类）不是限流，这里不画。
+    var LIMIT_KINDS = {
+      'rate-limited': { label: '限流', tone: 'warn' },
+      'model-busy': { label: '拥堵', tone: 'warn' },
+      queued: { label: '排队', tone: 'info' },
+      'out-of-credit': { label: '耗尽', tone: 'info' }
+    };
+
+    // 剩余时间压成一个能塞进 11px 行的短标签：25m / 2h13 / 3d。
+    function countdown(ms) {
+      if (!(ms > 0)) return '';
+      var minutes = Math.ceil(ms / 60000);
+      if (minutes < 60) return minutes + 'm';
+      var hours = Math.floor(minutes / 60);
+      var rest = minutes % 60;
+      if (hours < 24) return rest === 0 ? hours + 'h' : hours + 'h' + rest;
+      return Math.ceil(hours / 24) + 'd';
+    }
+
+    // 重置时刻写成本地时钟；跨天的补上日期，免得「20:41」被读成今天。
+    function untilText(untilMs, nowMs) {
+      var at = new Date(untilMs);
+      var now = new Date(nowMs);
+      var clock = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+      if (at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate()) return clock;
+      return (at.getMonth() + 1) + '-' + at.getDate() + ' ' + clock;
+    }
+
+    // 一个账号当前的限流结论；冷却已过或压根没限流就返回 null。
+    function limitOfAccount(account, nowMs) {
+      var probe = account && account.probe && typeof account.probe === 'object' ? account.probe : null;
+      var outcome = probe && typeof probe.outcome === 'string' ? probe.outcome : null;
+      var kind = outcome && LIMIT_KINDS[outcome] ? LIMIT_KINDS[outcome] : null;
+      var exclusive = typeof account.excludedBy === 'string' ? account.excludedBy : null;
+      // excludedBy 是池子自己的结论：probe 字段被裁剪时它仍说明「这个账号现在不能用」。
+      if (!kind && exclusive && LIMIT_KINDS[exclusive]) kind = LIMIT_KINDS[exclusive];
+      if (!kind) return null;
+      var until = probe ? numberOrNull(probe.retryAtMs) : null;
+      // 冷却过了就不再画：连接器下一次探测会自己把 outcome 翻成 ok。
+      if (until !== null && until <= nowMs) return null;
+      var queue = probe && probe.queue && typeof probe.queue === 'object' ? probe.queue : null;
+      var queueCount = queue ? numberOrNull(queue.queueCount) : null;
+      var modelId = probe && typeof probe.modelId === 'string' ? probe.modelId : null;
+      var message = probe && typeof probe.message === 'string' ? probe.message : '';
+      // 上游的 message 是一整段 JSON 信封，标题里只要那句人话。
+      var human = '';
+      var msgMatch = /"msg"\s*:\s*"([^"]+)"/.exec(message);
+      if (msgMatch) human = msgMatch[1];
+      else if (message !== '' && message.indexOf('{') !== 0) human = message;
+      var lines = [kind.label + (modelId ? ' · 这台模型：' + modelId : '')];
+      if (until !== null) lines.push(untilText(until, nowMs) + ' 重置（' + countdown(until - nowMs) + '后）');
+      if (queueCount !== null && queueCount > 0) lines.push('队列 ' + queueCount);
+      if (human) lines.push(human);
+      return {
+        kind: outcome || exclusive,
+        label: kind.label,
+        tone: kind.tone,
+        atMs: probe ? numberOrNull(probe.atMs) : null,
+        untilMs: until,
+        short: kind.label + (until !== null ? ' ' + countdown(until - nowMs) : ''),
+        title: lines.join('\n')
+      };
+    }
+
     function readAccounts(source, data) {
       var accounts = [];
       var pool = data && data.pool && Array.isArray(data.pool.accounts) ? data.pool.accounts : [];
@@ -406,7 +490,12 @@ window.__ModuleLoader__.load({
           credits: numberOrNull(account.credits),
           expiringSoon: numberOrNull(account.expiringSoon),
           current: account.current === true,
-          regionLabel: source.regionLabel
+          regionLabel: source.regionLabel,
+          // 限流结论来自 probe；member===false 的账号不参与服务，模型级
+          // 判定（见 buildModelLimits）会跳过它们。
+          member: account.member !== false,
+          limit: limitOfAccount(account, Date.now()),
+          probeModelId: account.probe && typeof account.probe.modelId === 'string' ? account.probe.modelId : null
         });
       }
       // 少数区域只投影当前账号（没有 pool）：退回到顶层 credits。
@@ -419,7 +508,10 @@ window.__ModuleLoader__.load({
             credits: total,
             expiringSoon: numberOrNull(credits.expiringSoon),
             current: true,
-            regionLabel: source.regionLabel
+            regionLabel: source.regionLabel,
+            member: true,
+            limit: null,
+            probeModelId: null
           });
         }
       }
@@ -803,6 +895,109 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // 模型级别的限流，只有「这台模型现在真的用不了」才画标记 —— 每一行都挂
+    // 一颗橙胶囊会把真正的问题淹掉。两条来源：
+    //   1. probe.modelId：所有探测过这台模型的账号都在限流 → 整体不可用；
+    //   2. workbuddy 的 busyLevels[modelId]：上游按模型报的拥堵档位。
+    // 渠道级兜底结论的有效期：超过这个时长的 probe 不再用来给整组模型盖戳。
+    var SOURCE_WIDE_TTL_MS = 30 * 60 * 1000;
+    var BUSY_LEVELS = {
+      congested: { label: '极度拥堵', weight: 3 },
+      unavailable: { label: '不可用', weight: 3 },
+      busy: { label: '轻微拥堵', weight: 2 }
+    };
+
+    function buildModelLimits(results, nowMs) {
+      var out = {};
+      for (var index = 0; index < results.length; index += 1) {
+        var source = SOURCES[index];
+        var result = results[index];
+        if (!source || !source.provider || !result || !result.ok) continue;
+        var models = result.models || [];
+        var busy = result.busyLevels && typeof result.busyLevels === 'object' ? result.busyLevels : {};
+        // 渠道级兜底：探测结论没带 modelId（例如 trae 国际版整账号 SOLO 配额耗尽），
+        // 但会员账号已经一个不剩 —— 那就不是某台模型的事，这个渠道的模型全都起不来。
+        // 反过来只要有一个账号报了具体 modelId，就说明是模型级的，别一竿子打翻。
+        var members = [];
+        var unattributed = 0;
+        for (var memberIndex = 0; memberIndex < result.accounts.length; memberIndex += 1) {
+          var memberAccount = result.accounts[memberIndex];
+          if (memberAccount.member === false) continue;
+          members.push(memberAccount);
+          if (memberAccount.limit && !memberAccount.probeModelId) unattributed += 1;
+        }
+        var sourceWide = null;
+        // 这条兜底只认「刚刚测过」的结论：probe 可能停在几个小时前的失败上，
+        // 拿它给整组模型盖戳会把已经恢复的渠道一直画成不可用。
+        var freshAt = nowMs - SOURCE_WIDE_TTL_MS;
+        if (members.length > 0 && unattributed === members.length) {
+          var wideLabel = members[0].limit ? members[0].limit.label : null;
+          var wideSoonest = null;
+          for (var wideIndex = 0; wideIndex < members.length; wideIndex += 1) {
+            var wideLimit = members[wideIndex].limit;
+            if (!wideLimit) { wideLabel = null; break; }
+            if (wideLimit.atMs === null || wideLimit.atMs < freshAt) { wideLabel = null; break; }
+            if (wideLimit.untilMs !== null && (wideSoonest === null || wideLimit.untilMs < wideSoonest)) wideSoonest = wideLimit.untilMs;
+          }
+          if (wideLabel) {
+            sourceWide = {
+              label: wideLabel,
+              short: wideLabel + (wideSoonest !== null ? ' ' + countdown(wideSoonest - nowMs) : ''),
+              tone: members[0].limit.tone || 'warn',
+              title: '这个渠道的 ' + members.length + ' 个会员账号都不可用' +
+                (wideSoonest !== null ? '，最早 ' + untilText(wideSoonest, nowMs) + ' 恢复' : '')
+            };
+          }
+        }
+        for (var modelIndex = 0; modelIndex < models.length; modelIndex += 1) {
+          var model = models[modelIndex];
+          var key = source.provider + '\u0000' + model.id;
+          // 按模型聚合探测结论：这台模型下「被试过」与「被试出来不能用」的账号数。
+          var tested = 0;
+          var limited = 0;
+          var soonest = null;
+          var label = null;
+          for (var accountIndex = 0; accountIndex < result.accounts.length; accountIndex += 1) {
+            var account = result.accounts[accountIndex];
+            if (account.probeModelId !== model.id) continue;
+            if (account.member === false) continue;
+            tested += 1;
+            if (!account.limit) continue;
+            limited += 1;
+            if (label === null) label = account.limit.label;
+            if (account.limit.untilMs !== null && (soonest === null || account.limit.untilMs < soonest)) soonest = account.limit.untilMs;
+          }
+          if (tested > 0 && limited === tested) {
+            out[key] = {
+              label: label || '限流',
+              short: (label || '限流') + (soonest !== null ? ' ' + countdown(soonest - nowMs) : ''),
+              tone: 'warn',
+              title: (tested === 1
+                ? '探测过的账号在这台模型上被限流'
+                : '这台模型上 ' + tested + ' 个账号都被限流') +
+                (soonest !== null ? '，最早 ' + untilText(soonest, nowMs) + ' 恢复' : '')
+            };
+            continue;
+          }
+          if (sourceWide) {
+            out[key] = sourceWide;
+            continue;
+          }
+          var level = typeof busy[model.id] === 'string' ? busy[model.id] : null;
+          var levelInfo = level && BUSY_LEVELS[level] ? BUSY_LEVELS[level] : null;
+          if (levelInfo) {
+            out[key] = {
+              label: levelInfo.label,
+              short: levelInfo.label,
+              tone: levelInfo.weight >= 3 ? 'warn' : 'info',
+              title: '上游报的拥堵档位：' + levelInfo.label
+            };
+          }
+        }
+      }
+      return out;
+    }
+
     function buildModelTags(results, extras) {
       var tags = {};
       var nowMs = Date.now();
@@ -847,11 +1042,39 @@ window.__ModuleLoader__.load({
     // 写入）。往 `.dsh-claude-model-line` 末尾追一颗胶囊；胶囊用 dcc-* 类名，
     // 主题的 sweep() 只清理它自己认识的选择器，因此不会把我们这棵节点删掉。
     var modelTags = null;
+    // 模型级限流徽标（provider + model → {label, short, tone, title}）。
+    // 和促销胶囊分开两份数据：促销是「便宜」，限流是「现在用不了」，两者的
+    // 更新节奏和取舍都不同，混在一个 map 里会互相覆盖。
+    var modelLimits = null;
     var applyingTags = false;
+
+    // 同一行里可能有两颗胶囊（促销 + 限流），按类名各自维护，互不干扰。
+    function syncChip(line, cls, tag) {
+      var existing = line.querySelector('.' + cls);
+      if (!tag) {
+        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+        return;
+      }
+      if (existing) {
+        if (existing.getAttribute('data-tag') === tag.text) {
+          existing.title = tag.title || '';
+          return;
+        }
+        if (existing.parentNode) existing.parentNode.removeChild(existing);
+      }
+      var chip = document.createElement('span');
+      chip.className = cls;
+      chip.setAttribute('data-tag', tag.text);
+      if (tag.tone) chip.setAttribute('data-tone', tag.tone);
+      if (tag.color) chip.style.setProperty('--dcc-mtag-color', tag.color);
+      if (tag.title) chip.title = tag.title;
+      chip.textContent = tag.text;
+      line.appendChild(chip);
+    }
 
     function applyModelTags() {
       if (applyingTags) return;
-      if (!modelTags) return;
+      if (!modelTags && !modelLimits) return;
       applyingTags = true;
       try {
         var rows = document.querySelectorAll('[data-dsh-claude-provider][data-dsh-claude-model]');
@@ -860,27 +1083,15 @@ window.__ModuleLoader__.load({
           var line = row.querySelector('.dsh-claude-model-line');
           if (!line) continue;
           var key = row.getAttribute('data-dsh-claude-provider') + '\u0000' + row.getAttribute('data-dsh-claude-model');
-          var tag = modelTags[key] || freeTagFromName(line);
-          var existing = line.querySelector('.dcc-mtag');
-          if (!tag) {
-            if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-            continue;
-          }
-          if (existing) {
-            if (existing.getAttribute('data-tag') === tag.text) {
-              existing.title = tag.title || '';
-              continue;
-            }
-            if (existing.parentNode) existing.parentNode.removeChild(existing);
-          }
-          var chip = document.createElement('span');
-          chip.className = 'dcc-mtag';
-          chip.setAttribute('data-tag', tag.text);
-          if (tag.tone) chip.setAttribute('data-tone', tag.tone);
-          if (tag.color) chip.style.setProperty('--dcc-mtag-color', tag.color);
-          if (tag.title) chip.title = tag.title;
-          chip.textContent = tag.text;
-          line.appendChild(chip);
+          var tag = (modelTags && modelTags[key]) || freeTagFromName(line);
+          syncChip(line, 'dcc-mtag', tag);
+          var limit = modelLimits ? modelLimits[key] : null;
+          // 限流胶囊只有「真的用不了」才有，数量远少于促销，排在它后面。
+          syncChip(line, 'dcc-ltag', limit ? {
+            text: limit.short || limit.label,
+            tone: limit.tone || 'warn',
+            title: limit.title
+          } : null);
         }
       } finally {
         applyingTags = false;
@@ -903,7 +1114,13 @@ window.__ModuleLoader__.load({
         if (data && typeof data === 'object' && typeof data.error === 'string') {
           return { ok: false, missing: true, reason: data.error };
         }
-        return { ok: true, accounts: readAccounts(source, data), models: readModels(data) };
+        return {
+          ok: true,
+          accounts: readAccounts(source, data),
+          models: readModels(data),
+          // workbuddy 独有：上游按模型报的拥堵档位（idle/normal/busy/congested/unavailable）。
+          busyLevels: data && data.busyLevels && typeof data.busyLevels === 'object' ? data.busyLevels : null
+        };
       } catch (error) {
         var timeout = error && error.name === 'AbortError';
         return { ok: false, missing: false, reason: timeout ? '读取超时' : '无法读取' };
@@ -1094,7 +1311,7 @@ window.__ModuleLoader__.load({
       }
 
       var visible = [];
-      var totals = { credits: 0, expiringSoon: 0, hasCredits: false };
+      var totals = { credits: 0, expiringSoon: 0, hasCredits: false, limited: 0 };
       var failures = 0;
       for (var groupIndex = 0; groupIndex < groups.length; groupIndex += 1) {
         var current = groups[groupIndex];
@@ -1103,6 +1320,10 @@ window.__ModuleLoader__.load({
         current.expiringSoon = 0;
         current.hasCredits = false;
         current.accountCount = 0;
+        current.limited = 0;
+        // 这组里最早解除限流的时间：收起态只显示一个倒计时，取最快的那个账号
+        // ——「还要等多久才能用上」比「有几个人在限流」更能指导下一步动作。
+        current.limitSoonestMs = null;
         current.multiRegion = false;
         var okBlocks = 0;
         for (var blockIndex = 0; blockIndex < current.blocks.length; blockIndex += 1) {
@@ -1121,6 +1342,15 @@ window.__ModuleLoader__.load({
             if (typeof account.expiringSoon === 'number') {
               current.expiringSoon += account.expiringSoon;
               totals.expiringSoon += account.expiringSoon;
+            }
+            // 限流是「现在用不了」的状态，和积分多少独立：只数个数。
+            if (account.limit) {
+              current.limited += 1;
+              totals.limited += 1;
+              var untilMs = account.limit.untilMs;
+              if (typeof untilMs === 'number' && (current.limitSoonestMs === null || untilMs < current.limitSoonestMs)) {
+                current.limitSoonestMs = untilMs;
+              }
             }
           }
         }
@@ -1144,6 +1374,7 @@ window.__ModuleLoader__.load({
         var built = buildGroups(results, freeModel.groups);
         if (!alive) return;
         modelTags = buildModelTags(results, [{ provider: 'trae', models: traeCatalog }]);
+        modelLimits = buildModelLimits(results, Date.now());
         applyModelTags();
         applyKeywordHighlight();
         patch({
@@ -1278,6 +1509,7 @@ window.__ModuleLoader__.load({
       nameNode.title = account.name || '未命名账号';
       row.appendChild(nameNode);
       if (block.regionLabel && group.multiRegion) row.appendChild(make('span', 'dcc-tag', block.regionLabel));
+      // 限流徽标贴着数字那一侧：左边是账号名，右边是积分，眼睛扫过一列就看得到。
       row.appendChild(make('span', 'dcc-credits', fmt(account.credits)));
       var expiring = make('span', 'dcc-expiring', fmt(account.expiringSoon));
       if (!(typeof account.expiringSoon === 'number' && account.expiringSoon > 0)) expiring.setAttribute('data-zero', 'true');
@@ -1285,8 +1517,19 @@ window.__ModuleLoader__.load({
       row.appendChild(expiring);
       row.title = (group.label || '') + ' · ' + (account.name || '') +
         '\n积分 ' + fmt(account.credits) + ' · 即将过期 ' + fmt(account.expiringSoon) +
-        (account.member ? '\n会员账号' : '');
-      return row;
+        (account.member ? '\n会员账号' : '') +
+        (account.limit ? '\n' + account.limit.title : '');
+      if (!account.limit) return row;
+      var chip = make('span', 'dcc-limit', account.limit.short || account.limit.label);
+      chip.setAttribute('data-tone', account.limit.tone || 'warn');
+      chip.title = account.limit.title || '';
+      var line = make('div', 'dcc-limit-line');
+      line.appendChild(chip);
+      var entry = make('div', 'dcc-entry');
+      entry.title = row.title;
+      entry.appendChild(row);
+      entry.appendChild(line);
+      return entry;
     }
 
     function groupNode(group) {
@@ -1296,6 +1539,11 @@ window.__ModuleLoader__.load({
       nameNode.title = group.label + ' · ' + group.accountCount + ' 个账号';
       head.appendChild(nameNode);
       if (group.tag) head.appendChild(make('span', 'dcc-tag', group.tag));
+      if (group.limited > 0) {
+        var groupLimit = make('span', 'dcc-limit', group.limited + ' ' + '限流');
+        groupLimit.title = group.label + ' · ' + group.limited + ' 个账号当前被限流或排队';
+        head.appendChild(groupLimit);
+      }
       var sumNode = make('span', 'dcc-credits', fmt(group.credits));
       sumNode.title = group.accountCount + ' 个账号 · 合计 ' + fmt(group.credits);
       head.appendChild(sumNode);
@@ -1351,6 +1599,11 @@ window.__ModuleLoader__.load({
           if (!(state.totals.expiringSoon > 0)) mobileValue.setAttribute('data-zero', 'true');
           mobileValue.title = '全部渠道合计即将过期 ' + fmt(state.totals.expiringSoon);
           mobileLine.appendChild(mobileValue);
+          if (state.totals.limited > 0) {
+            var mobileLim = make('em', 'dcc-mini-lim', state.totals.limited + ' 限流');
+            mobileLim.title = '有 ' + state.totals.limited + ' 个账号当前被限流、拥堵或排队';
+            mobileLine.appendChild(mobileLim);
+          }
           node.appendChild(mobileLine);
           return;
         }
@@ -1360,11 +1613,13 @@ window.__ModuleLoader__.load({
           node.appendChild(make('div', 'dcc-mini-empty', state.status === 'loading' ? '正在读取' : '没有读到账号'));
           return;
         }
-        // 收起态是「一眼看临期」用的，只留有临期积分的渠道；没有临期的那些
-        // 全都在这里堆着只会把真正要处理的挤下去。
+        // 收起态是「一眼看待办」用的：只留有临期积分的渠道，外加有限流账号的渠道
+        // ——「这台渠道现在用不了」比「即将过期」更急。其余渠道堆在这里只会把
+        // 真正要处理的挤下去。
         var miniGroups = [];
         for (var pickIndex = 0; pickIndex < state.groups.length; pickIndex += 1) {
-          if (state.groups[pickIndex].expiringSoon > 0) miniGroups.push(state.groups[pickIndex]);
+          var pickGroup = state.groups[pickIndex];
+          if (pickGroup.expiringSoon > 0 || pickGroup.limited > 0) miniGroups.push(pickGroup);
         }
         if (miniGroups.length === 0) {
           node.appendChild(make('div', 'dcc-mini-empty', '没有临期积分'));
@@ -1376,6 +1631,15 @@ window.__ModuleLoader__.load({
           var miniName = make('span', 'dcc-name', miniGroup.label);
           miniName.title = miniGroup.label + ' · ' + miniGroup.accountCount + ' 个账号';
           miniRow.appendChild(miniName);
+          if (miniGroup.limited > 0) {
+            var miniSoonest = miniGroup.limitSoonestMs;
+            var miniText = typeof miniSoonest === 'number' && miniSoonest > Date.now()
+              ? '限流 ' + countdown(miniSoonest - Date.now())
+              : '限流';
+            var miniLim = make('em', 'dcc-mini-lim', miniText);
+            miniLim.title = miniGroup.label + ' · ' + miniGroup.limited + ' 个账号当前被限流、拥堵或排队';
+            miniRow.appendChild(miniLim);
+          }
           var miniSum = make('span', 'dcc-credits', fmt(miniGroup.credits));
           miniSum.title = miniGroup.label + ' · 合计 ' + fmt(miniGroup.credits);
           miniRow.appendChild(miniSum);
@@ -1399,6 +1663,11 @@ window.__ModuleLoader__.load({
         } else {
           total.appendChild(make('b', null, fmt(state.totals.credits)));
           total.appendChild(make('span', null, '合计积分'));
+          if (state.totals.limited > 0) {
+            var limitSum = make('em', 'dcc-total-lim', state.totals.limited + ' 限流');
+            limitSum.title = '有 ' + state.totals.limited + ' 个账号当前被限流、拥堵或排队';
+            total.appendChild(limitSum);
+          }
           var expiringWrap = make('em', 'dcc-total-exp');
           expiringWrap.appendChild(make('span', 'dcc-total-exp-label', '临期'));
           expiringWrap.appendChild(make('span', 'dcc-total-exp-value', fmt(state.totals.expiringSoon)));
@@ -1419,7 +1688,6 @@ window.__ModuleLoader__.load({
           node.appendChild(make('div', 'dcc-empty', '没有读到任何账号'));
         }
 
-        if (state.lastError) node.appendChild(make('div', 'dcc-error', state.lastError));
 
         var foot = make('div', 'dcc-foot');
         if (state.freeModel === 'unavailable') {
@@ -1946,25 +2214,6 @@ window.__ModuleLoader__.load({
 
         patch({ shown: readShownFlag() });
 
-        ctx.effect(function () {
-          function onError(event) {
-            var message = event && event.message ? event.message : 'unknown error';
-            var text = '页面错误: ' + String(message).slice(0, 120);
-            if (store.get().lastError !== text) patch({ lastError: text });
-          }
-          function onRejection(event) {
-            var reason = event && event.reason;
-            var text = reason && reason.message ? reason.message : String(reason);
-            var line = '未处理异常: ' + String(text).slice(0, 120);
-            if (store.get().lastError !== line) patch({ lastError: line });
-          }
-          window.addEventListener('error', onError);
-          window.addEventListener('unhandledrejection', onRejection);
-          return function () {
-            window.removeEventListener('error', onError);
-            window.removeEventListener('unhandledrejection', onRejection);
-          };
-        }, 'dsh-connect-credits: error surface');
 
         ctx.effect(function () {
           refresh();
