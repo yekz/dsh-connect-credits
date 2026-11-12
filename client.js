@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.7';
+    var BUILD = '1.11.8';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -113,6 +113,8 @@ window.__ModuleLoader__.load({
       '.dcc-mini-lim[data-tone="ok"]{color:var(--dsw-alias-state-success-primary, #009273);background:color-mix(in srgb, var(--dsw-alias-state-success-primary, #009273) 14%, transparent)}',
       '.dcc-mini{display:flex;align-items:center;gap:3px;padding:2px 5px;font-size:11px;font-variant-numeric:tabular-nums}',
       '.dcc-mini .dcc-mini-lim{padding:0 2px}',
+      '.dcc-mini .dcc-name{flex:0 1 auto}',
+      '.dcc-mini .dcc-credits{margin-left:auto}',
       '.dcc-mini .dcc-expiring{font-size:10px}',
       '.dcc-mini .dcc-name{color:var(--dsw-alias-label-secondary)}',
 
@@ -1692,13 +1694,17 @@ window.__ModuleLoader__.load({
           // 收起态一行给两个数：绿色 `可用N`（还能用的账号数）、橙色 `限4m`
           // （这组里最快解限时间；没有恢复时间就只写 `限`）。两个都画出来，
           // 因为「还有没有得用」和「什么时候恢复」是两个独立的问题。
+          // `可用0` 不画：一个都没有可用的还在那儿写个 0，只是占位噪声，
+          // 橙色 `限` 已经把「这条渠道没人接活」说完了。
           // 整条渠道压根没有免费模型、也没被判死（例如 Trae 国内版）→ 不挂徽标。
           if (miniGroup.limitTracked && miniGroup.members > 0) {
             var usable = miniGroup.members - miniGroup.limitedMembers;
-            var miniOk = make('em', 'dcc-mini-lim', '可用' + usable);
-            miniOk.setAttribute('data-tone', 'ok');
-            miniOk.title = miniGroup.label + ' · ' + usable + ' 个会员账号还能用';
-            miniRow.appendChild(miniOk);
+            if (usable > 0) {
+              var miniOk = make('em', 'dcc-mini-lim', '可用' + usable);
+              miniOk.setAttribute('data-tone', 'ok');
+              miniOk.title = miniGroup.label + ' · ' + usable + ' 个会员账号还能用';
+              miniRow.appendChild(miniOk);
+            }
             if (miniGroup.limitedMembers > 0) {
               var miniSoonest = miniGroup.limitSoonestMs;
               var hasUntil = typeof miniSoonest === 'number' && miniSoonest > Date.now();
