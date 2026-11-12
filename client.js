@@ -1,8 +1,10 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.8.0';
+    var BUILD = '1.9.0';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
+    // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
+    var POSITION_KEY = 'dsh-connect-credits:position';
     var KEYWORD_KEY = 'dsh-connect-credits:keywords';
     var POLL_MS = 120000;
     var FETCH_TIMEOUT_MS = 30000;
@@ -64,6 +66,11 @@ window.__ModuleLoader__.load({
       '.dcc-mobile-value{color:var(--dsw-alias-state-warn-primary);font-size:13px;font-weight:600}',
       '.dcc-mobile-value[data-zero="true"]{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-weight:500}',
       '.dcc-panel[data-mobile="true"]{padding:5px 6px 5px}',
+      // 手机上面板可拖：标题栏当把手（正文仍可滚动），拖起来有个「抓着」的手感。
+      '.dcc-panel[data-mobile="true"] .dcc-head{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}',
+      '.dcc-panel[data-dragging="true"]{transition:none;cursor:grabbing}',
+      '.dcc-panel[data-dragging="true"] .dcc-head{cursor:grabbing}',
+      '.dcc-panel[data-dragging="true"]{box-shadow:0 12px 32px rgba(0,0,0,0.24),0 1px 2px rgba(0,0,0,0.08)}',
       '.dcc-mini{display:flex;align-items:center;gap:6px;padding:2px 5px;font-size:11px;font-variant-numeric:tabular-nums}',
       '.dcc-mini .dcc-name{color:var(--dsw-alias-label-secondary)}',
 
@@ -209,6 +216,29 @@ window.__ModuleLoader__.load({
 
     function writeShownFlag(shown) {
       try { window.localStorage.setItem(STORAGE_KEY, shown ? '1' : '0'); } catch (error) { /* storage may be unavailable */ }
+    }
+
+    // 位置 = 面板左上角占视口的比例（0–1）。用比例而不是像素，是因为手机
+    // 旋转、换机型、改字号都会让 pixel 偏移失效；比例在窄屏上也还能用。
+    function readSavedPosition() {
+      try {
+        var raw = window.localStorage.getItem(POSITION_KEY);
+        if (!raw) return null;
+        var saved = JSON.parse(raw);
+        if (!saved || typeof saved !== 'object') return null;
+        var x = Number(saved.x);
+        var y = Number(saved.y);
+        if (!isFinite(x) || !isFinite(y)) return null;
+        return { x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) };
+      } catch (error) { return null; }
+    }
+
+    function writeSavedPosition(x, y) {
+      try { window.localStorage.setItem(POSITION_KEY, JSON.stringify({ x: x, y: y })); } catch (error) { /* storage may be unavailable */ }
+    }
+
+    function clearSavedPosition() {
+      try { window.localStorage.removeItem(POSITION_KEY); } catch (error) { /* storage may be unavailable */ }
     }
 
     // ── 关键词高亮：配置 ──────────────────────────────────────────────────────
@@ -1381,6 +1411,8 @@ window.__ModuleLoader__.load({
         return;
       }
       hideForeignPanels();
+      // 手指按着的时候别来抢位置。
+      if (dragging) return;
       var mobile = isMobileLayout();
       node.setAttribute('data-mobile', mobile ? 'true' : 'false');
       if (node.parentNode !== document.body) document.body.appendChild(node);
@@ -1389,9 +1421,8 @@ window.__ModuleLoader__.load({
       if (mobile) {
         node.style.width = 'auto';
         node.style.maxWidth = Math.max(160, Math.round(window.innerWidth - 16)) + 'px';
-        node.style.left = '8px';
-        node.style.bottom = '8px';
         node.style.maxHeight = Math.max(160, Math.round(window.innerHeight - 24)) + 'px';
+        placeMobile(node);
         return;
       }
       node.style.removeProperty('max-width');
@@ -1412,6 +1443,143 @@ window.__ModuleLoader__.load({
       node.style.left = left + 'px';
       node.style.bottom = bottom + 'px';
       node.style.maxHeight = Math.max(160, room) + 'px';
+    }
+
+    // 拖拽后记住的位置（视口比例）。存在内存里，positionPanel 每 3 秒跑一次
+    // 也不会把它抢回默认的角落。
+    var dragPosition = null;
+    var dragging = false;
+
+    // 把比例换算成能落进视口的左上角像素。宽高在首次渲染前可能是 0，
+    // 这时退回一个保守估计，下一次 positionPanel 会自己纠正。
+    function placeMobile(node) {
+      var saved = dragPosition || readSavedPosition();
+      if (!saved) {
+        node.style.removeProperty('top');
+        node.style.left = '8px';
+        node.style.bottom = '8px';
+        return;
+      }
+      dragPosition = saved;
+      node.style.removeProperty('bottom');
+      var rect = node.getBoundingClientRect();
+      var width = rect.width || Math.min(window.innerWidth - 16, 260);
+      var height = rect.height || 180;
+      // 夹取边界必须和拖拽时的算法完全一致（贴边不留白），否则存下的
+      // 位置换算回来会被再夹一次，面板自己往左跳几像素。
+      var maxLeft = Math.max(0, window.innerWidth - width);
+      var maxTop = Math.max(0, window.innerHeight - height);
+      var left = Math.round(saved.x * (window.innerWidth - width));
+      var top = Math.round(saved.y * (window.innerHeight - height));
+      node.style.left = Math.max(0, Math.min(left, maxLeft)) + 'px';
+      node.style.top = Math.max(0, Math.min(top, maxTop)) + 'px';
+    }
+
+    // 松手时把像素位置折回 0–1 的比例存起来。
+    function saveDragPosition(node) {
+      var rect = node.getBoundingClientRect();
+      var spanX = window.innerWidth - rect.width;
+      var spanY = window.innerHeight - rect.height;
+      var x = spanX > 0 ? rect.left / spanX : 0;
+      var y = spanY > 0 ? rect.top / spanY : 0;
+      dragPosition = { x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) };
+      writeSavedPosition(dragPosition.x, dragPosition.y);
+    }
+
+    // 手机上把面板标题栏当把手：按住拖走，松手记住位置。
+    // 桌面端不启用 —— 那边的位置是贴着头像行算出来的，拖了也没意义。
+    function attachDrag(node) {
+      var startX = 0;
+      var startY = 0;
+      var originLeft = 0;
+      var originTop = 0;
+      var moved = false;
+      var active = false;
+
+      function onDown(event) {
+        if (!isMobileLayout()) return;
+        // 只有标题栏是把手：面板正文要能上下滚账号列表，在那里 preventDefault
+        // 会把滚动手势一起吃掉。
+        var target = event.target;
+        if (!target || !target.closest || !target.closest('.dcc-head')) return;
+        // 标题栏上的按钮照常点击，不要被拖拽吞掉。
+        if (target.closest('button')) return;
+        if (event.button !== undefined && event.button !== 0) return;
+        var rect = node.getBoundingClientRect();
+        active = true;
+        moved = false;
+        startX = event.clientX;
+        startY = event.clientY;
+        originLeft = rect.left;
+        originTop = rect.top;
+        // 拖拽期间不再让 positionPanel 参与，否则每 3 秒会和手指抢位置。
+        node.style.removeProperty('bottom');
+        node.style.left = originLeft + 'px';
+        node.style.top = originTop + 'px';
+        node.setAttribute('data-dragging', 'true');
+        if (typeof node.setPointerCapture === 'function' && event.pointerId !== undefined) {
+          try { node.setPointerCapture(event.pointerId); } catch (error) { /* 老宿主 */ }
+        }
+        event.preventDefault();
+      }
+
+      function onMove(event) {
+        if (!active) return;
+        var dx = event.clientX - startX;
+        var dy = event.clientY - startY;
+        if (!moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+        moved = true;
+        var rect = node.getBoundingClientRect();
+        var maxLeft = Math.max(0, window.innerWidth - rect.width);
+        var maxTop = Math.max(0, window.innerHeight - rect.height);
+        var left = Math.max(0, Math.min(originLeft + dx, maxLeft));
+        var top = Math.max(0, Math.min(originTop + dy, maxTop));
+        node.style.left = Math.round(left) + 'px';
+        node.style.top = Math.round(top) + 'px';
+        event.preventDefault();
+      }
+
+      function onUp() {
+        if (!active) return;
+        active = false;
+        node.removeAttribute('data-dragging');
+        dragging = false;
+        // 只是点一下没拖动：保持原样，别把「点标题栏」误记成一个位置。
+        if (moved) saveDragPosition(node);
+      }
+
+      function onDownStart() { dragging = true; }
+
+      node.addEventListener('pointerdown', function (event) { onDownStart(); onDown(event); });
+      node.addEventListener('pointermove', onMove);
+      node.addEventListener('pointerup', onUp);
+      node.addEventListener('pointercancel', onUp);
+      // 触摸设备上 pointer 事件可能被滚动吃掉，补一条 touchmove。
+      node.addEventListener('dblclick', function (event) {
+        var target = event.target;
+        if (!isMobileLayout() || !target || !target.closest || !target.closest('.dcc-head')) return;
+        resetDragPosition(node);
+      });
+      node.addEventListener('touchmove', function (event) {
+        if (!active || event.touches.length !== 1) return;
+        var touch = event.touches[0];
+        onMove({ clientX: touch.clientX, clientY: touch.clientY, preventDefault: function () { event.preventDefault(); } });
+      }, { passive: false });
+      node.addEventListener('touchend', onUp);
+      node.addEventListener('touchcancel', onUp);
+
+      return function () {
+        node.removeEventListener('pointerup', onUp);
+        node.removeEventListener('pointercancel', onUp);
+      };
+    }
+
+    // 双击标题栏回到默认角落（右下角贴边），顺便清掉记下的位置。
+    function resetDragPosition(node) {
+      clearSavedPosition();
+      dragPosition = null;
+      node.style.removeProperty('top');
+      positionPanel();
     }
 
     // 手机 / 窄窗口（<768px，与宿主移动端断点一致）：侧边栏变成抽屉，没有
@@ -1590,15 +1758,20 @@ window.__ModuleLoader__.load({
       panelNode = node;
       positionPanel();
       hideForeignPanels();
+      var detachDrag = attachDrag(node);
       renderPanel(node, store.get());
       var unsubscribe = store.subscribe(function (state) {
-        if (panelNode === node) renderPanel(node, state);
+        if (panelNode !== node) return;
+        renderPanel(node, state);
+        // 内容变了、高度就变了：拖过的位置要按新高度重新夹进视口。
+        if (isMobileLayout()) positionPanel();
       });
       window.addEventListener('resize', positionPanel);
       var timer = setInterval(positionPanel, 3000);
       return function () {
         unsubscribe();
         clearInterval(timer);
+        detachDrag();
         window.removeEventListener('resize', positionPanel);
         if (node.parentNode) node.parentNode.removeChild(node);
         if (panelNode === node) panelNode = null;
