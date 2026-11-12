@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.5.1';
+    var BUILD = '1.6.0';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     var POLL_MS = 120000;
     var FETCH_TIMEOUT_MS = 30000;
@@ -11,11 +11,11 @@ window.__ModuleLoader__.load({
     // `/plugins/<entry>/usage` 路由算好（Host 侧缓存），这里只读取与聚合。
     // trae 只有 cn 区域（region=global 返回 unknown region），故不请求。
     var SOURCES = [
-      { channel: 'workbuddy', channelLabel: 'WorkBuddy', entry: 'dsh-connect-workbuddy', region: 'cn', regionLabel: '国内' },
-      { channel: 'workbuddy', channelLabel: 'WorkBuddy', entry: 'dsh-connect-workbuddy', region: 'global', regionLabel: '国际' },
-      { channel: 'trae', channelLabel: 'Trae', entry: 'dsh-connect-trae', region: 'cn', regionLabel: '国内' },
-      { channel: 'qoder', channelLabel: 'Qoder', entry: 'dsh-connect-qoder', region: 'cn', regionLabel: '国内' },
-      { channel: 'qoder', channelLabel: 'Qoder', entry: 'dsh-connect-qoder', region: 'global', regionLabel: '国际' }
+      { channel: 'workbuddy', channelLabel: 'WorkBuddy', entry: 'dsh-connect-workbuddy', region: 'cn', regionLabel: '国内', provider: 'workbuddy' },
+      { channel: 'workbuddy', channelLabel: 'WorkBuddy', entry: 'dsh-connect-workbuddy', region: 'global', regionLabel: '国际', provider: 'workbuddy-global' },
+      { channel: 'trae', channelLabel: 'Trae', entry: 'dsh-connect-trae', region: 'cn', regionLabel: '国内', provider: 'trae' },
+      { channel: 'qoder', channelLabel: 'Qoder', entry: 'dsh-connect-qoder', region: 'cn', regionLabel: '国内', provider: 'qoder' },
+      { channel: 'qoder', channelLabel: 'Qoder', entry: 'dsh-connect-qoder', region: 'global', regionLabel: '国际', provider: 'qoder-global' }
     ];
 
     // our-free-model 的 13 个渠道：账号与积分由它的 channel pack 维护，页面侧
@@ -100,7 +100,16 @@ window.__ModuleLoader__.load({
       '.dcc-foot span{white-space:nowrap}',
       '.dcc-foot{justify-content:flex-end}',
       '.dcc-foot span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
-      '.dcc-foot span:last-child{flex:0 0 auto}'
+      '.dcc-foot span:last-child{flex:0 0 auto}',
+
+      // ── 模型列表里的促销胶囊 ──────────────────────────────────────────────
+      // 主题的模型选择器只有「名字（已含 · x0.00）」和主题自己的峰谷胶囊，
+      // 连接器算好的促销标签（限时免费/夜间折扣/订阅优先…）在这里补上。
+      // 类名刻意避开 dsh-claude-*：主题的 sweep() 只清理它自己认识的选择器，
+      // 用外来类名才不会在下一次重绘时被当成离群节点删掉。
+      '.dcc-mtag{flex:0 0 auto;display:inline-flex;align-items:center;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;letter-spacing:0.01em;color:var(--dcc-mtag-color, var(--dsw-alias-brand-primary, #5686fe));background:color-mix(in srgb, var(--dcc-mtag-color, var(--dsw-alias-brand-primary, #5686fe)) 14%, transparent)}',
+      '.dcc-mtag[data-tone="warm"]{color:var(--dsw-alias-state-warn-primary, #e08a00);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e08a00) 16%, transparent)}',
+      '.dcc-mtag[data-tone="info"]{color:var(--dsw-alias-label-secondary, #70686a);background:var(--dsw-alias-interactive-bg-hover-solid, rgba(0,0,0,.06))}'
     ].join('');
 
     function createStore(initial) {
@@ -210,6 +219,283 @@ window.__ModuleLoader__.load({
       return accounts;
     }
 
+    // ── 模型列表里的促销标签 ──────────────────────────────────────────────────
+    // 三个连接器都在自己的 `/usage` 里发布了模型目录，倍率已经由它们拼进
+    // `name`（` · x0.00`），促销则以结构化字段给出：
+    //   workbuddy → models[].promos[]（badge / hover / schedule / discount / priority）
+    //   qoder     → models[].promotion（badge.zh|en / description / window / timeZone）
+    //   trae      → 两者都没有，只有 id/name/contextWindow
+    // 这里只负责把它们换算成一颗胶囊，不改写主题自己的任何节点。
+
+    function readModels(data) {
+      var models = data && Array.isArray(data.models) ? data.models : [];
+      var out = [];
+      for (var index = 0; index < models.length; index += 1) {
+        var raw = models[index];
+        if (!raw || typeof raw !== 'object') continue;
+        // qoder 的模型主键是 `key`，workbuddy / trae 是 `id`。
+        var id = typeof raw.id === 'string' ? raw.id : (typeof raw.key === 'string' ? raw.key : '');
+        if (id === '') continue;
+        out.push({
+          id: id,
+          rate: numberOrNull(raw.creditMultiplier),
+          promos: Array.isArray(raw.promos) ? raw.promos : null,
+          promotion: raw.promotion && typeof raw.promotion === 'object' ? raw.promotion : null
+        });
+      }
+      return out;
+    }
+
+    function minutesOfClock(value) {
+      if (typeof value !== 'string') return null;
+      var match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+      if (!match) return null;
+      var hour = Number(match[1]);
+      var minute = Number(match[2]);
+      if (!isFinite(hour) || !isFinite(minute) || hour > 23 || minute > 59) return null;
+      return hour * 60 + minute;
+    }
+
+    // 按时区取「当天第几分钟」。读不懂的时区返回 null（判不了就不画），
+    // 绝不退回浏览器时区——那会让一个跨零点窗口在别的时区错位几小时。
+    function zonedMinutes(nowMs, timeZone) {
+      try {
+        var parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: timeZone || 'Asia/Shanghai',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        }).formatToParts(new Date(nowMs));
+        var hour = 0;
+        var minute = 0;
+        for (var index = 0; index < parts.length; index += 1) {
+          if (parts[index].type === 'hour') hour = Number(parts[index].value);
+          else if (parts[index].type === 'minute') minute = Number(parts[index].value);
+        }
+        if (!isFinite(hour) || !isFinite(minute)) return null;
+        return hour * 60 + minute;
+      } catch (error) { return null; }
+    }
+
+    function withinDailyWindows(windows, nowMinutes) {
+      for (var index = 0; index < windows.length; index += 1) {
+        var start = minutesOfClock(windows[index] && windows[index].start);
+        var end = minutesOfClock(windows[index] && windows[index].end);
+        if (start === null || end === null) continue;
+        if (start === end) return true;
+        if (end > start) {
+          if (nowMinutes >= start && nowMinutes < end) return true;
+        } else if (nowMinutes >= start || nowMinutes < end) return true;
+      }
+      return false;
+    }
+
+    // 促销自身的有效期（validFrom / validUntil），validUntil 是开区间。
+    function promoWithinAbsoluteWindow(promo, nowMs) {
+      var schedule = promo.schedule;
+      if (!schedule) return true;
+      if (typeof schedule.validFrom === 'number' && nowMs < schedule.validFrom) return false;
+      if (typeof schedule.validUntil === 'number' && nowMs >= schedule.validUntil) return false;
+      return true;
+    }
+
+    // 促销的每日时段；没有时段就是全时段，「时段发过但读不懂」一律视为未生效。
+    function promoWithinDailyWindow(promo, nowMs) {
+      var schedule = promo.schedule;
+      if (!schedule) return true;
+      if (schedule.dailyUnusable === true) return false;
+      if (!Array.isArray(schedule.daily) || schedule.daily.length === 0) return true;
+      var nowMinutes = zonedMinutes(nowMs, schedule.timezone);
+      if (nowMinutes === null) return false;
+      return withinDailyWindows(schedule.daily, nowMinutes);
+    }
+
+    function promoActiveAt(promo, nowMs) {
+      return promoWithinAbsoluteWindow(promo, nowMs) && promoWithinDailyWindow(promo, nowMs);
+    }
+
+    function promoPriorityOrder(a, b) {
+      var diff = (b.priority || 0) - (a.priority || 0);
+      if (diff !== 0) return diff;
+      if (a.source === b.source) return 0;
+      return a.source === 'promotion' ? -1 : 1;
+    }
+
+    // 取当前应当挂出来的那条促销：先找「确实在跑」的，再回落到不声张
+    // activeOnly 的常驻类（Pro Only / 订阅优先这种没有时段的规则）。
+    function selectPromoBadge(promos, nowMs) {
+      if (!Array.isArray(promos) || promos.length === 0) return null;
+      var sorted = promos.slice().sort(promoPriorityOrder);
+      var index;
+      for (index = 0; index < sorted.length; index += 1) {
+        var promo = sorted[index];
+        if (!promo || typeof promo !== 'object') continue;
+        if (promo.schedule !== undefined && promoActiveAt(promo, nowMs)) return promo;
+      }
+      for (index = 0; index < sorted.length; index += 1) {
+        var fallback = sorted[index];
+        if (!fallback || typeof fallback !== 'object') continue;
+        var badge = fallback.badge;
+        if (badge && badge.display === 'activeOnly') continue;
+        if (fallback.schedule && fallback.schedule.dailyUnusable === true) continue;
+        if (promoWithinAbsoluteWindow(fallback, nowMs)) return fallback;
+      }
+      return null;
+    }
+
+    function promoBadgeColor(promo) {
+      var color = promo && promo.badge && typeof promo.badge.color === 'string' ? promo.badge.color : null;
+      return color && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) ? color : null;
+    }
+
+    // 上游给的是品牌色，这里换算成我们能用的两个色调档：暖色偏提醒、冷色偏信息。
+    function promoBadgeTone(promo) {
+      var color = promoBadgeColor(promo);
+      if (!color) return null;
+      var hex = color.replace('#', '');
+      if (hex.length === 3) hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+      if (hex.length !== 6) return null;
+      var r = parseInt(hex.slice(0, 2), 16);
+      var g = parseInt(hex.slice(2, 4), 16);
+      var b = parseInt(hex.slice(4, 6), 16);
+      if (!isFinite(r) || !isFinite(g) || !isFinite(b)) return null;
+      if (g > r + 24 && g > b + 24) return null;
+      if (b > r + 24 && b > g + 8) return 'info';
+      if (r > b + 24) return 'warm';
+      return null;
+    }
+
+    function badgeText(badge, language) {
+      if (!badge || typeof badge !== 'object') return null;
+      var primary = language === 'en' ? badge.labelEn || badge.en : badge.label || badge.zh;
+      var secondary = language === 'en' ? badge.zh || badge.label : badge.en || badge.labelEn;
+      var text = primary || secondary;
+      return typeof text === 'string' && text !== '' ? text : null;
+    }
+
+    function promoHoverText(promo, language) {
+      var hover = promo.hover;
+      if (!hover || typeof hover !== 'object') return '';
+      var text = language === 'en' ? hover.textEn || hover.textZh : hover.textZh || hover.textEn;
+      return typeof text === 'string' ? text : '';
+    }
+
+    function qoderPromoTag(promo, nowMs) {
+      if (promo.windowUnreadable === true) return null;
+      var text = badgeText(promo.badge, 'zh');
+      if (!text) return null;
+      var window = promo.window && typeof promo.window === 'object' ? promo.window : null;
+      if (!window) return promo.active === true ? { text: text, tone: null, color: null, title: qoderPromoHover(promo) } : null;
+      var start = numberOrNull(window.startMinute);
+      var end = numberOrNull(window.endMinute);
+      if (start === null) start = minutesOfClock(window.start);
+      if (end === null) end = minutesOfClock(window.end);
+      if (start === null || end === null) return null;
+      if (start !== end) {
+        var nowMinutes = zonedMinutes(nowMs, promo.timeZone || 'Asia/Shanghai');
+        if (nowMinutes === null) return null;
+        var inside = start < end
+          ? nowMinutes >= start && nowMinutes < end
+          : nowMinutes >= start || nowMinutes < end;
+        if (!inside) return null;
+      }
+      return { text: text, tone: null, color: null, title: qoderPromoHover(promo) };
+    }
+
+    function qoderPromoHover(promo) {
+      var parts = [];
+      var description = promo.description && typeof promo.description === 'object' ? promo.description.zh || promo.description.en : promo.description;
+      if (typeof description === 'string' && description !== '') parts.push(description);
+      var window = promo.window;
+      if (window && window.start && window.end) {
+        parts.push(window.start + '–' + window.end + (promo.timeZone ? ' (' + promo.timeZone + ')' : ''));
+      }
+      return parts.join(' · ');
+    }
+
+    // 一颗模型行胶囊：文案 + 色调 + 悬停说明。
+    function modelTagOf(model, nowMs) {
+      var promo = selectPromoBadge(model.promos, nowMs);
+      if (promo) {
+        var text = badgeText(promo.badge, 'zh');
+        if (text) {
+          return {
+            text: text,
+            tone: promoBadgeColor(promo) ? null : promoBadgeTone(promo),
+            color: promoBadgeColor(promo),
+            title: promoHoverText(promo, 'zh')
+          };
+        }
+      }
+      if (model.promotion) {
+        var qoderTag = qoderPromoTag(model.promotion, nowMs);
+        if (qoderTag) return qoderTag;
+      }
+      // 倍率就是 0、又没有任何促销说明的模型，直接标成免费。
+      if (model.rate === 0) return { text: '免费', tone: 'info', color: null, title: '该模型当前按 0 倍率计费' };
+      return null;
+    }
+
+    function buildModelTags(results) {
+      var tags = {};
+      var nowMs = Date.now();
+      for (var index = 0; index < results.length; index += 1) {
+        var source = SOURCES[index];
+        var result = results[index];
+        if (!source || !source.provider || !result || !result.ok || !result.models) continue;
+        for (var modelIndex = 0; modelIndex < result.models.length; modelIndex += 1) {
+          var model = result.models[modelIndex];
+          var tag = modelTagOf(model, nowMs);
+          if (tag) tags[source.provider + '\u0000' + model.id] = tag;
+        }
+      }
+      return tags;
+    }
+
+    // 主题的行元素带 data-dsh-claude-provider / data-dsh-claude-model（由主题补丁
+    // 写入）。往 `.dsh-claude-model-line` 末尾追一颗胶囊；胶囊用 dcc-* 类名，
+    // 主题的 sweep() 只清理它自己认识的选择器，因此不会把我们这棵节点删掉。
+    var modelTags = null;
+    var applyingTags = false;
+
+    function applyModelTags() {
+      if (applyingTags) return;
+      if (!modelTags) return;
+      applyingTags = true;
+      try {
+        var rows = document.querySelectorAll('[data-dsh-claude-provider][data-dsh-claude-model]');
+        for (var index = 0; index < rows.length; index += 1) {
+          var row = rows[index];
+          var line = row.querySelector('.dsh-claude-model-line');
+          if (!line) continue;
+          var key = row.getAttribute('data-dsh-claude-provider') + '\u0000' + row.getAttribute('data-dsh-claude-model');
+          var tag = modelTags[key];
+          var existing = line.querySelector('.dcc-mtag');
+          if (!tag) {
+            if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+            continue;
+          }
+          if (existing) {
+            if (existing.getAttribute('data-tag') === tag.text) {
+              existing.title = tag.title || '';
+              continue;
+            }
+            if (existing.parentNode) existing.parentNode.removeChild(existing);
+          }
+          var chip = document.createElement('span');
+          chip.className = 'dcc-mtag';
+          chip.setAttribute('data-tag', tag.text);
+          if (tag.tone) chip.setAttribute('data-tone', tag.tone);
+          if (tag.color) chip.style.setProperty('--dcc-mtag-color', tag.color);
+          if (tag.title) chip.title = tag.title;
+          chip.textContent = tag.text;
+          line.appendChild(chip);
+        }
+      } finally {
+        applyingTags = false;
+      }
+    }
+
     async function readSource(source) {
       var url = '/plugins/' + source.entry + '/usage?region=' + encodeURIComponent(source.region);
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -226,7 +512,7 @@ window.__ModuleLoader__.load({
         if (data && typeof data === 'object' && typeof data.error === 'string') {
           return { ok: false, missing: true, reason: data.error };
         }
-        return { ok: true, accounts: readAccounts(source, data) };
+        return { ok: true, accounts: readAccounts(source, data), models: readModels(data) };
       } catch (error) {
         var timeout = error && error.name === 'AbortError';
         return { ok: false, missing: false, reason: timeout ? '读取超时' : '无法读取' };
@@ -415,6 +701,8 @@ window.__ModuleLoader__.load({
           report('free-model-empty', { counts: freeModel.counts || null });
         }
         if (!alive) return;
+        modelTags = buildModelTags(results);
+        applyModelTags();
         patch({
           status: 'ready',
           groups: built.groups,
@@ -827,6 +1115,47 @@ window.__ModuleLoader__.load({
             unmount();
           };
         }, 'dsh-connect-credits: panel');
+
+        ctx.effect(function () {
+          var pending = false;
+          function schedule() {
+            if (pending) return;
+            pending = true;
+            requestAnimationFrame(function () {
+              pending = false;
+              applyModelTags();
+            });
+          }
+          // 模型弹层每次打开、每次搜索都是整块重建，行节点全是新的；观察 body
+          // 的子树变化，把它们补齐。
+          // 只看「新增的节点里有没有模型行」：聊天流式输出会不停改动 body 的
+          // 其它子树，不加这层过滤就等于每帧都白扫一遍。
+          function involvesModelRows(record) {
+            var added = record.addedNodes;
+            if (!added || added.length === 0) return false;
+            for (var index = 0; index < added.length; index += 1) {
+              var node = added[index];
+              if (node.nodeType !== 1) continue;
+              if (node.matches('[data-dsh-claude-provider], .dsh-claude-model-popover')) return true;
+              if (node.querySelector('[data-dsh-claude-provider], .dsh-claude-model-popover')) return true;
+            }
+            return false;
+          }
+          var observer = typeof MutationObserver === 'function'
+            ? new MutationObserver(function (records) {
+                for (var index = 0; index < records.length; index += 1) {
+                  if (involvesModelRows(records[index])) { schedule(); return; }
+                }
+              })
+            : null;
+          if (observer) observer.observe(document.body, { childList: true, subtree: true });
+          // 促销窗口随分钟切换（夜间折扣、错峰折扣），开合时也要跟上。
+          var timer = setInterval(applyModelTags, 60000);
+          return function () {
+            if (observer) observer.disconnect();
+            clearInterval(timer);
+          };
+        }, 'dsh-connect-credits: model tags');
 
         report('apply', {
           version: BUILD,
