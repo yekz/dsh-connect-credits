@@ -1508,6 +1508,8 @@ window.__ModuleLoader__.load({
         var rect = node.getBoundingClientRect();
         active = true;
         moved = false;
+        // 只有真的抓住把手才让定时器让位；点正文不算。
+        dragging = true;
         startX = event.clientX;
         startY = event.clientY;
         originLeft = rect.left;
@@ -1540,17 +1542,17 @@ window.__ModuleLoader__.load({
       }
 
       function onUp() {
+        // 无条件复位：只按没拖、或在正文里按了一下，都不能把 dragging 留在真上，
+        // 否则 positionPanel 会一直提前返回，面板再也不重新定位。
+        dragging = false;
         if (!active) return;
         active = false;
         node.removeAttribute('data-dragging');
-        dragging = false;
         // 只是点一下没拖动：保持原样，别把「点标题栏」误记成一个位置。
         if (moved) saveDragPosition(node);
       }
 
-      function onDownStart() { dragging = true; }
-
-      node.addEventListener('pointerdown', function (event) { onDownStart(); onDown(event); });
+      node.addEventListener('pointerdown', onDown);
       node.addEventListener('pointermove', onMove);
       node.addEventListener('pointerup', onUp);
       node.addEventListener('pointercancel', onUp);
@@ -1569,6 +1571,8 @@ window.__ModuleLoader__.load({
       node.addEventListener('touchcancel', onUp);
 
       return function () {
+        node.removeEventListener('pointerdown', onDown);
+        node.removeEventListener('pointermove', onMove);
         node.removeEventListener('pointerup', onUp);
         node.removeEventListener('pointercancel', onUp);
       };
