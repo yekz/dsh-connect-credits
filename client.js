@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.4';
+    var BUILD = '1.11.5';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -52,7 +52,7 @@ window.__ModuleLoader__.load({
       '.dcc-chip-amount{font-variant-numeric:tabular-nums;letter-spacing:-0.01em;font-weight:500}',
       '.dcc-chip-alert{width:5px;height:5px;border-radius:50%;background:var(--dsw-alias-brand-primary);flex:0 0 auto}',
       '.dcc-panel{position:fixed;z-index:120;max-height:min(56vh,460px);overflow:auto;pointer-events:auto;background:var(--dsh-claude-card, var(--dsw-alias-bg-overlay, var(--dsw-alias-bg-layer-2)));color:var(--dsw-alias-label-primary);border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.16),0 1px 2px rgba(0,0,0,0.06);padding:8px 9px 7px;box-sizing:border-box;font-size:11.5px;line-height:1.5;text-align:left}',
-      '.dcc-panel[data-collapsed="true"]{padding:6px 9px 5px}',
+      '.dcc-panel[data-collapsed="true"]{padding:6px 9px 5px;touch-action:none}',
       '.dcc-panel{--dcc-w:264px;width:var(--dcc-w)}',
       '.dcc-anchor{display:none}',
       '.dcc-head-amount{margin-left:auto;margin-right:2px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:500}',
@@ -1841,6 +1841,10 @@ window.__ModuleLoader__.load({
     //     重排整块面板；transform 只在合成层平移，浏览器不重排。
     //  3. 事件流用 requestAnimationFrame 合并。一次手势可能来 2～3 个
     //     pointermove 才有一帧，直接写样式会白做多余的重绘。
+    // 拖完手指抬起，浏览器还会补一个 click：收起态整块是「点一下展开」的热区，
+    // 不挡住就会一拖就展开。记一个时间戳，短窗口内把 click 吃掉。
+    var dragEndedAt = 0;
+
     function attachDrag(node) {
       var startX = 0;
       var startY = 0;
@@ -1874,9 +1878,13 @@ window.__ModuleLoader__.load({
         // 只有标题栏是把手：面板正文要能上下滚账号列表，在那里 preventDefault
         // 会把滚动手势一起吃掉。
         var target = event.target;
-        if (!target || !target.closest || !target.closest('.dcc-head')) return;
-        // 标题栏上的按钮照常点击，不要被拖拽吞掉。
-        if (target.closest('button')) return;
+        // 收起态没有标题栏，整块就是一行药丸：它自己当把手，不然收起后挪不动。
+        var collapsed = node.getAttribute('data-collapsed') === 'true';
+        if (!collapsed) {
+          if (!target || !target.closest || !target.closest('.dcc-head')) return;
+        }
+        // 把手上的按钮照常点击，不要被拖拽吞掉。
+        if (target && target.closest && target.closest('button')) return;
         if (event.button !== undefined && event.button !== 0) return;
         if (typeof event.isPrimary === 'boolean' && !event.isPrimary) return;
         var rect = node.getBoundingClientRect();
@@ -1927,6 +1935,7 @@ window.__ModuleLoader__.load({
         node.style.removeProperty('transform');
         // 只是点一下没拖动：保持原样，别把「点标题栏」误记成一个位置。
         if (!moved) return;
+        dragEndedAt = Date.now();
         // 落位：把合成层上的位移结算成真实的 left/top，再存比例。
         node.style.left = Math.round(originLeft + lastDx) + 'px';
         node.style.top = Math.round(originTop + lastDy) + 'px';
@@ -2166,6 +2175,8 @@ window.__ModuleLoader__.load({
       document.addEventListener('pointerdown', onDocPointerDown, true);
       // 收起态没有标题栏（已用 CSS 藏掉），整块面板都是「点一下展开」的热区。
       function onPanelClick() {
+        // 刚拖过：这次 click 是拖拽的尾巴，不是「点一下展开」。
+        if (Date.now() - dragEndedAt < 400) return;
         if (store.get().shown) return;
         patch({ shown: true });
         writeShownFlag(true);
