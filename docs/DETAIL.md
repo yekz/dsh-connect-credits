@@ -212,13 +212,18 @@ node lib/theme-patch.js           # 立刻修补
 
 ## 手机端输入区工具条按需出现
 
-手机上输入框下面那行（`+` / 「标准」/「完全权限」/ 模型 / 发送）常驻会白白吃掉
-一条高度，键盘一弹更挤。窄屏（`max-width: 767px`，与插件自己的 `isMobileLayout()`
-同一个断点）下改成只有**正在往输入框里打字**时才出现：
+手机上输入框下面那行常驻会白白吃掉一条高度，键盘一弹更挤。窄屏
+（`max-width: 767px`，与插件自己的 `isMobileLayout()` 同一个断点）下只收**左半边**
+（`+` / 「标准」/「完全权限」）——它只有准备输入时才用得上：
 
 ```css
-[data-composer-card="true"]:not(:focus-within) > [class$="_row"] { display: none !important }
+[data-composer-card="true"]:not(:focus-within) > [class$="_row"] > :first-child {
+  display: none !important
+}
 ```
+
+右半边（模型 / 发送）始终显示：窄屏折行后它落在右边，是「当前用什么在答、
+发不发得出去」，随时要看。
 
 认这一行的办法与 `dsh-pocket/client/mobile/mobile.css.ts` 一致 —— composer 卡片
 `[data-composer-card="true"]` 的直接子元素里唯一一个 `*_row`（宿主的 module 类名是

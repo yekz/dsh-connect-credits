@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.9';
+    var BUILD = '1.11.10';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -118,13 +118,14 @@ window.__ModuleLoader__.load({
       '.dcc-mini .dcc-expiring{font-size:10px}',
       '.dcc-mini .dcc-name{color:var(--dsw-alias-label-secondary)}',
 
-      // 手机上输入区那一行工具条（＋ / 标准 / 完全权限 / 模型 / 发送）平时不该占地方：
-      // 屏幕窄、键盘一弹就顶掉半屏，这一行却始终杵在输入框下面。改成只有真的在
-      // 往输入框里打字（composer 卡片内有焦点）时才出现。
-      // 认它用 [class$="_row"]：dsh-pocket 的 mobile.css 就是这么选 composer 那一行的
-      // （卡片里唯一的 *_row 直接子元素），比数层级稳。
+      // 手机上输入区那一行平时不该占整条：屏幕窄、键盘一弹就顶掉半屏，
+      // 左半边（＋ / 标准 / 完全权限）始终杵在输入框下面。
+      // 只收左半边，右半边（模型 / 发送）照常显示——窄屏折行后它就落在右边，
+      // 那是「当前用什么在答、发不发得出去」，随时要看。
+      // 认法用 [class$="_row"]：dsh-pocket 的 mobile.css 就是这么选 composer 那一行
+      // （卡片里唯一的 *_row 直接子元素），它的第一个孩子就是左半边那组工具。
       '@media (max-width:767px){',
-      '[data-composer-card="true"]:not(:focus-within) > [class$="_row"]{display:none!important}',
+      '[data-composer-card="true"]:not(:focus-within) > [class$="_row"] > :first-child{display:none!important}',
       '}',
       '.dcc-iconbtn:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary)}',
       '.dcc-iconbtn[data-spin="true"] svg{animation:dcc-spin 1s linear infinite}',
