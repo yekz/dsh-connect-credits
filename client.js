@@ -1,22 +1,22 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.10.0';
+    var BUILD = '1.11.0';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
     var KEYWORD_KEY = 'dsh-connect-credits:keywords';
     var POLL_MS = 120000;
     var FETCH_TIMEOUT_MS = 30000;
-    var REPORT_URL = '/plugins/dsh-connect-credits/report';
 
     // 每个渠道的每个区域都是一个独立账号池；数据由该连接器插件自己的
     // `/plugins/<entry>/usage` 路由算好（Host 侧缓存），这里只读取与聚合。
-    // trae 只有 cn 区域（region=global 返回 unknown region），故不请求。
+    // trae 有 cn / ai 两个区域（region=global 是无效值，不请求）。
     var SOURCES = [
       { channel: 'workbuddy', channelLabel: 'WorkBuddy', entry: 'dsh-connect-workbuddy', region: 'cn', regionLabel: '国内', provider: 'workbuddy' },
       { channel: 'workbuddy', channelLabel: 'WorkBuddy', entry: 'dsh-connect-workbuddy', region: 'global', regionLabel: '国际', provider: 'workbuddy-global' },
       { channel: 'trae', channelLabel: 'Trae', entry: 'dsh-connect-trae', region: 'cn', regionLabel: '国内', provider: 'trae' },
+      { channel: 'trae', channelLabel: 'Trae', entry: 'dsh-connect-trae', region: 'ai', regionLabel: '国际', provider: 'trae-global' },
       { channel: 'qoder', channelLabel: 'Qoder', entry: 'dsh-connect-qoder', region: 'cn', regionLabel: '国内', provider: 'qoder' },
       { channel: 'qoder', channelLabel: 'Qoder', entry: 'dsh-connect-qoder', region: 'global', regionLabel: '国际', provider: 'qoder-global' }
     ];
@@ -66,20 +66,44 @@ window.__ModuleLoader__.load({
       '.dcc-mobile-value{color:var(--dsw-alias-state-warn-primary);font-size:13px;font-weight:600}',
       '.dcc-mobile-value[data-zero="true"]{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-weight:500}',
       '.dcc-panel[data-mobile="true"]{padding:5px 6px 5px}',
+      // 收起态只留最紧凑的内容：标题栏（积分总览 / 设置 / 刷新 / 展开）整条藏掉，
+      // 整块面板都是「点一下展开」的热区，桌面和手机一致。
+      '.dcc-panel[data-collapsed="true"] .dcc-head{display:none}',
+      '.dcc-panel[data-collapsed="true"]{cursor:pointer}',
       // 手机上面板可拖：标题栏当把手（正文仍可滚动），拖起来有个「抓着」的手感。
       '.dcc-panel[data-mobile="true"] .dcc-head{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}',
       '.dcc-panel[data-dragging="true"]{transition:none;cursor:grabbing}',
       '.dcc-panel[data-dragging="true"] .dcc-head{cursor:grabbing}',
       '.dcc-panel[data-dragging="true"]{box-shadow:0 12px 32px rgba(0,0,0,0.24),0 1px 2px rgba(0,0,0,0.08)}',
       // 页脚的「标准」和「完全权限」原本是带外框的胶囊，和输入区的其它控件抢视觉重量。
-      // 压成基础文字样式：没有底色、没有描边、没有内阴影，悬停也不变色。
-      // 用 slot 属性定位（宿主的类名是哈希过的），并加 !important 压过主题与宿主规则。
+      // 压成基础文字样式。宿主类名是哈希过的，用 data-slot 定位；把会重新加回
+      // 底色/内阴影的状态列全（hover / focus-visible / data-active / data-open /
+      // aria-expanded / aria-pressed），否则点一下或聚焦时外框又会冒出来。
       '[data-slot="conversation.input.left"] button,',
-      '[data-slot="conversation.input.permission"] button{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important;padding-left:2px!important;padding-right:2px!important}',
+      '[data-slot="conversation.input.permission"] button{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important;border-color:transparent!important;padding-left:2px!important;padding-right:2px!important}',
       '[data-slot="conversation.input.left"] button:hover,',
       '[data-slot="conversation.input.permission"] button:hover,',
+      '[data-slot="conversation.input.left"] button:focus,',
+      '[data-slot="conversation.input.permission"] button:focus,',
+      '[data-slot="conversation.input.left"] button:focus-visible,',
+      '[data-slot="conversation.input.permission"] button:focus-visible,',
+      '[data-slot="conversation.input.left"] button:active,',
+      '[data-slot="conversation.input.permission"] button:active,',
       '[data-slot="conversation.input.left"] button[aria-expanded="true"],',
-      '[data-slot="conversation.input.permission"] button[aria-expanded="true"]{background:transparent!important;box-shadow:none!important}',
+      '[data-slot="conversation.input.permission"] button[aria-expanded="true"],',
+      '[data-slot="conversation.input.left"] button[aria-pressed="true"],',
+      '[data-slot="conversation.input.permission"] button[aria-pressed="true"],',
+      '[data-slot="conversation.input.left"] button[data-active],',
+      '[data-slot="conversation.input.permission"] button[data-active],',
+      '[data-slot="conversation.input.left"] button[data-open="true"],',
+      '[data-slot="conversation.input.permission"] button[data-open="true"]{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important;border-color:transparent!important}',
+      // dsh-armory 的「技能 / MCP / 专家」快捷按钮：去掉它自带的品牌色底，文字落到
+      // 宿主的主文字色，和输入区其它纯文字控件一致。默认 / hover / .sel / 聚焦
+      // 四种状态都要压，否则点开菜单或聚焦时底色又会回来。
+      '.dsh-mcp-quick-trigger,',
+      '.dsh-mcp-quick-trigger:hover,',
+      '.dsh-mcp-quick-trigger.sel,',
+      '.dsh-mcp-quick-trigger:focus-visible{background:transparent!important;background-color:transparent!important;color:var(--dsw-alias-label-primary)!important}',
       '.dcc-mini{display:flex;align-items:center;gap:6px;padding:2px 5px;font-size:11px;font-variant-numeric:tabular-nums}',
       '.dcc-mini .dcc-name{color:var(--dsw-alias-label-secondary)}',
 
@@ -180,18 +204,6 @@ window.__ModuleLoader__.load({
           return function () { listeners.delete(listener); };
         }
       };
-    }
-
-    // 诊断：把「client 半边到底有没有跑起来、读到了什么」报给 Host 侧那一条
-    // 只写日志的路由。没有这条通道时，侧边栏槽位注册成功与否在界面上看不出来。
-    function report(stage, detail) {
-      try {
-        fetch(REPORT_URL, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ stage: stage, detail: detail === undefined ? null : detail })
-        }).catch(function () { /* diagnostics must never break the UI */ });
-      } catch (error) { /* ignore */ }
     }
 
     var store = createStore({
@@ -333,15 +345,13 @@ window.__ModuleLoader__.load({
       if (!text) return 0;
       var lower = text.toLowerCase();
       var best = 0;
-      var bestLength = 0;
       for (var index = 0; index < rules.length; index += 1) {
         var needle = rules[index].word.toLowerCase();
         if (!needle || lower.indexOf(needle) < 0) continue;
-        // 同一条名字命中多组时取最长的那个词所属的组，颜色不会来回跳。
-        if (needle.length > bestLength) {
-          best = rules[index].group;
-          bestLength = needle.length;
-        }
+        // 同一条名字命中多组时组号小的优先（用户按组排过优先级）：
+        // "deepseek V4.1-Flash" 同时命中 V4.1 和 flash，应算第 1 组，
+        // 不能被更长的 flash 抢到第 3 组去。
+        if (best === 0 || rules[index].group < best) best = rules[index].group;
       }
       return best;
     }
@@ -1049,28 +1059,8 @@ window.__ModuleLoader__.load({
       return { ok: true, groups: groups, counts: counts };
     }
 
-    // 临时探针：确认页脚两个胶囊真的没有外框了。
-    function probeChips() {
-      try {
-        var out = [];
-        var sel = '[data-slot="conversation.input.left"] button, [data-slot="conversation.input.permission"] button';
-        var list = document.querySelectorAll(sel);
-        for (var i = 0; i < list.length; i += 1) {
-          var cs = getComputedStyle(list[i]);
-          out.push({
-            text: (list[i].textContent || '').trim().slice(0, 10),
-            cls: String(list[i].className).slice(0, 30),
-            bg: cs.backgroundColor,
-            shadow: cs.boxShadow,
-            border: cs.borderTopWidth + ' ' + cs.borderTopStyle,
-            pad: cs.padding
-          });
-        }
-        report('chip-check', out);
-      } catch (error) { /* ignore */ }
-    }
-
-    function buildGroups(results, extraGroups) {      var groups = [];
+    function buildGroups(results, extraGroups) {
+      var groups = [];
       for (var index = 0; index < SOURCES.length; index += 1) {
         var source = SOURCES[index];
         var result = results[index] || { ok: false, missing: false, reason: '未读取' };
@@ -1144,10 +1134,6 @@ window.__ModuleLoader__.load({
         var traeCatalog = await readTraeCatalog(force === true);
         var freeModel = await readFreeModel();
         var built = buildGroups(results, freeModel.groups);
-        if (freeModel.ok && freeModel.groups.length === 0 && !reportedEmptyFreeModel) {
-          reportedEmptyFreeModel = true;
-          report('free-model-empty', { counts: freeModel.counts || null });
-        }
         if (!alive) return;
         modelTags = buildModelTags(results, [{ provider: 'trae', models: traeCatalog }]);
         applyModelTags();
@@ -1173,8 +1159,6 @@ window.__ModuleLoader__.load({
     // 把面板作为它的绝对定位子节点插进去：面板永远贴在账号行上方，宽度自动跟随
     // 侧边栏（折叠成窄轨时也跟着变窄），且不受共享按钮区的挤压。
     var panelNode = null;
-    var reportedEmptyFreeModel = false;
-    var reportedGeometry = false;
     var panelHost = null;
 
     // 同一个页面里可能同时活着一份旧插件实例：宿主热更新时老的 apply 不会立刻
@@ -1259,7 +1243,7 @@ window.__ModuleLoader__.load({
       refresh: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 8a5.2 5.2 0 1 1-1.7-3.85"/><path d="M13.4 2.9v3.4h-3.4"/></svg>',
       down: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 6.4 8 10.2l3.8-3.8"/></svg>',
       up: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 9.6 8 5.8l3.8 3.8"/></svg>',
-      gear: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.1"/><path d="M8 1.9v1.6M8 12.5v1.6M1.9 8h1.6M12.5 8h1.6M3.7 3.7l1.1 1.1M11.2 11.2l1.1 1.1M12.3 3.7l-1.1 1.1M4.8 11.2l-1.1 1.1"/></svg>',
+      gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
       close: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.6l6.8 6.8M11.4 4.6l-6.8 6.8"/></svg>'
     };
 
@@ -1353,6 +1337,7 @@ window.__ModuleLoader__.load({
             return;
           }
           var mobileLine = make('div', 'dcc-mobile-line');
+          mobileLine.title = '点击展开积分明细';
           mobileLine.appendChild(make('span', 'dcc-mobile-label', '临期'));
           var mobileValue = make('span', 'dcc-mobile-value', fmt(state.totals.expiringSoon));
           if (!(state.totals.expiringSoon > 0)) mobileValue.setAttribute('data-zero', 'true');
@@ -1361,8 +1346,8 @@ window.__ModuleLoader__.load({
           node.appendChild(mobileLine);
           return;
         }
-        // 桌面收起态是一张「渠道 / 总分 / 临期」三列表：面板压到最矮，
-        // 仍能一眼看出哪家还剩多少、哪家快过期了。
+        // 桌面收起态只列有临期积分的渠道，压到最矮；不显示表头，
+        // 免得多一行字把真正要处理的挤下去。
         if (state.groups.length === 0) {
           node.appendChild(make('div', 'dcc-mini-empty', state.status === 'loading' ? '正在读取' : '没有读到账号'));
           return;
@@ -1377,11 +1362,6 @@ window.__ModuleLoader__.load({
           node.appendChild(make('div', 'dcc-mini-empty', '没有临期积分'));
           return;
         }
-        var miniHead = make('div', 'dcc-colhead');
-        miniHead.appendChild(make('span', 'dcc-name', '渠道'));
-        miniHead.appendChild(make('span', 'dcc-credits', '总分'));
-        miniHead.appendChild(make('span', 'dcc-expiring', '临期'));
-        node.appendChild(miniHead);
         for (var miniIndex = 0; miniIndex < miniGroups.length; miniIndex += 1) {
           var miniGroup = miniGroups[miniIndex];
           var miniRow = make('div', 'dcc-mini');
@@ -1528,10 +1508,6 @@ window.__ModuleLoader__.load({
       left = Math.max(8, Math.min(left, viewWidth - 8 - width));
       var bottom = row ? Math.round(window.innerHeight - row.top + 8) : 72;
       var room = row ? Math.round(row.top - 12) : Math.round(window.innerHeight - 80);
-      if (!reportedGeometry) {
-        reportedGeometry = true;
-        report('panel-geometry', { width: width, left: left, column: row ? Math.round(row.column) : 0, colLeft: row ? Math.round(row.colLeft) : 0, rowLeft: row ? Math.round(row.left) : 0, viewport: [window.innerWidth, window.innerHeight] });
-      }
       node.style.width = width + 'px';
       node.style.left = left + 'px';
       node.style.bottom = bottom + 'px';
@@ -1856,8 +1832,29 @@ window.__ModuleLoader__.load({
       positionPanel();
       hideForeignPanels();
       var detachDrag = attachDrag(node);
-      setTimeout(probeChips, 3000);
       renderPanel(node, store.get());
+      // 点页面空白处自动收起（展开态才收起，避免误触把用户正在看的内容折掉）。
+      // 设置窗口挂在面板外、由它自己在 document capture 阶段处理关闭；这里要把它
+      // 也算作「面板内」，否则点设置窗口会把面板一起收掉。
+      function onDocPointerDown(event) {
+        if (!store.get().shown) return;
+        var target = event.target;
+        if (target && target instanceof Node) {
+          if (node.contains(target)) return;
+          var settings = document.querySelector('.dcc-settings');
+          if (settings && settings.contains(target)) return;
+        }
+        patch({ shown: false });
+        writeShownFlag(false);
+      }
+      document.addEventListener('pointerdown', onDocPointerDown, true);
+      // 收起态没有标题栏（已用 CSS 藏掉），整块面板都是「点一下展开」的热区。
+      function onPanelClick() {
+        if (store.get().shown) return;
+        patch({ shown: true });
+        writeShownFlag(true);
+      }
+      node.addEventListener('click', onPanelClick);
       var unsubscribe = store.subscribe(function (state) {
         if (panelNode !== node) return;
         renderPanel(node, state);
@@ -1870,6 +1867,8 @@ window.__ModuleLoader__.load({
         unsubscribe();
         clearInterval(timer);
         detachDrag();
+        document.removeEventListener('pointerdown', onDocPointerDown, true);
+        node.removeEventListener('click', onPanelClick);
         window.removeEventListener('resize', positionPanel);
         if (node.parentNode) node.parentNode.removeChild(node);
         if (panelNode === node) panelNode = null;
@@ -1954,6 +1953,72 @@ window.__ModuleLoader__.load({
           };
         }, 'dsh-connect-credits: panel');
 
+        // dsh-armory 把「技能 / MCP / 专家」快捷按钮注册在输入区右侧槽位。用户要它
+        // 排在左侧 GenUI「标准」提示词按钮前面：把它整块搬到左槽位的最前面。
+        // 只搬节点、不克隆 —— 菜单是它的子节点（position:fixed，坐标按 trigger 的
+        // getBoundingClientRect 实测），搬过去后点击和弹层定位都照常工作。
+        ctx.effect(function () {
+          var quickSel = '.dsh-mcp-quick';
+          var leftSel = '[data-slot="conversation.input.left"]';
+          var patchedParent = null;
+          var originalRemoveChild = null;
+
+          // React 的删除会调用旧父节点的 removeChild(node)。节点已被搬走时这会抛
+          // NotFoundError，进而可能把整个输入区卸载掉。给旧父节点包一层宽容的
+          // removeChild：只在这个特定节点「已不是它的子节点」时安静放过。
+          function guardReactRemoval(parent, node) {
+            if (patchedParent === parent) return;
+            if (patchedParent && originalRemoveChild) {
+              try { patchedParent.removeChild = originalRemoveChild; } catch (error) { /* ignore */ }
+            }
+            patchedParent = parent;
+            originalRemoveChild = parent ? parent.removeChild : null;
+            if (!parent) return;
+            parent.removeChild = function (child) {
+              if (child === node && child.parentNode !== parent) return child;
+              return originalRemoveChild.call(parent, child);
+            };
+          }
+
+          function placeQuickTrigger() {
+            var node = document.querySelector(quickSel);
+            var left = document.querySelector(leftSel);
+            if (!node || !left) return;
+            var previousParent = node.parentNode;
+            if (previousParent && previousParent !== left) guardReactRemoval(previousParent, node);
+            // 已经排在最前面就别再动，避免 MutationObserver 自激来回插。
+            if (node.parentNode === left && left.firstChild === node) return;
+            left.insertBefore(node, left.firstChild);
+          }
+
+          var scheduled = false;
+          function schedulePlace() {
+            if (scheduled) return;
+            scheduled = true;
+            requestAnimationFrame(function () { scheduled = false; placeQuickTrigger(); });
+          }
+
+          var observer = typeof MutationObserver === 'function'
+            ? new MutationObserver(function (records) {
+                for (var index = 0; index < records.length; index += 1) {
+                  var record = records[index];
+                  if (record.addedNodes && record.addedNodes.length > 0) { schedulePlace(); return; }
+                  if (record.removedNodes && record.removedNodes.length > 0) { schedulePlace(); return; }
+                }
+              })
+            : null;
+          if (observer) observer.observe(document.body, { childList: true, subtree: true });
+          window.addEventListener('resize', schedulePlace);
+          placeQuickTrigger();
+          return function () {
+            if (observer) observer.disconnect();
+            window.removeEventListener('resize', schedulePlace);
+            if (patchedParent && originalRemoveChild) {
+              try { patchedParent.removeChild = originalRemoveChild; } catch (error) { /* ignore */ }
+            }
+          };
+        }, 'dsh-connect-credits: quick trigger placement');
+
         ctx.effect(function () {
           var pending = false;
           function schedule() {
@@ -1999,11 +2064,6 @@ window.__ModuleLoader__.load({
           };
         }, 'dsh-connect-credits: model tags');
 
-        report('apply', {
-          version: BUILD,
-          mounted: !!panelNode,
-          connection: connectionOf() !== null
-        });
       }
     };
   }

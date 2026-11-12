@@ -11,7 +11,7 @@ Web 半边的状态路由（Host 侧已缓存并计算好）：
 | 渠道 | 路由 |
 | --- | --- |
 | WorkBuddy | `GET /plugins/dsh-connect-workbuddy/usage?region=cn|global` |
-| Trae | `GET /plugins/dsh-connect-trae/usage?region=cn` |
+| Trae | `GET /plugins/dsh-connect-trae/usage?region=cn|ai` |
 | Qoder | `GET /plugins/dsh-connect-qoder/usage?region=cn|global` |
 
 逐账号的权威字段是 `pool.accounts[]`：
@@ -24,7 +24,9 @@ Web 半边的状态路由（Host 侧已缓存并计算好）：
 顶层 `credits` 只代表「当前选中账号」，因此账号清单以 `pool.accounts` 为准；
 若某区域没有 `pool.accounts`，才回落到顶层 `credits.total`。
 
-Trae 只有 `cn` 区域（`region=global` 返回 `unknown region`），所以不请求国际区。
+Trae 的有效区域是 `cn` 与 `ai`（国际版）；`region=global` 返回 `unknown region`，
+不能请求。国际版账号走订阅制、不返回 `credits`，但账号本身仍会列出——
+积分列显示 `—`，这样「有免费模型但没积分」的国际版账号不会凭空消失。
 
 ## 行为
 
@@ -116,10 +118,14 @@ node lib/theme-patch.js           # 立刻修补
 
 ## 收起态只看临期
 
-桌面收起态是「渠道 / 总分 / 临期」三列表，**只列出临期积分大于 0 的渠道**。
-收起态存在的意义是「一眼看出哪家要过期了」，把没有临期积分的渠道也堆进来
-只会把真正要处理的那几行挤下去。一行都没有时显示「没有临期积分」。
-展开态仍然是全部渠道，不受影响。
+收起态只留最紧凑的内容：桌面只列临期积分大于 0 的渠道（没有表头），手机
+只留一行「临期 N」（全部渠道合计）；两端都**藏掉整个标题栏**（「积分总览」
+标题、设置、刷新、展开按钮都不显示），**整块面板点一下即可展开**。
+不想看时点面板外的任意空白处会自动收起。
+
+收起态存在的意义是「一眼看出哪家要过期了」，把没有临期积分的渠道、表头、
+按钮都堆进来只会把真正要处理的那几行挤下去。一行都没有时显示「没有临期积分」。
+展开态仍然是全部渠道 + 完整表头 + 标题栏，不受影响。
 
 ## our-free-model 渠道的积分口径
 
@@ -140,8 +146,16 @@ node lib/theme-patch.js           # 立刻修补
 原本带底色和描边，和输入区其它控件抢视觉重量。插件用 slot 属性定位
 （`[data-slot="conversation.input.left"] button`、
 `[data-slot="conversation.input.permission"] button`，宿主的类名是哈希过的，
-不能直接写类名），统一压成基础文字样式：无底色、无描边、无内阴影，悬停与
-展开态也不变色。用 `!important` 压过主题与宿主各自的规则。
+不能直接写类名），统一压成基础文字样式：无底色、无描边、无内阴影，悬停、聚焦、选中、展开态
+也不变色。用 `!important` 压过主题与宿主各自的规则（genui 会在
+`:focus-visible` / `[data-active]`、主题会在 `[data-open=true]` 上重新加底色，
+这些状态都要列进选择器）。
+
+另外 `dsh-armory` 的「技能 / MCP / 专家」快捷按钮（`.dsh-mcp-quick-trigger`）
+自带品牌色底，也一并去底、文字色改成 `var(--dsw-alias-label-primary)`；并把整块
+`.dsh-mcp-quick` 从输入区右侧槽位搬到左槽位最前面，排在 GenUI「标准」提示词
+按钮之前。搬迁只移动节点、不克隆（快捷菜单是它的子节点，坐标按 trigger 实测），
+并用 `MutationObserver` 在 React 重渲染后归位。
 
 ## 模型名关键词高亮
 
@@ -149,8 +163,10 @@ node lib/theme-patch.js           # 立刻修补
 停用），存 localStorage（键 `dsh-connect-credits:keywords`）。
 
 模型名**整条**命中任意关键词就整体上色（不是只给命中的那几个字上色），
-同一条名字命中多组时取最长那个词所属的组，颜色不会来回跳。着色只在
-`.dsh-claude-model-name` 上打一个 `data-dcc-kw="1..4"` 属性、由 CSS 属性选择器
+同一条名字命中多组时**组号小的优先**——用户按组排过优先级，所以
+`deepseek V4.1-Flash` 同时命中第 1 组 `V4.1` 和第 3 组 `flash` 时算第 1 组，
+不会被更长的词抢走。早期版本按「最长词优先」，正是这里导致 V4.1 匹配不上。
+着色只在 `.dsh-claude-model-name` 上打一个 `data-dcc-kw="1..4"` 属性、由 CSS 属性选择器
 上色 —— 不改写文本节点，所以品牌图标（`svg`）不会被 innerHTML 吃掉，
 反复重涂也不会把文字切碎。
 
@@ -176,12 +192,21 @@ node lib/theme-patch.js           # 立刻修补
 - **双击标题栏复位**到默认左下角，并清掉存储。
 - 桌面端不受影响：`isMobileLayout()` 为假时拖拽逻辑直接返回。
 
-## 诊断日志
+## 状态查询
 
-Host 半边（`index.js`）挂了 `GET /plugins/dsh-connect-credits/state` 与
-`POST /plugins/dsh-connect-credits/report` 两条路由，把 Web 半边上报的运行
-状态写到 `~/.dsh/dsh-connect-credits.log`。这是排查期留下的临时通道，正常
-使用不需要；确认插件稳定后可连同 `client.js` 里的 `report()` 调用一起删除。
+Host 半边（`index.js`）只挂了一条只读路由：
+
+```
+GET /plugins/dsh-connect-credits/theme
+```
+
+返回主题补丁在启动时的结果（`during`）与此刻的复检结果（`now.state`，
+取值 `missing|unreadable|patched|patchable|unrecognized|error`）。用来确认
+「促销标签 / 关键词高亮依赖的那两个行属性还在不在」，主题升级把它抹掉时
+这里会立刻变成 `patchable`，下次启动自动重打。
+
+排查期的 `POST .../report`、`GET .../state` 两条上报通道与
+`~/.dsh/dsh-connect-credits.log` 日志文件已全部删除。
 
 ## 移除
 
