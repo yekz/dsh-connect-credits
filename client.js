@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.2';
+    var BUILD = '1.11.3';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -71,8 +71,13 @@ window.__ModuleLoader__.load({
       '.dcc-panel[data-collapsed="true"] .dcc-head{display:none}',
       '.dcc-panel[data-collapsed="true"]{cursor:pointer}',
       // 手机上面板可拖：标题栏当把手（正文仍可滚动），拖起来有个「抓着」的手感。
-      '.dcc-panel[data-mobile="true"] .dcc-head{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}',
-      '.dcc-panel[data-dragging="true"]{transition:none;cursor:grabbing}',
+      // 手机端把标题栏撑成一个够拇指按住的把手（约 26px 高、整条宽），
+      // 原来那一条只有十几像素，很容易按到旁边的空白。
+      '.dcc-panel[data-mobile="true"] .dcc-head{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;min-height:26px;margin-bottom:4px;padding:3px 2px}',
+      // 拖拽期间整块 touch-action:none。只给标题栏设不够：面板自己是滚动容器
+      // （overflow:auto），浏览器仍可能把这次触摸判成滚动而发 pointercancel，
+      // 手感就是「拖着拖着不动了」。will-change 让位移走合成层，不重绘正文。
+      '.dcc-panel[data-dragging="true"]{transition:none;cursor:grabbing;touch-action:none;will-change:transform}',
       '.dcc-panel[data-dragging="true"] .dcc-head{cursor:grabbing}',
       '.dcc-panel[data-dragging="true"]{box-shadow:0 12px 32px rgba(0,0,0,0.24),0 1px 2px rgba(0,0,0,0.08)}',
       // 页脚的「标准」和「完全权限」原本是带外框的胶囊，和输入区的其它控件抢视觉重量。
@@ -104,14 +109,6 @@ window.__ModuleLoader__.load({
       '.dsh-mcp-quick-trigger:hover,',
       '.dsh-mcp-quick-trigger.sel,',
       '.dsh-mcp-quick-trigger:focus-visible{background:transparent!important;background-color:transparent!important;color:var(--dsw-alias-label-primary)!important}',
-      // 手机端藏掉顶栏那个「侧边栏开关」图标按钮（图标 dsw-icon-panel-left-outline-regular）。
-      // 宿主把它注册进 shell.leading（ui-sidebar 的 HeaderLeadingControls），只在侧边栏
-      // 收起时挂载；窄屏下侧边栏是抽屉，这按钮压在标题左边抢空间。
-      // 用宿主自己给的语义属性定位（[data-sidebar-opener]），不要碰右侧栏那两个
-      // 同图标的 [data-sidebar-right-toggle]/[data-sidebar-right-expand]。
-      '@media (max-width:767px){',
-      '[data-sidebar-opener]{display:none!important}',
-      '}',
       '.dcc-mini{display:flex;align-items:center;gap:6px;padding:2px 5px;font-size:11px;font-variant-numeric:tabular-nums}',
       '.dcc-mini .dcc-name{color:var(--dsw-alias-label-secondary)}',
 
@@ -1568,13 +1565,41 @@ window.__ModuleLoader__.load({
 
     // 手机上把面板标题栏当把手：按住拖走，松手记住位置。
     // 桌面端不启用 —— 那边的位置是贴着头像行算出来的，拖了也没意义。
+    //
+    // 跟手的关键有三条，缺一条都会「拖着发滞」：
+    //  1. 不每次 pointermove 都量 getBoundingClientRect —— 那是同步重排，
+    //     60Hz 的事件流里每帧量一次，掉帧就掉在这里。按下时量一次就够。
+    //  2. 位移走 transform，不写 left/top。left/top 是布局属性，每帧改都要
+    //     重排整块面板；transform 只在合成层平移，浏览器不重排。
+    //  3. 事件流用 requestAnimationFrame 合并。一次手势可能来 2～3 个
+    //     pointermove 才有一帧，直接写样式会白做多余的重绘。
     function attachDrag(node) {
       var startX = 0;
       var startY = 0;
       var originLeft = 0;
       var originTop = 0;
+      var panelWidth = 0;
+      var panelHeight = 0;
+      var lastDx = 0;
+      var lastDy = 0;
+      var frame = 0;
       var moved = false;
       var active = false;
+
+      // 把「按下点 + 位移」夹进视口，返回真正能用的位移量。
+      function clampDelta(dx, dy) {
+        var maxLeft = Math.max(0, window.innerWidth - panelWidth);
+        var maxTop = Math.max(0, window.innerHeight - panelHeight);
+        var left = Math.max(0, Math.min(originLeft + dx, maxLeft));
+        var top = Math.max(0, Math.min(originTop + dy, maxTop));
+        return { dx: left - originLeft, dy: top - originTop };
+      }
+
+      function flush() {
+        frame = 0;
+        if (!active) return;
+        node.style.transform = 'translate3d(' + lastDx + 'px,' + lastDy + 'px,0)';
+      }
 
       function onDown(event) {
         if (!isMobileLayout()) return;
@@ -1585,57 +1610,66 @@ window.__ModuleLoader__.load({
         // 标题栏上的按钮照常点击，不要被拖拽吞掉。
         if (target.closest('button')) return;
         if (event.button !== undefined && event.button !== 0) return;
+        if (typeof event.isPrimary === 'boolean' && !event.isPrimary) return;
         var rect = node.getBoundingClientRect();
         active = true;
         moved = false;
+        lastDx = 0;
+        lastDy = 0;
         // 只有真的抓住把手才让定时器让位；点正文不算。
         dragging = true;
         startX = event.clientX;
         startY = event.clientY;
         originLeft = rect.left;
         originTop = rect.top;
-        // 拖拽期间不再让 positionPanel 参与，否则每 3 秒会和手指抢位置。
+        panelWidth = rect.width;
+        panelHeight = rect.height;
+        // 转成 left/top 定位（手机端原本可能是 bottom 定位），后面只动 transform。
         node.style.removeProperty('bottom');
         node.style.left = originLeft + 'px';
         node.style.top = originTop + 'px';
+        node.style.transform = 'translate3d(0,0,0)';
         node.setAttribute('data-dragging', 'true');
         if (typeof node.setPointerCapture === 'function' && event.pointerId !== undefined) {
           try { node.setPointerCapture(event.pointerId); } catch (error) { /* 老宿主 */ }
         }
-        event.preventDefault();
       }
 
       function onMove(event) {
         if (!active) return;
         var dx = event.clientX - startX;
         var dy = event.clientY - startY;
+        // 手指抖动：3px 以内不算拖动，避免点标题栏被记成一个位置。
         if (!moved && Math.abs(dx) + Math.abs(dy) < 3) return;
         moved = true;
-        var rect = node.getBoundingClientRect();
-        var maxLeft = Math.max(0, window.innerWidth - rect.width);
-        var maxTop = Math.max(0, window.innerHeight - rect.height);
-        var left = Math.max(0, Math.min(originLeft + dx, maxLeft));
-        var top = Math.max(0, Math.min(originTop + dy, maxTop));
-        node.style.left = Math.round(left) + 'px';
-        node.style.top = Math.round(top) + 'px';
-        event.preventDefault();
+        var clamped = clampDelta(dx, dy);
+        lastDx = clamped.dx;
+        lastDy = clamped.dy;
+        if (frame === 0) frame = window.requestAnimationFrame(flush);
       }
 
       function onUp() {
         // 无条件复位：只按没拖、或在正文里按了一下，都不能把 dragging 留在真上，
         // 否则 positionPanel 会一直提前返回，面板再也不重新定位。
         dragging = false;
+        if (frame !== 0) { window.cancelAnimationFrame(frame); frame = 0; }
         if (!active) return;
         active = false;
         node.removeAttribute('data-dragging');
+        node.style.removeProperty('transform');
         // 只是点一下没拖动：保持原样，别把「点标题栏」误记成一个位置。
-        if (moved) saveDragPosition(node);
+        if (!moved) return;
+        // 落位：把合成层上的位移结算成真实的 left/top，再存比例。
+        node.style.left = Math.round(originLeft + lastDx) + 'px';
+        node.style.top = Math.round(originTop + lastDy) + 'px';
+        saveDragPosition(node);
       }
 
       node.addEventListener('pointerdown', onDown);
       node.addEventListener('pointermove', onMove);
       node.addEventListener('pointerup', onUp);
       node.addEventListener('pointercancel', onUp);
+      node.addEventListener('lostpointercapture', onUp);
       // 触摸设备上 pointer 事件可能被滚动吃掉，补一条 touchmove。
       node.addEventListener('dblclick', function (event) {
         var target = event.target;
@@ -1645,16 +1679,19 @@ window.__ModuleLoader__.load({
       node.addEventListener('touchmove', function (event) {
         if (!active || event.touches.length !== 1) return;
         var touch = event.touches[0];
-        onMove({ clientX: touch.clientX, clientY: touch.clientY, preventDefault: function () { event.preventDefault(); } });
+        onMove({ clientX: touch.clientX, clientY: touch.clientY });
+        event.preventDefault();
       }, { passive: false });
       node.addEventListener('touchend', onUp);
       node.addEventListener('touchcancel', onUp);
 
       return function () {
+        if (frame !== 0) window.cancelAnimationFrame(frame);
         node.removeEventListener('pointerdown', onDown);
         node.removeEventListener('pointermove', onMove);
         node.removeEventListener('pointerup', onUp);
         node.removeEventListener('pointercancel', onUp);
+        node.removeEventListener('lostpointercapture', onUp);
       };
     }
 

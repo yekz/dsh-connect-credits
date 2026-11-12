@@ -190,28 +190,17 @@ node lib/theme-patch.js           # 立刻修补
   否则手指和定时器会互相抢位置。
 - 内容变化会改高度，所以每次渲染后重新夹一遍位置，避免面板下半截掉出屏幕。
 - **双击标题栏复位**到默认左下角，并清掉存储。
+- **跟手靠三件事**，少一件都会「拖着发滞」：
+  1. 按下时量一次 `getBoundingClientRect()` 缓存宽高，移动过程中不再量 ——
+     那是同步重排，60Hz 的事件流里每帧量一次，掉帧就掉在这里。
+  2. 拖动期间位移只写 `transform: translate3d()`，不写 `left/top`。后者是布局
+     属性，每帧改都要重排整块面板；前者只在合成层平移。
+  3. `pointermove` 用 `requestAnimationFrame` 合并，一次手势可能来 2～3 个事件才
+     有一帧，直接写样式是白做多余重绘。松手时把位移结算成真实 `left/top` 再存。
+- 拖动期间面板带 `data-dragging="true"`：`touch-action:none` 让浏览器不再把手势
+  判成滚动（否则会发 `pointercancel` 把拖拽打断），`transition:none` 让位移动画
+  不拖泥带水，`will-change:transform` 提前升合成层。
 - 桌面端不受影响：`isMobileLayout()` 为假时拖拽逻辑直接返回。
-
-## 手机端隐藏侧边栏开关
-
-窄屏（`max-width: 767px`，与 `isMobileLayout()` 的 `< 768` 对齐）下把顶栏那颗
-「打开侧边栏」图标按钮藏掉：
-
-```css
-@media (max-width:767px){[data-sidebar-opener]{display:none!important}}
-```
-
-那颗按钮由宿主的 `@deepseek-ai/dsh-client-ui-sidebar` 注册进框架 `shell.leading`
-座位（`HeaderLeadingControls`），只在侧边栏收起时挂载；窄屏下侧边栏本身是抽屉，
-这颗入口压在标题左边只是抢空间。
-
-定位用的是宿主给的语义属性 `[data-sidebar-opener]`，**不是**按图标反查：
-
-- 同一个图标（`dsw-icon-panel-left-outline-regular`）在右侧栏还有两个按钮
-  （`[data-sidebar-right-toggle]`、`[data-sidebar-right-expand]`），它们必须保留。
-- 图标名是 `svg[data-icon]` 属性值而不是 class，图标本身也可能被换成别的名字。
-- 侧边栏内部那个收起按钮是 `[data-sidebar-toggle]`，与这颗不是同一个元素，
-  不需要额外排除。
 
 ## 状态查询
 
