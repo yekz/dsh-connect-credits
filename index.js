@@ -1,0 +1,117 @@
+import { appendFile, mkdir, readFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+
+/**
+ * Host half.
+ *
+ * The credits themselves are never fetched here: every number this plugin shows
+ * is already maintained by the connector plugins (`/plugins/<entry>/usage`) and
+ * by the free-model channel pack (its `channel-pack` RPC). This side only owns
+ * one small thing — a diagnostics inbox, so the browser half can report what it
+ * managed to mount and what it read. That is the difference between "the plugin
+ * registered" and "the plugin renders", which the sidebar gives no other way to
+ * see.
+ */
+
+const REPORT_PATH = '/plugins/dsh-connect-credits/report'
+const STATE_PATH = '/plugins/dsh-connect-credits/state'
+const MAX_ENTRIES = 60
+
+const home = process.env.DSH_HOME ?? join(homedir(), '.dsh')
+const logFile = join(home, 'dsh-connect-credits.log')
+
+/** The reports the browser half sent, newest last. Kept small on purpose. */
+let entries = []
+
+function json(res, status, payload) {
+  const body = JSON.stringify(payload)
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+  res.end(body)
+}
+
+function push(entry) {
+  entries.push(entry)
+  if (entries.length > MAX_ENTRIES) entries = entries.slice(-MAX_ENTRIES)
+}
+
+async function readBody(req) {
+  const chunks = []
+  for await (const chunk of req) chunks.push(chunk)
+  if (chunks.length === 0) return ''
+  return Buffer.concat(chunks).toString('utf8')
+}
+
+/** Load what a previous run left behind, so a restart does not erase the trail. */
+async function restore() {
+  try {
+    const text = await readFile(logFile, 'utf8')
+    const lines = text.split('\n').filter(line => line.trim() !== '')
+    entries = lines.slice(-MAX_ENTRIES).map(line => {
+      try {
+        return JSON.parse(line)
+      } catch {
+        return { raw: line }
+      }
+    })
+  } catch {
+    entries = []
+  }
+}
+
+async function persist(entry) {
+  try {
+    await mkdir(home, { recursive: true })
+    await appendFile(logFile, `${JSON.stringify(entry)}\n`, 'utf8')
+  } catch {
+    // A plugin that cannot write a diagnostic line must not fail the browser half.
+  }
+}
+
+export function apply(ctx) {
+  ctx.inject(['webServer'], scoped => {
+    scoped.effect(() => {
+      void restore()
+
+      const disposeReport = scoped.webServer.register({
+        kind: 'exact',
+        path: REPORT_PATH,
+        handler: async (req, res) => {
+          if (req.method === 'POST') {
+            const body = await readBody(req)
+            let payload = null
+            try {
+              payload = JSON.parse(body)
+            } catch {
+              payload = { stage: 'unparsable', raw: body.slice(0, 400) }
+            }
+            const entry = {
+              at: new Date().toISOString(),
+              stage: typeof payload?.stage === 'string' ? payload.stage : 'unknown',
+              detail: payload?.detail ?? null
+            }
+            push(entry)
+            await persist(entry)
+            return json(res, 200, { ok: true })
+          }
+          if (req.method === 'GET') return json(res, 200, { entries })
+          return json(res, 405, { error: 'method not allowed' })
+        }
+      })
+
+      const disposeState = scoped.webServer.register({
+        kind: 'exact',
+        path: STATE_PATH,
+        handler: async (req, res) => {
+          if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' })
+          json(res, 200, { entries, logFile })
+        }
+      })
+
+      return () => {
+        disposeReport()
+        disposeState()
+      }
+    })
+  })
+}

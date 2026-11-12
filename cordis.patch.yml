@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-connect-credits
+      name: dsh-connect-credits
+      config: {}
