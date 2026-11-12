@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.0';
+    var BUILD = '1.11.1';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -104,6 +104,14 @@ window.__ModuleLoader__.load({
       '.dsh-mcp-quick-trigger:hover,',
       '.dsh-mcp-quick-trigger.sel,',
       '.dsh-mcp-quick-trigger:focus-visible{background:transparent!important;background-color:transparent!important;color:var(--dsw-alias-label-primary)!important}',
+      // 手机端藏掉顶栏那个「侧边栏开关」图标按钮（图标 dsw-icon-panel-left-outline-regular）。
+      // 宿主把它注册进 shell.leading（ui-sidebar 的 HeaderLeadingControls），只在侧边栏
+      // 收起时挂载；窄屏下侧边栏是抽屉，这按钮压在标题左边抢空间。
+      // 用宿主自己给的语义属性定位（[data-sidebar-opener]），不要碰右侧栏那两个
+      // 同图标的 [data-sidebar-right-toggle]/[data-sidebar-right-expand]。
+      '@media (max-width:767px){',
+      '[data-sidebar-opener]{display:none!important}',
+      '}',
       '.dcc-mini{display:flex;align-items:center;gap:6px;padding:2px 5px;font-size:11px;font-variant-numeric:tabular-nums}',
       '.dcc-mini .dcc-name{color:var(--dsw-alias-label-secondary)}',
 

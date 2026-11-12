@@ -192,6 +192,27 @@ node lib/theme-patch.js           # 立刻修补
 - **双击标题栏复位**到默认左下角，并清掉存储。
 - 桌面端不受影响：`isMobileLayout()` 为假时拖拽逻辑直接返回。
 
+## 手机端隐藏侧边栏开关
+
+窄屏（`max-width: 767px`，与 `isMobileLayout()` 的 `< 768` 对齐）下把顶栏那颗
+「打开侧边栏」图标按钮藏掉：
+
+```css
+@media (max-width:767px){[data-sidebar-opener]{display:none!important}}
+```
+
+那颗按钮由宿主的 `@deepseek-ai/dsh-client-ui-sidebar` 注册进框架 `shell.leading`
+座位（`HeaderLeadingControls`），只在侧边栏收起时挂载；窄屏下侧边栏本身是抽屉，
+这颗入口压在标题左边只是抢空间。
+
+定位用的是宿主给的语义属性 `[data-sidebar-opener]`，**不是**按图标反查：
+
+- 同一个图标（`dsw-icon-panel-left-outline-regular`）在右侧栏还有两个按钮
+  （`[data-sidebar-right-toggle]`、`[data-sidebar-right-expand]`），它们必须保留。
+- 图标名是 `svg[data-icon]` 属性值而不是 class，图标本身也可能被换成别的名字。
+- 侧边栏内部那个收起按钮是 `[data-sidebar-toggle]`，与这颗不是同一个元素，
+  不需要额外排除。
+
 ## 状态查询
 
 Host 半边（`index.js`）只挂了一条只读路由：
