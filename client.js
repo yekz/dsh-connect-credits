@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.6';
+    var BUILD = '1.11.7';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -111,7 +111,9 @@ window.__ModuleLoader__.load({
       '.dsh-mcp-quick-trigger:focus-visible{background:transparent!important;background-color:transparent!important;color:var(--dsw-alias-label-primary)!important}',
       '.dcc-mini-lim{font-style:normal;flex:0 0 auto;font-size:9px;line-height:1.5;padding:0 4px;border-radius:4px;font-weight:600;white-space:nowrap;color:var(--dsw-alias-state-warn-primary, #e08a00);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e08a00) 14%, transparent)}',
       '.dcc-mini-lim[data-tone="ok"]{color:var(--dsw-alias-state-success-primary, #009273);background:color-mix(in srgb, var(--dsw-alias-state-success-primary, #009273) 14%, transparent)}',
-      '.dcc-mini{display:flex;align-items:center;gap:6px;padding:2px 5px;font-size:11px;font-variant-numeric:tabular-nums}',
+      '.dcc-mini{display:flex;align-items:center;gap:3px;padding:2px 5px;font-size:11px;font-variant-numeric:tabular-nums}',
+      '.dcc-mini .dcc-mini-lim{padding:0 2px}',
+      '.dcc-mini .dcc-expiring{font-size:10px}',
       '.dcc-mini .dcc-name{color:var(--dsw-alias-label-secondary)}',
 
       '.dcc-iconbtn:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary)}',
@@ -422,6 +424,17 @@ window.__ModuleLoader__.load({
     };
 
     // 剩余时间压成一个能塞进 11px 行的短标签：25m / 2h13 / 3d。
+    // 收起态一行只有 228px，还挤着两枚徽标和两个数：倒计时只给到「大约多久」，
+    // 16h20 → 16h。精确到分钟的意义在 title 里（完整时间）。
+    function roughCountdown(ms) {
+      if (!(ms > 0)) return '';
+      var minutes = Math.ceil(ms / 60000);
+      if (minutes < 60) return minutes + 'm';
+      var hours = Math.round(minutes / 60);
+      if (hours < 24) return hours + 'h';
+      return Math.round(hours / 24) + 'd';
+    }
+
     function countdown(ms) {
       if (!(ms > 0)) return '';
       var minutes = Math.ceil(ms / 60000);
@@ -442,6 +455,29 @@ window.__ModuleLoader__.load({
     }
 
     // 一个账号当前的限流结论；冷却已过或压根没限流就返回 null。
+    // 限流（rate-limited / model-busy / queued）是免费额度用得太多才有的结论：
+    // Trae 国内版全是按次计费的付费模型，压根不会因为「用太频繁」被限流，
+    // 拿它的账号去算「未限流 / 限流」只是空会诊。所以只有**有免费模型**的渠道
+    // 才参与限流统计；账号级的硬结论（配额耗尽、凭据被拒）不受这条限制，
+    // 那种情况连付费模型也调不动。
+    var ACCOUNT_LEVEL_LIMITS = { 'out-of-credit': true, 'credential-rejected': true, 'account-restricted': true };
+
+    function sourceHasFreeModel(block) {
+      var models = block && block.models ? block.models : [];
+      for (var index = 0; index < models.length; index += 1) {
+        // readModels 把 upstream 的 creditMultiplier 归一成 rate：0 就是免费模型。
+        var rate = models[index] ? models[index].rate : null;
+        if (typeof rate === 'number' && rate === 0) return true;
+      }
+      return false;
+    }
+
+    function countLimitFor(account, capable) {
+      if (!account || !account.limit) return false;
+      if (capable) return true;
+      return ACCOUNT_LEVEL_LIMITS[account.limit.kind] === true;
+    }
+
     function limitOfAccount(account, nowMs) {
       var probe = account && account.probe && typeof account.probe === 'object' ? account.probe : null;
       var outcome = probe && typeof probe.outcome === 'string' ? probe.outcome : null;
@@ -1300,7 +1336,8 @@ window.__ModuleLoader__.load({
         }
         if (result.ok) {
           if (result.accounts.length > 0) {
-            group.blocks.push({ regionLabel: source.regionLabel, ok: true, accounts: result.accounts });
+            // models 一起带上：收起态要判断这个渠道有没有免费模型（限流只对免费额度成立）。
+            group.blocks.push({ regionLabel: source.regionLabel, ok: true, accounts: result.accounts, models: result.models });
           }
         } else if (!result.missing) {
           group.blocks.push({ regionLabel: source.regionLabel, ok: false, reason: result.reason || '读取失败', accounts: [] });
@@ -1332,12 +1369,16 @@ window.__ModuleLoader__.load({
         // 这组里最早解除限流的时间：收起态只显示一个倒计时，取最快的那个账号
         // ——「还要等多久才能用上」比「有几个人在限流」更能指导下一步动作。
         current.limitSoonestMs = null;
+        // 这个渠道到底参不参与「能不能用」的结论：没有免费模型又没有被判死的账号
+        // 就整条跳过，收起态也不给它挂徽标。
+        current.limitTracked = false;
         current.multiRegion = false;
         var okBlocks = 0;
         for (var blockIndex = 0; blockIndex < current.blocks.length; blockIndex += 1) {
           var block = current.blocks[blockIndex];
           if (!block.ok) { failures += 1; continue; }
           okBlocks += 1;
+          var capable = sourceHasFreeModel(block);
           for (var accountIndex = 0; accountIndex < block.accounts.length; accountIndex += 1) {
             var account = block.accounts[accountIndex];
             current.accountCount += 1;
@@ -1352,7 +1393,10 @@ window.__ModuleLoader__.load({
               totals.expiringSoon += account.expiringSoon;
             }
             // 限流是「现在用不了」的状态，和积分多少独立：只数个数。
-            if (account.member !== false) {
+            // 这个渠道没有免费模型、账号也没被判死时，它整个不参与限流口径
+            // —— 否则 Trae 国内版会凭空长出一颗「未限流」。
+            current.limitTracked = current.limitTracked === true || capable || countLimitFor(account, capable);
+            if (account.member !== false && (capable || countLimitFor(account, capable))) {
               current.members += 1;
               if (account.limit) current.limitedMembers += 1;
             }
@@ -1614,7 +1658,7 @@ window.__ModuleLoader__.load({
           mobileValue.title = '全部渠道合计即将过期 ' + fmt(state.totals.expiringSoon);
           mobileLine.appendChild(mobileValue);
           if (state.totals.limitedAll > 0) {
-            var mobileLim = make('em', 'dcc-mini-lim', state.totals.limitedAll + ' 限流');
+            var mobileLim = make('em', 'dcc-mini-lim', '限' + state.totals.limitedAll);
             mobileLim.title = '有 ' + state.totals.limitedAll + ' 个账号当前被限流、拥堵或排队（这些渠道已经没有可用账号）';
             mobileLine.appendChild(mobileLim);
           }
@@ -1645,25 +1689,24 @@ window.__ModuleLoader__.load({
           var miniName = make('span', 'dcc-name', miniGroup.label);
           miniName.title = miniGroup.label + ' · ' + miniGroup.accountCount + ' 个账号';
           miniRow.appendChild(miniName);
-          // 收起态只下一个结论：这条渠道现在还能不能用。整条都没得用才报「限流」，
-          // 只要还剩一个会员账号能用就打绿色「未限流」—— 一个服务下有一个账号能用，
-          // 它就能干活，不该被那几条限流徽标连坐成红色。
-          if (miniGroup.fullyLimited) {
-            var miniSoonest = miniGroup.limitSoonestMs;
-            var miniText = typeof miniSoonest === 'number' && miniSoonest > Date.now()
-              ? '限流 ' + countdown(miniSoonest - Date.now())
-              : '限流';
-            var miniLim = make('em', 'dcc-mini-lim', miniText);
-            miniLim.title = miniGroup.label + ' · 这个渠道的 ' + miniGroup.members + ' 个会员账号都被限流或排队';
-            miniRow.appendChild(miniLim);
-          } else {
-            // 没有全灭就是能用：收起态每一行都给出同一个结论，省得有的行有徽标有的没有。
-            var miniOk = make('em', 'dcc-mini-lim', '未限流');
+          // 收起态一行给两个数：绿色 `可用N`（还能用的账号数）、橙色 `限4m`
+          // （这组里最快解限时间；没有恢复时间就只写 `限`）。两个都画出来，
+          // 因为「还有没有得用」和「什么时候恢复」是两个独立的问题。
+          // 整条渠道压根没有免费模型、也没被判死（例如 Trae 国内版）→ 不挂徽标。
+          if (miniGroup.limitTracked && miniGroup.members > 0) {
+            var usable = miniGroup.members - miniGroup.limitedMembers;
+            var miniOk = make('em', 'dcc-mini-lim', '可用' + usable);
             miniOk.setAttribute('data-tone', 'ok');
-            miniOk.title = miniGroup.limited > 0
-              ? miniGroup.label + ' · ' + miniGroup.limited + ' 个账号在限流，但还有账号能用'
-              : miniGroup.label + ' · 账号都可用';
+            miniOk.title = miniGroup.label + ' · ' + usable + ' 个会员账号还能用';
             miniRow.appendChild(miniOk);
+            if (miniGroup.limitedMembers > 0) {
+              var miniSoonest = miniGroup.limitSoonestMs;
+              var hasUntil = typeof miniSoonest === 'number' && miniSoonest > Date.now();
+              var miniLim = make('em', 'dcc-mini-lim', hasUntil ? '限' + roughCountdown(miniSoonest - Date.now()) : '限');
+              miniLim.title = miniGroup.label + ' · ' + miniGroup.limitedMembers + ' 个会员账号被限流或排队' +
+                (hasUntil ? '，最早 ' + untilText(miniSoonest, Date.now()) + ' 解除' : '');
+              miniRow.appendChild(miniLim);
+            }
           }
           var miniSum = make('span', 'dcc-credits', fmt(miniGroup.credits));
           miniSum.title = miniGroup.label + ' · 合计 ' + fmt(miniGroup.credits);
