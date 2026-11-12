@@ -210,6 +210,21 @@ node lib/theme-patch.js           # 立刻修补
 按钮之前。搬迁只移动节点、不克隆（快捷菜单是它的子节点，坐标按 trigger 实测），
 并用 `MutationObserver` 在 React 重渲染后归位。
 
+## 手机端输入区工具条按需出现
+
+手机上输入框下面那行（`+` / 「标准」/「完全权限」/ 模型 / 发送）常驻会白白吃掉
+一条高度，键盘一弹更挤。窄屏（`max-width: 767px`，与插件自己的 `isMobileLayout()`
+同一个断点）下改成只有**正在往输入框里打字**时才出现：
+
+```css
+[data-composer-card="true"]:not(:focus-within) > [class$="_row"] { display: none !important }
+```
+
+认这一行的办法与 `dsh-pocket/client/mobile/mobile.css.ts` 一致 —— composer 卡片
+`[data-composer-card="true"]` 的直接子元素里唯一一个 `*_row`（宿主的 module 类名是
+`JZLxKW_row` 这种哈希名，只能按后缀认）。焦点靠 `:focus-within`：卡片里任何元素
+被聚焦都算，包括 `contenteditable` 的编辑区。菜单/弹层是 portal 出去的，不受影响。
+
 ## 模型名关键词高亮
 
 面板标题栏的齿轮按钮打开设置窗口，可以配 4 组关键词（每组一个颜色、可单独
