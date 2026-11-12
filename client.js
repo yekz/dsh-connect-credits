@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.9.0';
+    var BUILD = '1.10.0';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -71,6 +71,15 @@ window.__ModuleLoader__.load({
       '.dcc-panel[data-dragging="true"]{transition:none;cursor:grabbing}',
       '.dcc-panel[data-dragging="true"] .dcc-head{cursor:grabbing}',
       '.dcc-panel[data-dragging="true"]{box-shadow:0 12px 32px rgba(0,0,0,0.24),0 1px 2px rgba(0,0,0,0.08)}',
+      // 页脚的「标准」和「完全权限」原本是带外框的胶囊，和输入区的其它控件抢视觉重量。
+      // 压成基础文字样式：没有底色、没有描边、没有内阴影，悬停也不变色。
+      // 用 slot 属性定位（宿主的类名是哈希过的），并加 !important 压过主题与宿主规则。
+      '[data-slot="conversation.input.left"] button,',
+      '[data-slot="conversation.input.permission"] button{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important;padding-left:2px!important;padding-right:2px!important}',
+      '[data-slot="conversation.input.left"] button:hover,',
+      '[data-slot="conversation.input.permission"] button:hover,',
+      '[data-slot="conversation.input.left"] button[aria-expanded="true"],',
+      '[data-slot="conversation.input.permission"] button[aria-expanded="true"]{background:transparent!important;box-shadow:none!important}',
       '.dcc-mini{display:flex;align-items:center;gap:6px;padding:2px 5px;font-size:11px;font-variant-numeric:tabular-nums}',
       '.dcc-mini .dcc-name{color:var(--dsw-alias-label-secondary)}',
 
@@ -942,6 +951,59 @@ window.__ModuleLoader__.load({
       return null;
     }
 
+    // 「即将过期」的判定窗口：7 天。渠道各自的口径可能更短，但这里只做兜底汇总，
+    // 用一个宽松窗口避免把 5 天后就作废的积分漏掉。
+    var EXPIRING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+    // ofm 的 balance 是 {total, packages[], expiredTotal}，不是数字：直接
+    // numberOrNull() 会得到 null，面板上就全成了 0。老版本可能返回纯数字，一并兼容。
+    function ofmBalanceTotal(balance) {
+      if (balance === null || balance === undefined) return null;
+      var direct = numberOrNull(balance);
+      if (direct !== null) return direct;
+      if (typeof balance === 'object') {
+        var total = numberOrNull(balance.total);
+        if (total !== null) return total;
+        var packages = Array.isArray(balance.packages) ? balance.packages : [];
+        var sum = 0;
+        var seen = false;
+        for (var index = 0; index < packages.length; index += 1) {
+          var remaining = numberOrNull(packages[index] && packages[index].remaining);
+          if (remaining === null) continue;
+          sum += remaining;
+          seen = true;
+        }
+        return seen ? sum : null;
+      }
+      return null;
+    }
+
+    // 即将过期：优先用逐账号字段；ofm 只给 packages，就按「带过期时间且仍有效」的
+    // 剩余量求和。没有过期时间的永久积分不计入。
+    function ofmExpiring(balance) {
+      if (balance === null || typeof balance !== 'object') return null;
+      var direct = expiringOf(balance);
+      if (direct !== null) return direct;
+      var packages = Array.isArray(balance.packages) ? balance.packages : [];
+      var sum = 0;
+      var seen = false;
+      for (var index = 0; index < packages.length; index += 1) {
+        var pack = packages[index] || {};
+        if (pack.active === false) continue;
+        var when = pack.expiredTime || pack.expiresAt || pack.expireTime;
+        if (!when) continue;
+        var ms = Date.parse(String(when).replace(' ', 'T'));
+        if (isNaN(ms)) continue;
+        var left = ms - Date.now();
+        if (left <= 0 || left > EXPIRING_WINDOW_MS) continue;
+        var remaining = numberOrNull(pack.remaining);
+        if (remaining === null || remaining <= 0) continue;
+        sum += remaining;
+        seen = true;
+      }
+      return seen ? sum : null;
+    }
+
     async function readFreeModel() {
       var ids = [];
       for (var index = 0; index < OFM_CHANNELS.length; index += 1) ids.push(OFM_CHANNELS[index].id);
@@ -966,8 +1028,8 @@ window.__ModuleLoader__.load({
             var row = list[rowIndex] || {};
             accounts.push({
               name: String(row.nickname || row.accountId || '未命名账号'),
-              credits: numberOrNull(row.balance),
-              expiringSoon: expiringOf(row),
+              credits: ofmBalanceTotal(row.balance),
+              expiringSoon: ofmExpiring(row.balance),
               current: false,
               regionLabel: ''
             });
@@ -985,6 +1047,27 @@ window.__ModuleLoader__.load({
         counts[countChannel.id] = countState && countState.accounts ? countState.accounts.total : 'missing';
       }
       return { ok: true, groups: groups, counts: counts };
+    }
+
+    // 临时探针：确认页脚两个胶囊真的没有外框了。
+    function probeChips() {
+      try {
+        var out = [];
+        var sel = '[data-slot="conversation.input.left"] button, [data-slot="conversation.input.permission"] button';
+        var list = document.querySelectorAll(sel);
+        for (var i = 0; i < list.length; i += 1) {
+          var cs = getComputedStyle(list[i]);
+          out.push({
+            text: (list[i].textContent || '').trim().slice(0, 10),
+            cls: String(list[i].className).slice(0, 30),
+            bg: cs.backgroundColor,
+            shadow: cs.boxShadow,
+            border: cs.borderTopWidth + ' ' + cs.borderTopStyle,
+            pad: cs.padding
+          });
+        }
+        report('chip-check', out);
+      } catch (error) { /* ignore */ }
     }
 
     function buildGroups(results, extraGroups) {      var groups = [];
@@ -1284,13 +1367,23 @@ window.__ModuleLoader__.load({
           node.appendChild(make('div', 'dcc-mini-empty', state.status === 'loading' ? '正在读取' : '没有读到账号'));
           return;
         }
+        // 收起态是「一眼看临期」用的，只留有临期积分的渠道；没有临期的那些
+        // 全都在这里堆着只会把真正要处理的挤下去。
+        var miniGroups = [];
+        for (var pickIndex = 0; pickIndex < state.groups.length; pickIndex += 1) {
+          if (state.groups[pickIndex].expiringSoon > 0) miniGroups.push(state.groups[pickIndex]);
+        }
+        if (miniGroups.length === 0) {
+          node.appendChild(make('div', 'dcc-mini-empty', '没有临期积分'));
+          return;
+        }
         var miniHead = make('div', 'dcc-colhead');
         miniHead.appendChild(make('span', 'dcc-name', '渠道'));
         miniHead.appendChild(make('span', 'dcc-credits', '总分'));
         miniHead.appendChild(make('span', 'dcc-expiring', '临期'));
         node.appendChild(miniHead);
-        for (var miniIndex = 0; miniIndex < state.groups.length; miniIndex += 1) {
-          var miniGroup = state.groups[miniIndex];
+        for (var miniIndex = 0; miniIndex < miniGroups.length; miniIndex += 1) {
+          var miniGroup = miniGroups[miniIndex];
           var miniRow = make('div', 'dcc-mini');
           var miniName = make('span', 'dcc-name', miniGroup.label);
           miniName.title = miniGroup.label + ' · ' + miniGroup.accountCount + ' 个账号';
@@ -1763,6 +1856,7 @@ window.__ModuleLoader__.load({
       positionPanel();
       hideForeignPanels();
       var detachDrag = attachDrag(node);
+      setTimeout(probeChips, 3000);
       renderPanel(node, store.get());
       var unsubscribe = store.subscribe(function (state) {
         if (panelNode !== node) return;

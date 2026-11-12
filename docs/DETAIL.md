@@ -89,23 +89,59 @@ startMinute,endMinute}, timeZone}`，只判「现在是否落在窗口内」：`
 **这两个属性不属于原版主题**：在模型行构建函数 `L(x,y,P,H,N)` 里
 `M.setAttribute("data-brand",…)` 之后补写这两个属性。
 
-补丁由 Host 半边自愈维护（`lib/theme-patch.js`）：插件启动时检查
+同一份补丁模块还改第二处：侧栏「进行中对话」左侧的呼吸圆点。主题把
+`--dsh-claude-status-running` 写死成灰色 `#898781`，在深色底上几乎看不见；
+改成引用 `--dsw-alias-brand-primary`（正是主题色：固定配色下是 Claude 橙 /
+DeepSeek 蓝，自定义配色下是用户选的强调色）。这一处按 7 套配色各写死一次，
+补丁按「全部替换」处理，主题改版增减配色时不会失配。
+
+补丁由 Host 半边自愈维护（`lib/theme-patch.js`）：插件启动时逐项检查
 `dsh-claude-style/lib/client.js` 里有没有注入片段，缺了就就地补、写日志；
 主题被 `npm install` 或市场升级整目录换回原版后，下次启动自动补回来。
 补丁前会留一份 `client.js.dcc-backup`（只在该文件不存在时写），写入走
-临时文件 + 原子 rename。遇到认不出的主题版本（锚点找不到）时明确报错，
-不做「看起来成功」的静默跳过。手工检查：
+临时文件 + 原子 rename。任一处认不出（锚点找不到、次数对不上）就整份放弃写入
+并明确报错，不写半套补丁、也不做「看起来成功」的静默跳过。手工检查：
 
 ```sh
 node lib/theme-patch.js --check   # patchable / patched / unrecognized
 node lib/theme-patch.js           # 立刻修补
 ```
 
-实时状态见 `GET /plugins/dsh-connect-credits/theme`。
+实时状态见 `GET /plugins/dsh-connect-credits/theme`（逐项列出每个补丁的
+`patched` / `patchable` / `unrecognized`）。
 
 模型弹层每次打开、每次搜索都是整块重建，行节点全是新的，因此用
 `MutationObserver` 观察 body，只对「新增节点里含模型行」的变化补挂；另有一分钟
 一次的定时重扫，跟随夜间折扣、错峰折扣的窗口开合。
+
+## 收起态只看临期
+
+桌面收起态是「渠道 / 总分 / 临期」三列表，**只列出临期积分大于 0 的渠道**。
+收起态存在的意义是「一眼看出哪家要过期了」，把没有临期积分的渠道也堆进来
+只会把真正要处理的那几行挤下去。一行都没有时显示「没有临期积分」。
+展开态仍然是全部渠道，不受影响。
+
+## our-free-model 渠道的积分口径
+
+14 个第三方渠道走浏览器侧 connection RPC（`provider.status` 找有账号的渠道，
+再逐家 `credits.balances`）。`credits.balances` 返回的 `balance` 是一个对象
+`{total, packages[], expiredTotal}`，**不是数字** —— 直接按数字解析会得到 null，
+面板上就全成了 0。取值规则：
+
+- 积分 = `balance.total`；缺字段时退回 `packages[].remaining` 求和；纯数字
+  （老版本形状）直接当积分。
+- 临期 = 逐账号字段优先；ofm 只给 packages，就按「`active` 不为 false、有
+  `expiredTime`、解析出的时间在未来 7 天内、`remaining > 0`」的包求和。
+  没有过期时间的永久积分不计入临期。
+
+## 页脚两个胶囊去外框
+
+输入框下方「标准」（宿主 genui 的 GenUI 提示词）与「完全权限」（访问模式）
+原本带底色和描边，和输入区其它控件抢视觉重量。插件用 slot 属性定位
+（`[data-slot="conversation.input.left"] button`、
+`[data-slot="conversation.input.permission"] button`，宿主的类名是哈希过的，
+不能直接写类名），统一压成基础文字样式：无底色、无描边、无内阴影，悬停与
+展开态也不变色。用 `!important` 压过主题与宿主各自的规则。
 
 ## 模型名关键词高亮
 
