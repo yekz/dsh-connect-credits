@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.1';
+    var BUILD = '1.11.2';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -163,8 +163,11 @@ window.__ModuleLoader__.load({
       // ── 模型名里的关键词高亮 ──────────────────────────────────────────────
       // 命中后整条模型名上色：只给 .dsh-claude-model-name 打一个 data-dcc-kw，
       // 绝不拆它的子节点 —— 品牌图标是独立 <svg>，重排文本会把它吃掉。
+      // 四种颜色写死，和设置窗口里的色点（GROUP_COLORS）逐一对齐：主题的
+      // --dsw-alias-brand-primary 在 claude 配色里是橙色 #d97757，用它会出现
+      // 「蓝底橙字」，和「第 1 组是蓝色」的预期对不上。
       '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw]{border-radius:4px;padding:0 4px;margin:0 -4px;font-weight:600}',
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="1"]{color:var(--dsw-alias-brand-primary, #5686fe);background:rgba(86,134,254,.16)}',
+      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="1"]{color:#5686fe;background:rgba(86,134,254,.16)}',
       '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="2"]{color:#009273;background:rgba(0,146,115,.16)}',
       '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="3"]{color:#e08a00;background:rgba(224,138,0,.18)}',
       '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="4"]{color:#9e56fe;background:rgba(158,86,254,.16)}',
