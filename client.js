@@ -6,6 +6,8 @@ window.__ModuleLoader__.load({
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
     var KEYWORD_KEY = 'dsh-connect-credits:keywords';
+    // 上一次成功读到的积分快照：打开 App 先拿它渲染（毫秒级），后台再刷新覆盖。
+    var CREDITS_CACHE_KEY = 'dsh-connect-credits:cache';
     var POLL_MS = 120000;
     var FETCH_TIMEOUT_MS = 10000;
 
@@ -255,14 +257,40 @@ window.__ModuleLoader__.load({
       };
     }
 
+    // 上次成功读到的数据存一份：开 App / 切页面时先用它渲染，避免每次都空等
+    // 4~5 秒的网络往返（供应商 usage 接口就是这个量级）。
+    function readCreditsCache() {
+      try {
+        var raw = window.localStorage.getItem(CREDITS_CACHE_KEY);
+        if (!raw) return null;
+        var saved = JSON.parse(raw);
+        if (!saved || !Array.isArray(saved.groups) || saved.groups.length === 0) return null;
+        // 超过一天的数据只当占位，不当作准确值（界面会照常显示，刷新后覆盖）。
+        if (typeof saved.at !== 'number' || Date.now() - saved.at > 86400000) return null;
+        return saved;
+      } catch (error) { return null; }
+    }
+
+    function writeCreditsCache(state) {
+      try {
+        window.localStorage.setItem(CREDITS_CACHE_KEY, JSON.stringify({
+          at: Date.now(),
+          groups: state.groups || [],
+          totals: state.totals || null,
+          failures: state.failures || []
+        }));
+      } catch (error) { /* 配额满 / 隐私模式：忽略，只是少一次提速 */ }
+    }
+
+    var cached = readCreditsCache();
     var store = createStore({
       shown: true,
       anchor: { left: 8, bottom: 64, width: 268 },
-      status: 'idle',
-      groups: [],
-      totals: { credits: 0, expiringSoon: 0, hasCredits: false },
-      updatedAt: null,
-      failures: 0,
+      status: cached ? 'ready' : 'idle',
+      groups: cached ? cached.groups : [],
+      totals: cached ? (cached.totals || { credits: 0, expiringSoon: 0, hasCredits: false }) : { credits: 0, expiringSoon: 0, hasCredits: false },
+      updatedAt: cached ? cached.at : null,
+      failures: cached && Array.isArray(cached.failures) ? cached.failures.length : 0,
       freeModel: 'idle',
       freeModelReason: null,
       build: BUILD
@@ -1473,8 +1501,10 @@ window.__ModuleLoader__.load({
           failures: built.failures,
           freeModel: freeModel.ok ? 'ready' : 'unavailable',
           freeModelReason: freeModel.ok ? null : freeModel.reason,
-          updatedAt: Date.now()
+          updatedAt: Date.now(),
+          cached: false
         });
+        writeCreditsCache(store.get());
       } catch (error) {
         // 没有 catch 时任何一步超时都会让状态永远停在 loading：「正在读取」不消失，
         // 刷新按钮又被 refreshing 守卫吃掉。这里退化成 error/ready，并保留上次的
@@ -1665,7 +1695,47 @@ window.__ModuleLoader__.load({
       return section;
     }
 
+    // 把结构化数据发布到 window，供 dsh-pocket App 的底栏读取（DOM 读取时机不稳、手机上还常被隐藏）。
+    // 只放展示用的数值，不含任何凭据；每次渲染刷新一次。
+    function publishCredits(state) {
+      try {
+        var groups = (state.groups || []).map(function (g) {
+          var accounts = [];
+          (g.blocks || []).forEach(function (block) {
+            if (!block.ok) return;
+            (block.accounts || []).forEach(function (a) {
+              // blocks[].accounts[] 已是 readAccounts() 归一化后的结果：
+              // a.limit 就是 limitOfAccount() 的返回对象（限流时才有），a.member 用 !== false 判。
+              accounts.push({
+                name: a.name || a.id || '',
+                credits: a.credits == null ? null : a.credits,
+                expiringSoon: a.expiringSoon == null ? 0 : a.expiringSoon,
+                current: a.current === true,
+                limit: a.limit && a.limit.title ? a.limit.title : (a.limit && a.limit.short ? a.limit.short : null),
+                member: a.member !== false
+              });
+            });
+          });
+          return {
+            // buildGroups() 里渠道显示名是 label（key 是内部标识），页面上看到的就是 label。
+            name: g.label || g.key || '',
+            expiringSoon: g.expiringSoon == null ? null : g.expiringSoon,
+            limitedAll: g.limitedAll === true,
+            accounts: accounts
+          };
+        });
+        window.__DCC_CREDITS__ = {
+          status: state.status || '',
+          totals: state.totals || {},
+          groups: groups,
+          at: Date.now()
+        };
+      } catch (e) {}
+    }
+
     function renderPanel(node, state) {
+      // 放在最开头：collapsed + 手机布局会提前 return，放末尾就永远轮不到。
+      publishCredits(state);
       while (node.firstChild) node.removeChild(node.firstChild);
       var collapsed = !state.shown;
       node.setAttribute('data-collapsed', collapsed ? 'true' : 'false');
@@ -1817,6 +1887,7 @@ window.__ModuleLoader__.load({
 
     // 头像那一行（左下角账号菜单）就是面板的锚点：面板挂在 body 上、fixed 定位，
     // 直接摆在这一行上面，不进入任何弹层，也不受侧边栏槽位挤压。
+
     function avatarRowRect() {
       var nodes = document.querySelectorAll('[class*="avatar"], [class*="Avatar"]');
       var best = null;
