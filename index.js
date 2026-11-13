@@ -28,19 +28,48 @@ function json(res, status, payload) {
 /** Result of the last theme-patch attempt, served to the browser half. */
 let themePatch = { state: 'unknown', path: null, message: null, at: null }
 
+/**
+ * 主题升级会整目录替换依赖，补丁随之消失，而失效是静默的 —— 界面照跑，只是一颗
+ * 促销胶囊、一处关键词高亮都画不出来。所以除了启动时补一次，还要在运行期自己发现
+ * 「主题已经换掉、补丁不在」并把补丁补回去：升级主题不必重启 DSH。
+ */
+const RECHECK_MS = 5 * 60 * 1000
+
 export function apply(ctx) {
   ctx.effect(() => {
     const log = message => ctx.logger?.info?.(`dsh-connect-credits: ${message}`)
     const warn = message => ctx.logger?.warn?.(`dsh-connect-credits: ${message}`)
-    const outcome = patchThemeOnStartup(ctx, { log, warn })
-    themePatch = {
-      state: outcome.state,
-      path: outcome.path,
-      message: outcome.message ?? null,
-      patchedNow: outcome.patchedNow === true,
-      at: new Date().toISOString()
+
+    const patchNow = reason => {
+      const outcome = patchThemeOnStartup(ctx, { log, warn })
+      themePatch = {
+        state: outcome.state,
+        path: outcome.path,
+        message: outcome.message ?? null,
+        patchedNow: outcome.patchedNow === true,
+        reason,
+        at: new Date().toISOString()
+      }
+      if (outcome.patchedNow === true) log(`主题补丁已重放（${reason}）`)
+      else if (outcome.state !== 'patched') warn(`主题补丁没能打上（${reason}）：${outcome.message ?? outcome.state}`)
+      return outcome
     }
-    return undefined
+
+    patchNow('startup')
+
+    // 主题可能在运行期被升级（插件更新流程整目录替换依赖）。每五分钟看一眼：
+    // 只有「可补但没补」才动手，已经打过的一次读文件就返回，代价可以忽略。
+    const timer = setInterval(() => {
+      try {
+        if (inspectTheme(resolveThemeEntry(ctx)).state !== 'patchable') return
+        patchNow('theme-updated')
+      } catch (error) {
+        warn(`主题补丁复查失败：${error?.message ?? String(error)}`)
+      }
+    }, RECHECK_MS)
+    timer.unref?.()
+
+    return () => clearInterval(timer)
   }, 'dsh-connect-credits: theme patch')
 
   ctx.inject(['webServer'], scoped => {
@@ -52,7 +81,20 @@ export function apply(ctx) {
         handler: async (req, res) => {
           if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' })
           const entry = resolveThemeEntry(ctx)
-          const live = inspectTheme(entry)
+          let live = inspectTheme(entry)
+          // 主题刚升级、补丁还没重放的窗口里，问一次就把补丁补上再回读状态。
+          if (live.state === 'patchable') {
+            const outcome = patchThemeOnStartup(ctx, { log: () => {}, warn: () => {} })
+            themePatch = {
+              state: outcome.state,
+              path: outcome.path,
+              message: outcome.message ?? null,
+              patchedNow: outcome.patchedNow === true,
+              reason: 'theme-route',
+              at: new Date().toISOString()
+            }
+            live = inspectTheme(entry)
+          }
           json(res, 200, {
             package: 'dsh-claude-style',
             entry,
