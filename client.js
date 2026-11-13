@@ -1,11 +1,12 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.15';
+    var BUILD = '1.11.16';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
     var KEYWORD_KEY = 'dsh-connect-credits:keywords';
+    var KEYWORDS_URL = '/plugins/dsh-connect-credits/keywords';
     // 上一次成功读到的积分快照：打开 App 先拿它渲染（毫秒级），后台再刷新覆盖。
     var CREDITS_CACHE_KEY = 'dsh-connect-credits:cache';
     var POLL_MS = 120000;
@@ -362,27 +363,87 @@ window.__ModuleLoader__.load({
       return groups;
     }
 
-    function readKeywordConfig() {
+    function defaultKeywordConfig() {
+      return { groups: defaultKeywordGroups() };
+    }
+
+    /** 把任意来源（本机缓存 / Host）的配置收成固定四组的形状。 */
+    function normalizeKeywordGroups(input) {
       var groups = defaultKeywordGroups();
-      try {
-        var raw = window.localStorage.getItem(KEYWORD_KEY);
-        if (!raw) return { groups: groups };
-        var parsed = JSON.parse(raw);
-        if (!parsed || !parsed.groups || !parsed.groups.length) return { groups: groups };
-        for (var index = 0; index < groups.length && index < parsed.groups.length; index += 1) {
-          var group = parsed.groups[index];
-          if (!group) continue;
-          groups[index] = {
-            on: group.on === false ? false : true,
-            words: typeof group.words === 'string' ? group.words : ''
-          };
-        }
-      } catch (error) { /* 配置坏了就当没配过，不要让它挡住面板 */ }
+      var list = input && input.groups;
+      if (!list || !list.length) return { groups: groups };
+      for (var index = 0; index < groups.length && index < list.length; index += 1) {
+        var group = list[index];
+        if (!group) continue;
+        groups[index] = {
+          on: group.on === false ? false : true,
+          words: typeof group.words === 'string' ? group.words : ''
+        };
+      }
       return { groups: groups };
     }
 
+    function readKeywordConfig() {
+      try {
+        var raw = window.localStorage.getItem(KEYWORD_KEY);
+        if (!raw) return defaultKeywordConfig();
+        return normalizeKeywordGroups(JSON.parse(raw));
+      } catch (error) { /* 配置坏了就当没配过，不要让它挡住面板 */ }
+      return defaultKeywordConfig();
+    }
+
+    // localStorage 按 origin 隔离：桌面 App 与手机（经 dsh-pocket 从局域网/公网地址
+    // 进来）是两个 origin，手机那份永远是空的 —— 于是「电脑上配了关键词，手机上
+    // 一条都不高亮」。权威副本因此放在 Host（$DSH_HOME/dsh-connect-credits/
+    // keywords.json），所有客户端读同一份；localStorage 只当本机缓存与旧配置的
+    // 迁移源，Host 路由不可用时退回纯本机模式。
+    var keywordPushTimer = null;
+
     function writeKeywordConfig(config) {
       try { window.localStorage.setItem(KEYWORD_KEY, JSON.stringify(config)); } catch (error) { /* ignore */ }
+      // 输入框每敲一下都会走到这里：防抖 400ms 再推，别把 Host 当打字机。
+      if (keywordPushTimer !== null) clearTimeout(keywordPushTimer);
+      keywordPushTimer = setTimeout(function () {
+        keywordPushTimer = null;
+        try {
+          fetch(KEYWORDS_URL, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ groups: keywordConfig.groups })
+          }).catch(function () { /* 写失败不影响本机高亮，下次改动会重推 */ });
+        } catch (error) { /* ignore */ }
+      }, 400);
+    }
+
+    function adoptKeywordConfig(groups) {
+      keywordConfig = normalizeKeywordGroups({ groups: groups });
+      try { window.localStorage.setItem(KEYWORD_KEY, JSON.stringify(keywordConfig)); } catch (error) { /* ignore */ }
+      applyKeywordHighlight();
+    }
+
+    /** 启动时问一次 Host：有配置就以它为准，没有就把本机旧配置推上去。 */
+    function loadKeywordConfig() {
+      var hadLocal = hasKeywords();
+      var request;
+      try {
+        request = fetch(KEYWORDS_URL, { cache: 'no-store' });
+      } catch (error) { return; }
+      request
+        .then(function (response) {
+          if (response.status === 404) return null;
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
+        })
+        .then(function (payload) {
+          var serverGroups = payload && payload.groups;
+          if (serverGroups && serverGroups.length) {
+            var next = normalizeKeywordGroups(payload);
+            if (JSON.stringify(next) !== JSON.stringify(keywordConfig)) adoptKeywordConfig(serverGroups);
+            return;
+          }
+          if (hadLocal) writeKeywordConfig(keywordConfig);
+        })
+        .catch(function () { /* 老版本宿主没有这个路由：继续用本机配置 */ });
     }
 
     function splitWords(text) {
@@ -2469,7 +2530,7 @@ window.__ModuleLoader__.load({
 
       var body = make('div', 'dcc-settings-body');
       var hint = make('div', 'dcc-settings-hint');
-      hint.innerHTML = '词表用<code>逗号</code>、<code>换行</code>或<code>顿号</code>分隔，不区分大小写；命中片段会在模型列表的模型名里着色。';
+      hint.innerHTML = '词表用<code>逗号</code>、<code>换行</code>或<code>顿号</code>分隔，不区分大小写；命中片段会在模型列表的模型名里着色。设置保存在本机 DSH，手机（dsh-pocket）上也用同一份。';
       body.appendChild(hint);
 
       for (var index = 0; index < GROUP_COLORS.length; index += 1) {
@@ -2801,6 +2862,8 @@ window.__ModuleLoader__.load({
             applyKeywordHighlight();
             applyProviderCredits(store.get());
           }, 60000);
+          // 关键词配置的权威副本在 Host：手机与桌面读同一份，配一次到处生效。
+          loadKeywordConfig();
           schedule();
           return function () {
             if (observer) observer.disconnect();

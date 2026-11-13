@@ -302,7 +302,15 @@ node lib/theme-patch.js           # 立刻修补
 ## 模型名关键词高亮
 
 面板标题栏的齿轮按钮打开设置窗口，可以配 4 组关键词（每组一个颜色、可单独
-停用），存 localStorage（键 `dsh-connect-credits:keywords`）。
+停用）。配置的权威副本在 Host：`$DSH_HOME/dsh-connect-credits/keywords.json`，
+由 `GET/POST /plugins/dsh-connect-credits/keywords` 读写；localStorage
+（键 `dsh-connect-credits:keywords`）降级为本机缓存与老配置的迁移源。
+
+为什么不能只存 localStorage：`localStorage` 按 origin 隔离。桌面 App 是一个
+origin，手机经 dsh-pocket 从局域网/公网地址进来是另一个 origin，两边各有一份
+空的存储 —— 于是「电脑上配好关键词，手机上一条都不高亮」，而积分胶囊因为数据
+来自 Host、在同一张页面上照常显示。把配置搬到 Host 之后，配一次、所有设备生效
+（Get 一次即可；不做实时推送，别的设备刷新页面后拿到新配置）。
 
 模型名**整条**命中任意关键词就整体上色（不是只给命中的那几个字上色），
 同一条名字命中多组时**组号小的优先**——用户按组排过优先级，所以
@@ -312,8 +320,9 @@ node lib/theme-patch.js           # 立刻修补
 上色 —— 不改写文本节点，所以品牌图标（`svg`）不会被 innerHTML 吃掉，
 反复重涂也不会把文字切碎。
 
-改动关键词立刻生效，不用重开弹层；清空后颜色自动复原。设置在浏览器侧，
-不落盘到磁盘。
+改动关键词立刻生效，不用重开弹层；清空后颜色自动复原。写入是防抖 400ms 后
+POST 给 Host，本机照旧先写 localStorage，所以 Host 不在/路由缺失时高亮仍然可用。
+旧版本装机第一次打开时，如果 Host 还没有配置文件，会把本机那份推上去当权威副本。
 
 ## 移动端拖拽位置
 

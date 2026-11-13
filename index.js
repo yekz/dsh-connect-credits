@@ -1,3 +1,7 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+
 import { inspectTheme, patchThemeOnStartup, resolveThemeEntry } from './lib/theme-patch.js'
 
 /**
@@ -18,11 +22,88 @@ import { inspectTheme, patchThemeOnStartup, resolveThemeEntry } from './lib/them
  */
 
 const THEME_PATH = '/plugins/dsh-connect-credits/theme'
+const KEYWORDS_PATH = '/plugins/dsh-connect-credits/keywords'
+const KEYWORD_GROUPS = 4
+const MAX_KEYWORD_BODY = 64 * 1024
 
 function json(res, status, payload) {
   const body = JSON.stringify(payload)
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
   res.end(body)
+}
+
+/**
+ * 关键词高亮配置存这里。
+ *
+ * 原来它只存在浏览器 localStorage，而 localStorage 按 origin 隔离：桌面 App 与
+ * 手机（经 dsh-pocket 从局域网/公网地址进来）是两个 origin，手机上永远读不到电脑
+ * 那份配置，高亮就是「电脑上有、手机上没有」。配置文件放在 $DSH_HOME 下，所有
+ * 客户端共用一个权威副本；localStorage 退回本机缓存与老配置的迁移源。
+ */
+function keywordsFile() {
+  const home = process.env.DSH_HOME || join(homedir(), '.dsh')
+  return join(home, 'dsh-connect-credits', 'keywords.json')
+}
+
+/** 读配置；没有文件返回 null（调用方据此退回本机缓存）。 */
+function readKeywords() {
+  try {
+    const parsed = JSON.parse(readFileSync(keywordsFile(), 'utf8'))
+    if (!parsed || !Array.isArray(parsed.groups) || parsed.groups.length === 0) return null
+    return { groups: parsed.groups, at: parsed.at ?? null }
+  } catch (error) {
+    return null
+  }
+}
+
+/** 只收四组 {on, words}，其余字段一律丢掉：这份文件同时是所有设备的渲染输入。 */
+function sanitizeKeywords(input) {
+  const list = input && Array.isArray(input.groups) ? input.groups : null
+  if (!list) return null
+  const groups = []
+  for (let index = 0; index < KEYWORD_GROUPS; index += 1) {
+    const group = list[index] ?? {}
+    groups.push({
+      on: group.on === false ? false : true,
+      words: typeof group.words === 'string' ? group.words.slice(0, 4000) : ''
+    })
+  }
+  return groups
+}
+
+function writeKeywords(groups) {
+  const file = keywordsFile()
+  mkdirSync(dirname(file), { recursive: true })
+  const payload = { groups, at: new Date().toISOString() }
+  // 先写临时文件再 rename：读到半个 JSON 的客户端会退回默认配置、高亮整片消失。
+  const temp = `${file}.${process.pid}.tmp`
+  writeFileSync(temp, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
+  renameSync(temp, file)
+  return payload.at
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0
+    const chunks = []
+    req.on('data', chunk => {
+      size += chunk.length
+      if (size > MAX_KEYWORD_BODY) {
+        reject(new Error('body too large'))
+        req.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+      } catch (error) {
+        reject(new Error('invalid json'))
+      }
+    })
+    req.on('error', reject)
+  })
 }
 
 /** Result of the last theme-patch attempt, served to the browser half. */
@@ -104,7 +185,30 @@ export function apply(ctx) {
         }
       })
 
+      // 关键词配置：GET 读权威副本（没有则 404，客户端退回本机缓存），
+      // POST 覆盖写入。高亮只是渲染提示，不涉及任何凭据，所以不做鉴权。
+      const disposeKeywords = scoped.webServer.register({
+        kind: 'exact',
+        path: KEYWORDS_PATH,
+        handler: async (req, res) => {
+          if (req.method === 'GET') {
+            const saved = readKeywords()
+            if (!saved) return json(res, 404, { error: 'not configured' })
+            return json(res, 200, saved)
+          }
+          if (req.method !== 'POST') return json(res, 405, { error: 'method not allowed' })
+          try {
+            const groups = sanitizeKeywords(await readJsonBody(req))
+            if (!groups) return json(res, 400, { error: 'groups required' })
+            return json(res, 200, { ok: true, groups, at: writeKeywords(groups) })
+          } catch (error) {
+            return json(res, 400, { error: error?.message ?? 'bad request' })
+          }
+        }
+      })
+
       return () => {
+        disposeKeywords()
         disposeTheme()
       }
     })
