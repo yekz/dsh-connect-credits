@@ -125,6 +125,34 @@ node lib/theme-patch.js           # 立刻修补
 `MutationObserver` 观察 body，只对「新增节点里含模型行」的变化补挂；另有一分钟
 一次的定时重扫，跟随夜间折扣、错峰折扣的窗口开合。
 
+## 模型列表的服务商积分
+
+模型弹层按服务商分组，分组标题是「名称 —— 分割线」。在这条
+`.dsh-claude-model-rule` 的末尾（分割线右侧）挂一颗 `span.dcc-gcredits`，显示这家
+服务商账号池的积分合计。
+
+- provider id 从组内首个模型行的 `data-dsh-claude-provider` 反查，不额外改主题。
+- 直连渠道（workbuddy / trae / qoder，含各自的 `-global`）取 `SOURCES` 里同
+  channel、regionLabel 匹配且 `ok` 的 block；our-free-model 的渠道取
+  `ofm:<id>` 分组。没有积分来源的 provider（deepseek-account / siliconflow /
+  dsh-opencode-go / dsh-opencode-free / doubao / our-free-model）不画。
+- 数字是账号池合计（与面板分组头同口径）。多账号时 `title` 逐条列出
+  「✓ 当前账号 数字」，并附临期合计 —— 否则「合计 5,558」和状态栏
+  「当前账号 2,007」会看起来对不上。
+- 徽标 `order:1` 排在 `.dsh-claude-model-rule:after` 之后；不能用
+  `margin-left:auto`，`::after` 的 `flex:1` 会先吃掉剩余空间。
+- 颜色取主题的 `--dsw-alias-brand-primary`（与链接、选中态同一支强调色）；
+  只有真 0 的徽标降级成 label-tertiary，避免「用完了」也抢眼。
+- 每次 model tags 的 rAF 重扫、60s 定时、store 订阅都会重涂；按
+  `data-provider` + 数值做幂等，同值只改 `title`，不重插节点。
+- 只有「每个账号的余额都读到了」才画：`/usage` 的快照超过有效期后，连接器会把
+  `pool.accounts[].credits` 拿掉（workbuddy 还把这块挪到了 `/account-credits`）。
+  这时合计会算出 0，但那是「没读到」——画成「积分 0」就是假消息，所以整组不画。
+  真 0（zcode）照常显示。
+- 读到 null 时会向 `/plugins/<entry>/account-credits?region=…` 补一次：只在需要时
+  发、结果压 10 分钟（与快照有效期同长），失败就沿用上一次的值。它和 `/usage`
+  一样按账号名回填，trae 的余额字段是 `generalAvailable`。
+
 ## 限流 / 排队
 
 三个连接器的 `usage` 响应里都带 `pool.accounts[].probe`，这是上游对「这个账号现在

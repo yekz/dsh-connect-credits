@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Connector credits",
-    "description": "Shows each WorkBuddy, Trae and Qoder connector account's credits and expiring credits in one sidebar-footer panel, grouped by channel and account, read directly from those connectors' own usage routes.",
+    "description": "Shows each WorkBuddy, Trae and Qoder connector account's credits and expiring credits in one sidebar-footer panel, grouped by channel and account, read directly from those connectors' own usage routes; also shows each provider's total credits on its group header in the model picker.",
     "detail": "docs/DETAIL.md"
   }
 }

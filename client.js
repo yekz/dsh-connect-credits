@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.14';
+    var BUILD = '1.11.15';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -191,6 +191,16 @@ window.__ModuleLoader__.load({
       // warn = 现在真的用不了；info = 排队 / 积分耗尽这类「换个账号或等一会」。
       '.dcc-ltag{flex:0 0 auto;display:inline-flex;align-items:center;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;border-radius:999px;font-size:10px;font-weight:600;line-height:16px;letter-spacing:0.01em;color:var(--dsw-alias-state-warn-primary, #e08a00);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e08a00) 16%, transparent)}',
       '.dcc-ltag[data-tone="info"]{color:var(--dsw-alias-label-secondary, #70686a);background:var(--dsw-alias-interactive-bg-hover-solid, rgba(0,0,0,.06))}',
+
+      // ── 模型列表服务商分组头的积分 ────────────────────────────────────────
+      // 分组头是一条 flex 行：名称按钮 + ::after 分割线。胶囊用 order:1 排在
+      // ::after 之后，分割线正好把名称和积分拉开，数字贴着右边缘对齐。
+      // 不写 margin-left:auto：flex:1 的 ::after 会先吃掉全部剩余空间。
+      '.dcc-gcredits{order:1;flex:0 0 auto;display:inline-flex;align-items:baseline;gap:3px;margin-left:6px;font-size:10px;line-height:14px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dsw-alias-brand-primary, #d97757);letter-spacing:0.01em}',
+      '.dcc-gcredits b{font-size:10.5px;font-weight:600;color:inherit}',
+      '.dcc-gcredits[data-zero="true"]{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}',
+      '.dcc-gcredits[data-zero="true"] b{font-weight:500}',
+
             // 限流徽标单独占一段：面板只有 ~250px，塞进那一行会把账号名挤成「叶.」。
       // 缩进 19px 对齐名字（行内 padding 5 + 圆点 4 + gap 6 + 一点余量）。
       '.dcc-entry{border-radius:6px}',
@@ -1184,6 +1194,240 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // ── 模型列表服务商分组头的积分 ────────────────────────────────────────────
+    // 主题的模型选择器按 provider 分组，分组头是「名称 + 分割线」。这里把该
+    // provider 下的积分余额贴到分割线右侧，切模型时不用再去开积分面板。
+    //
+    // provider id 与积分的对应关系：
+    //   workbuddy / workbuddy-global / trae / trae-global / qoder / qoder-global
+    //     → SOURCES 里同 provider 的账号池（国内/国际是两个独立池）
+    //   其它 id（lobsterai / loomy / raccoon / minimax / zcode …）
+    //     → our-free-model 的 `ofm:<渠道>` 分组，provider id 就是渠道 id
+    // 没有积分来源的（deepseek-account / siliconflow / our-free-model /
+    // dsh-opencode-go / dsh-opencode-free）不进 map，弹层自然不画。
+    function poolTotal(block) {
+      var accounts = block && block.accounts ? block.accounts : [];
+      var credits = 0;
+      var expiringSoon = 0;
+      var known = 0;
+      for (var index = 0; index < accounts.length; index += 1) {
+        var account = accounts[index];
+        var value = numberOrNull(account.credits);
+        if (value !== null) {
+          credits += value;
+          known += 1;
+        }
+        var expiring = numberOrNull(account.expiringSoon);
+        if (expiring !== null) expiringSoon += expiring;
+      }
+      return { credits: credits, expiringSoon: expiringSoon, accounts: accounts, known: known };
+    }
+
+    // 连接器只在对账路径上带账号级余额，池子的读数隔一段时间就被拿掉（留 null）。
+    // 这时合计会变成 0 —— 那是「没读到」，不是「用完了」，宁可不画。
+    function creditsKnown(total) {
+      return total.accounts.length > 0 && total.known === total.accounts.length;
+    }
+
+    // 多账号时数字是合计数，title 里把每个账号摊开：面板收起态只给一个数，
+    // 这里再给一次明细，免得「合计 5,558」和状态栏「当前账号 2,007」对不上。
+    function providerCreditTitle(label, total) {
+      var list = total.accounts || [];
+      var title = label + (list.length > 0 ? ' · ' + list.length + ' 个账号' : '');
+      title += '\n积分 ' + fmt(total.credits);
+      if (list.length > 1) {
+        var parts = [];
+        for (var index = 0; index < list.length && index < 4; index += 1) {
+          var account = list[index] || {};
+          parts.push((account.current ? '✓ ' : '') + (account.name || '未命名账号') + ' ' + fmt(account.credits));
+        }
+        if (list.length > 4) parts.push('…');
+        title += '\n' + parts.join(' · ');
+      }
+      if (total.expiringSoon > 0) title += '\n其中 ' + fmt(total.expiringSoon) + ' 即将过期';
+      return title;
+    }
+
+    function providerCredits(state) {
+      var out = {};
+      var groups = state && state.groups ? state.groups : [];
+      var byKey = {};
+      var index;
+      for (index = 0; index < groups.length; index += 1) {
+        var group = groups[index];
+        if (!group || !group.key) continue;
+        byKey[group.key] = group;
+      }
+      // 直连渠道：一个 provider 对应一个区域的账号池。
+      for (index = 0; index < SOURCES.length; index += 1) {
+        var source = SOURCES[index];
+        var pool = byKey[source.channel];
+        if (!pool || !pool.blocks) continue;
+        for (var blockIndex = 0; blockIndex < pool.blocks.length; blockIndex += 1) {
+          var block = pool.blocks[blockIndex];
+          if (!block || !block.ok || block.regionLabel !== source.regionLabel) continue;
+          var total = poolTotal(block);
+          if (!creditsKnown(total)) continue;
+          out[source.provider] = {
+            credits: total.credits,
+            expiringSoon: total.expiringSoon,
+            accounts: total.accounts.length,
+            title: providerCreditTitle(source.channelLabel + ' ' + source.regionLabel, total)
+          };
+        }
+      }
+      // our-free-model 的渠道：分组 key 是 `ofm:<渠道>`，渠道 id 就是 provider id。
+      // 直连渠道已经给过数的 id 不覆盖（同一个 id 时以直连账号池为准）。
+      for (index = 0; index < groups.length; index += 1) {
+        var ofm = groups[index];
+        if (!ofm || !ofm.key || ofm.key.indexOf('ofm:') !== 0) continue;
+        var id = ofm.key.slice(4);
+        if (!id || out[id]) continue;
+        var ofmTotal = { credits: 0, expiringSoon: 0, accounts: [], known: 0 };
+        var ok = false;
+        for (var ofmBlockIndex = 0; ofmBlockIndex < (ofm.blocks || []).length; ofmBlockIndex += 1) {
+          var ofmBlock = ofm.blocks[ofmBlockIndex];
+          if (!ofmBlock || !ofmBlock.ok) continue;
+          ok = true;
+          var part = poolTotal(ofmBlock);
+          ofmTotal.credits += part.credits;
+          ofmTotal.expiringSoon += part.expiringSoon;
+          ofmTotal.known += part.known;
+          ofmTotal.accounts = ofmTotal.accounts.concat(part.accounts);
+        }
+        if (!ok || !creditsKnown(ofmTotal)) continue;
+        out[id] = {
+          credits: ofmTotal.credits,
+          expiringSoon: ofmTotal.expiringSoon,
+          accounts: ofmTotal.accounts.length,
+          title: providerCreditTitle(ofm.label || id, ofmTotal)
+        };
+      }
+      return out;
+    }
+
+    var applyingProviderCredits = false;
+
+    // 弹层每次打开/搜索都整块重建，不能只画一次；按 provider + 数值做幂等更新，
+    // 这样每帧重扫也只是改文本，不会来回插删节点。
+    function applyProviderCredits(state) {
+      if (applyingProviderCredits) return;
+      var credits = providerCredits(state || store.get());
+      applyingProviderCredits = true;
+      try {
+        var sections = document.querySelectorAll('.dsh-claude-model-group-section');
+        for (var index = 0; index < sections.length; index += 1) {
+          var section = sections[index];
+          var rule = section.querySelector('.dsh-claude-model-rule');
+          if (!rule) continue;
+          // 没有标题的 rule（当前服务商那一组是空标题）不画：只剩一条分割线配个
+          // 数字，读者不知道这个数是哪家的。
+          if (!rule.querySelector('.dsh-claude-model-rule-name')) {
+            var orphan = rule.querySelector('.dcc-gcredits');
+            if (orphan && orphan.parentNode) orphan.parentNode.removeChild(orphan);
+            continue;
+          }
+          var row = section.querySelector('[data-dsh-claude-provider]');
+          var provider = row ? row.getAttribute('data-dsh-claude-provider') : '';
+          var info = provider ? credits[provider] : null;
+          var chip = rule.querySelector('.dcc-gcredits');
+          if (!info) {
+            if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
+            continue;
+          }
+          var text = fmt(info.credits);
+          if (chip && chip.getAttribute('data-provider') === provider && chip.getAttribute('data-value') === text) {
+            chip.title = info.title;
+            continue;
+          }
+          if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
+          chip = document.createElement('span');
+          chip.className = 'dcc-gcredits';
+          chip.setAttribute('data-provider', provider);
+          chip.setAttribute('data-value', text);
+          if (!(info.credits > 0)) chip.setAttribute('data-zero', 'true');
+          chip.title = info.title;
+          var unit = document.createElement('span');
+          unit.textContent = '积分';
+          var value = document.createElement('b');
+          value.textContent = text;
+          chip.appendChild(unit);
+          chip.appendChild(value);
+          rule.appendChild(chip);
+        }
+      } finally {
+        applyingProviderCredits = false;
+      }
+    }
+
+    // `/usage` 只在快照新鲜时带账号级余额：workbuddy 把这个读数挪到了
+    // `/account-credits`（那个路由会真的去上游逐个账号读一次），快照过期后
+    // `/usage` 里的 credits 就是 null —— 面板会显示「——」，分组合计会变成 0。
+    // 这里只在「读到 null」时补一次，并把结果压 10 分钟（与快照的有效期同长），
+    // 不因为一次轮询把上游账号读满。
+    var ACCOUNT_CREDITS_TTL_MS = 10 * 60 * 1000;
+    var accountCreditsReads = {};
+
+    function accountCreditsOf(payload) {
+      var rows = Array.isArray(payload)
+        ? payload
+        : (payload && Array.isArray(payload.accounts) ? payload.accounts : []);
+      var out = {};
+      for (var index = 0; index < rows.length; index += 1) {
+        var row = rows[index] || {};
+        var name = typeof row.accountName === 'string' && row.accountName !== ''
+          ? row.accountName
+          : (typeof row.id === 'string' ? row.id : '');
+        if (name === '') continue;
+        // workbuddy / qoder 叫 credits，trae 叫 generalAvailable。
+        var value = numberOrNull(row.credits);
+        if (value === null) value = numberOrNull(row.generalAvailable);
+        if (value !== null) out[name] = value;
+      }
+      return out;
+    }
+
+    async function readAccountCredits(source) {
+      var key = source.entry + '|' + source.region;
+      var cached = accountCreditsReads[key];
+      if (cached && Date.now() - cached.at < ACCOUNT_CREDITS_TTL_MS) return cached.byName;
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
+      try {
+        var response = await fetch(
+          '/plugins/' + source.entry + '/account-credits?region=' + encodeURIComponent(source.region),
+          { headers: { accept: 'application/json' }, signal: controller ? controller.signal : undefined }
+        );
+        if (!response.ok) return cached ? cached.byName : null;
+        var payload = await response.json();
+        var byName = accountCreditsOf(payload);
+        accountCreditsReads[key] = { at: Date.now(), byName: byName };
+        return byName;
+      } catch (error) {
+        return cached ? cached.byName : null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    async function fillKnownCredits(source, accounts) {
+      var missing = false;
+      var index;
+      for (index = 0; index < accounts.length; index += 1) {
+        if (accounts[index].credits === null) { missing = true; break; }
+      }
+      if (!missing) return accounts;
+      var byName = await readAccountCredits(source);
+      if (!byName) return accounts;
+      for (index = 0; index < accounts.length; index += 1) {
+        var account = accounts[index];
+        if (account.credits !== null) continue;
+        var value = byName[account.name];
+        if (typeof value === 'number') account.credits = value;
+      }
+      return accounts;
+    }
+
     async function readSource(source) {
       var url = '/plugins/' + source.entry + '/usage?region=' + encodeURIComponent(source.region);
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -1200,9 +1444,11 @@ window.__ModuleLoader__.load({
         if (data && typeof data === 'object' && typeof data.error === 'string') {
           return { ok: false, missing: true, reason: data.error };
         }
+        var accounts = readAccounts(source, data);
+        await fillKnownCredits(source, accounts);
         return {
           ok: true,
-          accounts: readAccounts(source, data),
+          accounts: accounts,
           models: readModels(data),
           // workbuddy 独有：上游按模型报的拥堵档位（idle/normal/busy/congested/unavailable）。
           busyLevels: data && data.busyLevels && typeof data.busyLevels === 'object' ? data.busyLevels : null
@@ -2521,6 +2767,7 @@ window.__ModuleLoader__.load({
               pending = false;
               applyModelTags();
               applyKeywordHighlight();
+              applyProviderCredits(store.get());
             });
           }
           // 模型弹层每次打开、每次搜索都是整块重建，行节点全是新的；观察 body
@@ -2546,14 +2793,23 @@ window.__ModuleLoader__.load({
               })
             : null;
           if (observer) observer.observe(document.body, { childList: true, subtree: true });
+          // 积分刷新完成后 store 会变；弹层若正开着，数字要立刻跟上，不能等 60s。
+          var unsubscribe = store.subscribe(function () { schedule(); });
           // 促销窗口随分钟切换（夜间折扣、错峰折扣），开合时也要跟上。
           var timer = setInterval(function () {
             applyModelTags();
             applyKeywordHighlight();
+            applyProviderCredits(store.get());
           }, 60000);
+          schedule();
           return function () {
             if (observer) observer.disconnect();
             clearInterval(timer);
+            unsubscribe();
+            var chips = document.querySelectorAll('.dcc-gcredits');
+            for (var index = 0; index < chips.length; index += 1) {
+              if (chips[index].parentNode) chips[index].parentNode.removeChild(chips[index]);
+            }
           };
         }, 'dsh-connect-credits: model tags');
 
