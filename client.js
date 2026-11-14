@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.18';
+    var BUILD = '1.11.19';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -204,6 +204,22 @@ window.__ModuleLoader__.load({
       '.dcc-gcredits b{font-size:10.5px;font-weight:600;color:inherit}',
       '.dcc-gcredits[data-zero="true"]{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}',
       '.dcc-gcredits[data-zero="true"] b{font-weight:500}',
+
+      // ── 手机端（dsh-pocket 的移动框架）上收掉的宿主/邻居插件控件 ──────────
+      // 会话里相邻两条消息之间的竖直间距有两层来源：
+      //   1) 宿主用 `--dsh-chat-flow-gap` 控制同一列里相邻条目的间距，按类型分档
+      //      ——没设时回退 4px、运行中 12px、跨消息 16px、用户插话前后 44px；
+      //   2) 消息卡片内部（`.…_content` 里那一串 `.…_flowItem`）每行自带
+      //      `margin-top:4px`，不吃上面那个变量。
+      // 390 宽的屏上两层叠起来会把一屏切成碎片，所以两层一起压成 0；间距交给
+      // 每条消息自身的内边距。作用域只在移动框架，桌面布局不受影响。
+      '[data-mobile-nav="frame"] [data-slot="conversation.chat.flow"] > *{--dsh-chat-flow-gap:0px !important}',
+      // 用 `data-chat-flow-kind` 而不是哈希类名选：它是宿主给每条流式条目的稳定
+      // 标识，宿主改样式表时不会跟着变。
+      '[data-mobile-nav="frame"] [data-slot="conversation.chat.flow"] [data-chat-flow-kind]{margin-top:0 !important}',
+      // 「打开目录」浮钮（首屏 / 空白会话的兜底入口）：手机上有底栏菜单键，
+      // 这颗圆钮悬在左上角压着状态栏和首屏文案。
+      '[data-mobile-nav="fab"]{display:none !important}',
 
             // 限流徽标单独占一段：面板只有 ~250px，塞进那一行会把账号名挤成「叶.」。
       // 缩进 19px 对齐名字（行内 padding 5 + 圆点 4 + gap 6 + 一点余量）。

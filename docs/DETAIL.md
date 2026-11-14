@@ -294,6 +294,33 @@ node lib/theme-patch.js           # 立刻修补
 `data-dsh-claude-footer-detail=directions` 只改视觉 `order`，不改 DOM 顺序，选择器
 仍然对得上。别的主题没有这段 DOM，规则不会误伤。
 
+## 手机端把消息之间的间距压成 0
+
+手机上同一条会话里，相邻条目之间有**两层**独立的竖直间距，只压一层看不出效果：
+
+1. 宿主用 `--dsh-chat-flow-gap` 控制同一列相邻条目的间距，按类型分档：没设时
+   回退 `4px`、运行中 `12px`、跨消息 `16px`、用户插话前后 `44px`；
+2. 消息卡片内部（`_content` 里那一串流式条目）每行自带 `margin-top: 4px`，**不吃**
+   上面那个变量 —— 所以只改变量时宿主那层已经归零，卡片内部仍是 4px 一档。
+
+两条都压平：
+
+```css
+[data-mobile-nav="frame"] [data-slot="conversation.chat.flow"] > * { --dsh-chat-flow-gap: 0px !important }
+[data-mobile-nav="frame"] [data-slot="conversation.chat.flow"] [data-chat-flow-kind] { margin-top: 0 !important }
+```
+
+第二条用宿主给的 `data-chat-flow-kind` 属性选中，而不是那串 `tnXGgG_flowItem`
+哈希类名：属性是宿主稳定接口，主题升级换哈希时不会跟着失效（这也是本仓库
+`dsh-pocket/client/mobile/mobile.css.ts` 那边的取舍，见 docs/开发/移动端样式钩子.md）。
+
+作用域用 `[data-mobile-nav="frame"]` 限定在 dsh-pocket 的移动框架内，桌面布局不受影响。
+剩下会被量到的间距只有「展开的思考/工具组」标题与内容之间的 `8px`（`.…_expandedBody`
+自带），那是有意义的层级间隔，保留。
+
+另外顺手收掉首屏/空白会话的「打开目录」圆钮（`[data-mobile-nav="fab"]`）——手机底栏
+已经有菜单键，这颗圆钮悬在左上角压着状态栏和首屏文案。
+
 ## 收掉大肥鱼军械库的悬浮圆钮
 
 `dsh-armory` 会把一颗 50px 的 `.dsh-mcp-fab` 固定在右下角（`right/bottom: 22px`，
