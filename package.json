@@ -1,6 +1,6 @@
 {
   "name": "dsh-connect-credits",
-  "version": "1.11.19",
+  "version": "1.11.20",
   "private": true,
   "type": "module",
   "description": "在侧边栏底部聚合显示 WorkBuddy、Trae、Qoder 三个连接器的账号积分与即将过期积分。",

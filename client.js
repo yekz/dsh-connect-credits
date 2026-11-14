@@ -142,6 +142,19 @@ window.__ModuleLoader__.load({
       // 轮/步、tok/s、↑输入、↓输出、费用、总词数、缓存命中；隐藏第 3、4 段。
       '.dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(3),',
       '.dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(4){display:none!important}',
+      // 主题那两行（模型/权限一行、tok/s·费用·缓存命中一行）各自带着桌面尺度的
+      // 间距：inline-stats 的 gap 是 10px、字号 13px；尾部的上下文圆环比它前面的
+      // 数字多一截右内边距。窄屏上这两个代价叠起来就是「一行占两行的宽、整块看着
+      // 偏左」。这里按手机尺度收一遍：组间距 10→6、字号 13→11.5、行高 20→16。
+      '.dsh-claude-inline-stats{gap:6px!important;font-size:11.5px!important;line-height:16px!important}',
+      // 最后那颗上下文圆环（官方 context meter）是这一行的收尾。它自带
+      // 右内边距/外边距，**居中排的一行会因此整体偏左**——去掉才真正看着居中。
+      '[data-dsh-claude-context-meter]{margin-right:0!important;margin-inline-end:0!important}',
+      '[data-dsh-claude-context-meter] button{padding-right:0!important;margin-right:0!important}',
+      '[data-dsh-claude-context-meter] svg{margin-right:0!important}',
+      // 两行之间的竖直留白来自 composer 卡片里的 row-gap 与卡片自身的下外边距，
+      // 手机上（输入区本来就矮）显得空。收成 2px，输入框离屏底更近。
+      '[data-composer-card="true"]{row-gap:2px!important}',
       '}',
       '.dcc-iconbtn:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary)}',
       '.dcc-iconbtn[data-spin="true"] svg{animation:dcc-spin 1s linear infinite}',
