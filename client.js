@@ -1,12 +1,15 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.17';
+    var BUILD = '1.11.18';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
     var KEYWORD_KEY = 'dsh-connect-credits:keywords';
     var KEYWORDS_URL = '/plugins/dsh-connect-credits/keywords';
+    // 大肥鱼军械库（dsh-armory）的入口档位只存在它自己的 localStorage 里，
+    // Host 侧没有配置项。我们靠它判断收掉悬浮圆钮后会不会把人锁在外面。
+    var ARMORY_ENTRY_KEY = 'dsh-armory/entry';
     // 上一次成功读到的积分快照：打开 App 先拿它渲染（毫秒级），后台再刷新覆盖。
     var CREDITS_CACHE_KEY = 'dsh-connect-credits:cache';
     var POLL_MS = 120000;
@@ -2818,6 +2821,29 @@ window.__ModuleLoader__.load({
             }
           };
         }, 'dsh-connect-credits: quick trigger placement');
+
+        // 收掉大肥鱼军械库（dsh-armory）的悬浮圆钮 `.dsh-mcp-fab`：它 fixed 在
+        // 右下角，桌面上压发送键、手机上压输入区上沿。armory 另有「插件」侧栏与
+        // 面板两条入口，所以只有入口档位是 `fab`（圆钮即唯一入口）时才放过，
+        // 否则藏掉它等于把 armory 关死。档位存在 armory 自己的 localStorage，
+        // 改档位后刷新页面生效（不为它加轮询）。
+        ctx.effect(function () {
+          var tag = document.createElement('style');
+          tag.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
+          tag.setAttribute('data-dsh-claude-part', 'hide-armory-fab');
+          function sync() {
+            var mode = null;
+            try { mode = window.localStorage.getItem(ARMORY_ENTRY_KEY); } catch (error) { /* 隐私模式：按有面板入口处理 */ }
+            tag.textContent = mode === 'fab' ? '' : '.dsh-mcp-fab{display:none!important}';
+          }
+          sync();
+          document.head.appendChild(tag);
+          window.addEventListener('storage', sync);
+          return function () {
+            window.removeEventListener('storage', sync);
+            if (tag.parentNode) tag.parentNode.removeChild(tag);
+          };
+        }, 'dsh-connect-credits: hide armory fab');
 
         ctx.effect(function () {
           var pending = false;

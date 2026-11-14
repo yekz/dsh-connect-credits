@@ -294,6 +294,29 @@ node lib/theme-patch.js           # 立刻修补
 `data-dsh-claude-footer-detail=directions` 只改视觉 `order`，不改 DOM 顺序，选择器
 仍然对得上。别的主题没有这段 DOM，规则不会误伤。
 
+## 收掉大肥鱼军械库的悬浮圆钮
+
+`dsh-armory` 会把一颗 50px 的 `.dsh-mcp-fab` 固定在右下角（`right/bottom: 22px`，
+`z-index: 190`）。它压住输入区右下角的发送键与模型行，桌面上也一样碍事，所以本插件
+在 apply 时注入一段样式把它收掉：
+
+```
+.dsh-mcp-fab{display:none!important}
+```
+
+两个必须写在这里的理由：
+
+- armory 的入口档位只存在它自己的 localStorage（`dsh-armory/entry`，值域
+  `both|panel|panelSidebar|fab|sidebar|all`），Host 侧没有配置项、也没有 RPC 可读，
+  用样式侧收是唯一不依赖它内部实现的办法（`position: fixed` 的定位由它自己的内联
+  `inset` 决定，改 `display` 是唯一稳的落点）。
+- 只有 `fab` 档例外：那一档面板不可见、圆钮是唯一入口，藏掉等于把 armory 关死。
+  所以注入前读一次档位，`fab` 时注入空串；同页的 `storage` 事件会让它重算
+  （在 armory 设置里改档位后刷新页面生效，不为此加轮询）。
+
+不改 armory 的 `.dsh-mcp-quick`（输入区工具栏里的那个小按钮）：它和圆钮是两套入口，
+收掉它会让「技能 / MCP / 专家」在日常使用里彻底没有可见入口。
+
 ## 面板只用描边，不用阴影
 
 积分面板和它的设置窗口都只有 `1px` 描边 + `10px` 圆角，没有投影 —— 这套界面上
