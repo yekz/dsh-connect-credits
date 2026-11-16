@@ -148,6 +148,28 @@ test('样式：浮在卡片上沿外、横向滚动、靠左并排、缩略图�
   assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*object-fit:cover/)
 })
 
+test('有任务清单时图条要抬到清单上面，别压着它的标题行', () => {
+  // dsh-task-progress 的清单是 position:fixed 贴右下角的浮层（.dtp-overlay），
+  // 手机上图条和它撞在同一高度：小样压着「任务 2 已完成…」那一行。
+  // 抬升走 transform + CSS 变量，不改 bottom：不触发重排，能跟着过渡。
+  assert.match(source, /\.dcc-imgstrip\{[^}]*transform:translateY\(calc\(-1 \* var\(--dcc-strip-lift, 0px\)\)\)/)
+  assert.match(source, /function stripLift\(card, node\)/)
+  assert.match(source, /document\.querySelectorAll\('\.dtp-overlay'\)/)
+  // 水平能并排（桌面：图条靠左、清单靠右）就不该抬。
+  assert.match(source, /if \(box\.right <= stripBox\.left \|\| box\.left >= stripBox\.right\) continue/)
+  // 抬出屏幕等于把图条弄丢，必须夹住。
+  assert.match(source, /return Math\.min\(lift, Math\.max\(0, most\)\)/)
+  // 值没变就不写，别让 1.5s 一次的 tick 白折腾样式。
+  assert.match(source, /if \(lift === lastLift\) return/)
+  assert.match(source, /node\.style\.setProperty\('--dcc-strip-lift', lift \+ 'px'\)/)
+  // 每次重画都要对齐一次，否则清单展开/收起后还停在旧高度。
+  assert.match(source, /node\.style\.display = 'flex';[\s\S]{0,200}applyStripLift\(card, node\)/)
+  // 新条子 / 换了宿主节点时必须重算，不能沿用上一根的旧位移。
+  assert.match(source, /lastLift = -1/)
+  // 转屏、软键盘改高度也要立刻重算。
+  assert.match(source, /window\.addEventListener\('resize', onViewportChange\)/)
+})
+
 test('点缩略图在页面内看大图：不依赖 window.open，Esc / 点遮罩可关', () => {
   assert.doesNotMatch(source, /window\.open\(src, '_blank'/)
   assert.match(source, /function openViewer\(items, index, sessionId\)/)

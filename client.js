@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.30';
+    var BUILD = '1.11.31';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -314,7 +314,9 @@ window.__ModuleLoader__.load({
       // bottom:100%、右侧让出蟹的宽度，就和它并排，把那片空白用起来。
       // 条子只往下探 1px（几乎贴着卡片上沿），内部留 4px：缩略图底边落在卡片上沿
       // 上方一点点，和输入框之间留一口气又不会离得远。
-      '.dcc-imgstrip{display:none;position:absolute;left:0;right:112px;bottom:calc(100% - 1px);z-index:1;align-items:flex-end;justify-content:flex-start;gap:6px;padding:0 0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
+      // translateY 上的 --dcc-strip-lift 是「任务清单挡路时整体上抬多少」（见 stripLift）：
+      // 用 transform 而不是改 bottom，抬起来不触发重排，也能跟着过渡。
+      '.dcc-imgstrip{display:none;position:absolute;left:0;right:112px;bottom:calc(100% - 1px);z-index:1;align-items:flex-end;justify-content:flex-start;gap:6px;padding:0 0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;transform:translateY(calc(-1 * var(--dcc-strip-lift, 0px)));transition:transform .16s ease-out}',
       '.dcc-imgstrip::-webkit-scrollbar{height:4px}',
       '.dcc-imgstrip::-webkit-scrollbar-thumb{background:var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:2px}',
       // data-ready 之前整张透明：src 赋值到解码完成之间浏览器会先画一帧破图，
@@ -3023,6 +3025,8 @@ window.__ModuleLoader__.load({
         if (strip && strip.parentNode) strip.parentNode.removeChild(strip);
         strip = null;
         renderedKey = '';
+        // 新条子是空白的，位移得重算一遍（否则会沿用上一根条子的 --dcc-strip-lift）。
+        lastLift = -1;
       }
 
       function bindSource(sessionId) {
@@ -3050,6 +3054,7 @@ window.__ModuleLoader__.load({
           strip = document.createElement('div');
           strip.className = 'dcc-imgstrip';
           strip.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
+          lastLift = -1;
           // 卡片自己带 pointerdown（拖拽 / 选工作区），条子里的横向滚动与点按都要隔离掉。
           strip.addEventListener('pointerdown', function (event) {
             if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
@@ -3062,6 +3067,43 @@ window.__ModuleLoader__.load({
         } catch (error) { /* ignore */ }
         if (strip.parentNode !== card) card.insertBefore(strip, card.firstChild);
         return strip;
+      }
+
+      // 任务清单（dsh-task-progress）是 `position:fixed` 贴在右下角的一层浮层
+      // （`.dtp-overlay`，bottom:96px，z-index:900），而图条是从 composer 卡片上沿
+      // 往外浮的。手机上两者正好撞在同一个高度：小样压着任务卡片的标题行，看着像坏了。
+      // 所以清单在时把图条整体抬到它上面；桌面上两者能左右并排就不动。
+      var TASK_OVERLAY_GAP = 8;
+      // -1 表示「还没算过」：新条子必须无条件写一次，否则沿用上一根条子的旧位移。
+      var lastLift = -1;
+
+      function stripLift(card, node) {
+        var cardTop = card.getBoundingClientRect().top;
+        var stripBox = node.getBoundingClientRect();
+        var lift = 0;
+        var overlays = document.querySelectorAll('.dtp-overlay');
+        for (var index = 0; index < overlays.length; index += 1) {
+          var box = overlays[index].getBoundingClientRect();
+          if (box.height <= 0 || box.width <= 0) continue;
+          // 水平方向能并排（桌面：图条靠左、清单靠右）就不该动，否则会白抬一段空白。
+          if (box.right <= stripBox.left || box.left >= stripBox.right) continue;
+          // 清单跑到输入框下面去了（折叠/贴边），那它已经不在图条这条带上，也不该抬。
+          var delta = cardTop - box.top + TASK_OVERLAY_GAP;
+          if (delta > lift) lift = delta;
+        }
+        if (lift <= 0) return 0;
+        // 抬出屏幕等于把图条弄丢：宁可压回去一点，也不能整条看不见。
+        var stripHeight = node.offsetHeight || 44;
+        var most = cardTop - stripHeight - 9;
+        return Math.min(lift, Math.max(0, most));
+      }
+
+      function applyStripLift(card, node) {
+        var lift = stripLift(card, node);
+        // 每 1.5s 都写一次同样的值等于白让浏览器跟着重排；只在真变了才写。
+        if (lift === lastLift) return;
+        lastLift = lift;
+        node.style.setProperty('--dcc-strip-lift', lift + 'px');
       }
 
       // 页面内看图：一层全屏遮罩 + 原图，点遮罩 / 按 Esc / 点关闭按钮收起。
@@ -3760,6 +3802,8 @@ window.__ModuleLoader__.load({
           repaint(node, refs, paintSession);
         }
         node.style.display = 'flex';
+        // 任务清单可能刚刚展开/收起，也可能换了高度：每次重画顺带把抬升量对齐一次。
+        applyStripLift(card, node);
       }
 
       function schedule() {
@@ -3780,6 +3824,13 @@ window.__ModuleLoader__.load({
       try { render(); } catch (error) { /* 等下一次 tick */ }
 
       var timer = setInterval(schedule, IMAGE_STRIP_TICK_MS);
+      // 转屏、软键盘弹出都会改可视高度，清单和图条的重叠关系跟着变：立刻重算一次，
+      // 别让人盯着一个错位的小样条等 1.5s。
+      var onViewportChange = function () { schedule(); };
+      try {
+        window.addEventListener('resize', onViewportChange);
+        window.addEventListener('orientationchange', onViewportChange);
+      } catch (error) { /* ignore */ }
       // 会话事件窗口一变（新图落盘、切换会话）就立刻重画，别等下一次 tick；
       // 订阅跟着会话走，换会话时由 render() 里的 bindSource 换绑。
       bindSource(currentSessionId(ctx) || '');
@@ -3802,6 +3853,10 @@ window.__ModuleLoader__.load({
       return function () {
         disposed = true;
         clearInterval(timer);
+        try {
+          window.removeEventListener('resize', onViewportChange);
+          window.removeEventListener('orientationchange', onViewportChange);
+        } catch (error) { /* ignore */ }
         if (observer) observer.disconnect();
         if (typeof unsubscribe === 'function') {
           try { unsubscribe(); } catch (error) { /* ignore */ }

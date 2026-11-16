@@ -372,6 +372,15 @@ node lib/theme-patch.js           # 立刻修补
   这么放是因为那条横带本来只有右侧 104px 被吉祥物（claude-style 的像素蟹，
   `position:absolute;right:0;bottom:100%`）占着，左边一大片是空的；条子 `right:112px`
   让出蟹的宽度，正好和它并排。塞进卡片内部就只能另起一行挤在输入框上面。
+- 任务清单挡路时要抬起来：`dsh-task-progress` 的清单是 `position:fixed` 贴右下角的
+  浮层（`.dtp-overlay`，`bottom:96px;z-index:900`），手机上它和图条撞在同一高度，
+  小样压着「任务 2 已完成…」那一行。所以每次重画都量一次：清单与图条**水平范围相交**
+  且清单在卡片上沿之外时，把 `cardTop - overlayTop + 8` 作为抬升量写进
+  `--dcc-strip-lift`，CSS 用 `transform:translateY(calc(-1 * var(...)))` 整体上移。
+  用 transform 而不是改 `bottom`：不触发重排，还能跟 `.16s` 过渡。三条约束——
+  能左右并排就不抬（桌面图条靠左、清单靠右）、抬升量夹在「不超出视图顶部」以内
+  （抬出屏幕等于把图条弄丢）、值没变就不写（1.5s 一次的 tick 不该白折腾样式）。
+  清单高度随时在变（折叠成胶囊 / 展开成卡片），所以不缓存它的位置，每次重画重量。
 - 宿主重建 composer 后 1.5s 内自动挂回，事件窗口 revision 没变就不重扫。
 
 为什么不自己开一条 HTTP 路由去取：插件路由虽不需要登录态，但会话字节要走宿主的
