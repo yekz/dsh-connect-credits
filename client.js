@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.23';
+    var BUILD = '1.11.24';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -138,23 +138,49 @@ window.__ModuleLoader__.load({
       // 手机上把「↑ 输入词数 / ↓ 输出词数」两段收掉：窄屏这行会折行，中间最长的
       // 就是这两个六位到九位的 token 数，占了折行后的大半条。轮/步、tok/s、费用、
       // 缓存命中率和上下文环留着 —— 这些一眼能看完。
-      // 段是主题 dsh-claude-style 自己搭的 .dsh-claude-inline-stats，DOM 顺序固定为
-      // 轮/步、tok/s、↑输入、↓输出、费用、总词数、缓存命中；隐藏第 3、4 段。
+      // 主题 0.21 起给这两段起了稳定的段名（`...-input-segment` / `...-output-segment`），
+      // 旧版只能按位置数（第 3、4 段）。两种都留着：老宿主靠位置，新宿主靠段名。
+      '.dsh-claude-inline-stats > .dsh-claude-inline-input-segment,',
+      '.dsh-claude-inline-stats > .dsh-claude-inline-output-segment,',
       '.dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(3),',
       '.dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(4){display:none!important}',
-      // 主题那两行（模型/权限一行、tok/s·费用·缓存命中一行）各自带着桌面尺度的
-      // 间距：inline-stats 的 gap 是 10px、字号 13px；尾部的上下文圆环比它前面的
-      // 数字多一截右内边距。窄屏上这两个代价叠起来就是「一行占两行的宽、整块看着
-      // 偏左」。这里按手机尺度收一遍：组间距 10→6、字号 13→11.5、行高 20→16。
-      '.dsh-claude-inline-stats{gap:6px!important;font-size:11.5px!important;line-height:16px!important}',
-      // 最后那颗上下文圆环（官方 context meter）是这一行的收尾。它自带
-      // 右内边距/外边距，**居中排的一行会因此整体偏左**——去掉才真正看着居中。
-      '[data-dsh-claude-context-meter]{margin-right:0!important;margin-inline-end:0!important}',
-      '[data-dsh-claude-context-meter] button{padding-right:0!important;margin-right:0!important}',
-      '[data-dsh-claude-context-meter] svg{margin-right:0!important}',
-      // 两行之间的竖直留白来自 composer 卡片里的 row-gap 与卡片自身的下外边距，
-      // 手机上（输入区本来就矮）显得空。收成 2px，输入框离屏底更近。
-      '[data-composer-card="true"]{row-gap:2px!important}',
+      // 那两行（模型/权限一行、tok/s·费用·缓存命中一行）之所以隔得远，不是行内
+      // 间距，而是 **composerStack 的纵向 gap**：核心样式是
+      // `.composerStack{--dsh-composer-stack-gap:6px;gap:var(...)}`，hero 变体
+      // 自己又写了 `gap:8px`。两行各占一行高，中间再各吃 6~8px，窄屏上就是一条
+      // 空白带。这里把 stack 的 gap 直接归零（覆盖 hero 变体）。
+      '[data-dsh-claude-part~=composer-stack]{gap:0!important}',
+      '[data-dsh-claude-part~=composer-stack][data-composer-variant=inline]{gap:0!important}',
+      // gap 归零后还剩一层：这两行自己被做成了「控件高度」的盒子（footer 控件
+      // 高 28~32px），内容只有 17px 行高，多出来的都算在行盒里——看起来就像
+      // 中间还空着一截。把行盒压到内容高度，行内边距一起收掉。
+      '[data-dsh-claude-part~=trailing]{height:auto!important;min-height:0!important;padding-block:0!important;gap:6px!important}',
+      // 实测（500×889、移动框架开着）：两行之间还留着 8px，来源不是 stack，
+      // 而是中间那层 composer-dock——它的 `gap:12px` + `padding-top:4px`，
+      // 两侧各扣一点正好剩 8px。所以真正要收的是 dock。
+      '[data-dsh-claude-part~=composer-dock]{gap:0!important;padding-block:0!important;min-height:0!important}',
+      // 还有零星的 margin 会漏出来（两行各自带 1~2px 上下外边距），一并归零。
+      '[data-dsh-claude-part~=composer-dock] > *{margin-block:0!important}',
+      '[data-dsh-claude-part~=composer-dock] .dsh-claude-inline-stats{margin-block:0!important}',
+      '[data-dsh-claude-part~=composer-dock] .dsh-claude-model-seat{margin-block:0!important}',
+      // dock 里还套着两层包壳（host-root / 内部 root），各带 2~3px 上下内边距，
+      // 使 dock 高 22px 而内容只有 17px。把这两层的内边距和行盒一起收掉。
+      '[data-dsh-claude-part~=composer-dock] > [class$="_root"]{padding-block:0!important;margin-block:0!important;align-items:center!important;min-height:0!important}',
+      '[data-dsh-claude-part~=composer-dock] [class$="_root"] > *{margin-block:0!important}',
+      // 行盒被最右那颗上下文圆环撑高了：主题对 `[data-dsh-claude-context-meter] button`
+      // 设了 `min-height:22px`，而文字只有 17px，于是上下各空 2~3px。圆环跟着文字行高走。
+      '[data-dsh-claude-part~=composer-dock] [data-dsh-claude-context-meter] button{min-height:0!important;height:17px!important;padding-block:0!important;align-items:center!important}',
+      '[data-dsh-claude-part~=composer-dock] [data-dsh-claude-context-meter] svg{height:14px!important;width:14px!important}',
+      '[data-dsh-claude-part~=trailing] .dsh-claude-model-seat{height:20px!important;min-height:0!important;padding-block:0!important}',
+      '[data-dsh-claude-part~=trailing] .dsh-claude-model-seat>*{height:20px!important;min-height:0!important;line-height:20px!important;padding-block:0!important}',
+      // 行内每组的间距按手机尺度收一点（10→6），字号 13→12、行高 20→17；
+      // 行盒本身也压到内容高度（不再按 footer 控件高度撑开）。
+      '.dsh-claude-inline-stats{gap:6px!important;font-size:12px!important;line-height:17px!important;height:auto!important;min-height:0!important;padding-block:0!important}',
+      // 收尾那颗上下文圆环（官方 context meter）。它前后各带一截内/外边距，
+      // 左边把「98%」和图标隔开、右边让整行看着偏左——两侧都清掉。
+      '[data-dsh-claude-context-meter]{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}',
+      '[data-dsh-claude-context-meter] button{padding-left:0!important;padding-right:0!important;margin-left:0!important;margin-right:0!important}',
+      '[data-dsh-claude-context-meter] svg{margin-left:0!important;margin-right:0!important}',
       '}',
       '.dcc-iconbtn:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary)}',
       '.dcc-iconbtn[data-spin="true"] svg{animation:dcc-spin 1s linear infinite}',
