@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.22';
+    var BUILD = '1.11.23';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -3138,6 +3138,7 @@ window.__ModuleLoader__.load({
     return {
       inject: [],
       apply: function (ctx) {
+        try {
         alive = true;
         ctxRef = ctx;
         safeEffect(ctx, function () { return requireStyles(); }, 'dsh-connect-credits: styles');
@@ -3332,6 +3333,11 @@ window.__ModuleLoader__.load({
           return mountSessionImages(ctx);
         }, 'dsh-connect-credits: session images');
 
+        } catch (error) {
+          // 激活阶段兜底：宁可这个插件整块不生效，也不能把宿主界面换成
+          // 「Failed to load plugins」（那会让侧栏、积分、高亮一起消失）。
+          if (typeof console !== 'undefined' && console.warn) console.warn('[dsh-connect-credits] apply failed', error);
+        }
       }
     };
   }
