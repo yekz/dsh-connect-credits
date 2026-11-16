@@ -207,3 +207,21 @@ test('右键复制/下载：自己出菜单，不走 Electron 默认菜单', () 
   // Esc 先收菜单，别一下把大图也关了。
   assert.match(source, /if \(closeImageMenu\(\)\) return;/)
 })
+
+test('图没解码完不许现身：破图闪帧必须挡掉', () => {
+  // 直接给 <img> 赋 src，到解码完成之间浏览器会先画一帧破图（alt 文字 + 图标）。
+  // 三处 <img> 都靠 data-ready 控制可见性，CSS 里默认透明。
+  assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*opacity:0/)
+  assert.match(source, /\.dcc-imgstrip-thumb\[data-ready="true"\]\{opacity:1/)
+  assert.match(source, /\.dcc-imgview>img\{[^}]*opacity:0/)
+  assert.match(source, /\.dcc-imgview>img\[data-ready="true"\]\{opacity:1\}/)
+  assert.match(source, /\.dcc-imgview-strip img\{[^}]*opacity:0;visibility:hidden/)
+  assert.match(source, /\.dcc-imgview-strip img\[data-ready="true"\]\{opacity:\.66;visibility:visible\}/)
+  // 统一入口负责摘 ready，load 回来再挂上。
+  assert.match(source, /function setImageSrc\(img, url\)/)
+  assert.match(source, /img\.removeAttribute\('data-ready'\);\s*\n\s*img\.src = url;/)
+  assert.match(source, /full\.addEventListener\('load', function \(\) \{ full\.setAttribute\('data-ready', 'true'\); \}\)/)
+  assert.match(source, /thumb\.addEventListener\('load', function \(\) \{ thumb\.setAttribute\('data-ready', 'true'\); \}\)/)
+  // 高亮也得等图就绪，否则没加载出来的小样被强行点亮，破图就露出来了。
+  assert.match(source, /\.dcc-imgview-strip img\[data-active="true"\]\[data-ready="true"\]/)
+})

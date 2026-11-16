@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.27';
+    var BUILD = '1.11.28';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -317,8 +317,10 @@ window.__ModuleLoader__.load({
       '.dcc-imgstrip{display:none;position:absolute;left:0;right:112px;bottom:calc(100% - 1px);z-index:1;align-items:flex-end;justify-content:flex-start;gap:6px;padding:0 0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
       '.dcc-imgstrip::-webkit-scrollbar{height:4px}',
       '.dcc-imgstrip::-webkit-scrollbar-thumb{background:var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:2px}',
-      '.dcc-imgstrip-thumb{flex:0 0 auto;width:40px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);display:block}',
-      '.dcc-imgstrip-thumb[src]{cursor:zoom-in}',
+      // data-ready 之前整张透明：src 赋值到解码完成之间浏览器会先画一帧破图，
+      // 40px 的小方块上那一下特别显眼。
+      '.dcc-imgstrip-thumb{flex:0 0 auto;width:40px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);display:block;opacity:0;transition:opacity .12s ease}',
+      '.dcc-imgstrip-thumb[data-ready="true"]{opacity:1;cursor:zoom-in}',
       '.dcc-imgstrip-thumb:hover{border-color:var(--dsw-alias-brand-primary, #d97757)}',
       '@media (max-width:767px){.dcc-imgstrip-thumb{width:34px;height:34px}.dcc-imgstrip{right:96px;gap:5px}}',
 
@@ -326,14 +328,18 @@ window.__ModuleLoader__.load({
       // 还会把焦点从对话上抢走（用户反馈「点了没反应」多半是窗口开在别处/被拦了）。
       '.dcc-imgview{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.72);cursor:zoom-out;touch-action:pan-y}',
       // 主图让出底部胶片条的高度，图再大也不会压到条子上。
-      '.dcc-imgview img{max-width:100%;max-height:calc(100% - 152px);object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none}',
+      // data-ready 之前一律透明：宿主给的是 blob: 地址，赋值到解码完成之间会先画出
+      // 一个破图占位（alt 文字/图标），闪一下很难看。
+      '.dcc-imgview>img{max-width:100%;max-height:calc(100% - 152px);object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none;opacity:0;transition:opacity .14s ease}',
+      '.dcc-imgview>img[data-ready="true"]{opacity:1}',
       // 底部胶片条：整组图的小样，点哪张跳哪张，当前那张高亮。
       '.dcc-imgview-strip{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 18px 16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
       '.dcc-imgview-strip::-webkit-scrollbar{height:4px}',
       '.dcc-imgview-strip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:2px}',
-      '.dcc-imgview-strip img{flex:0 0 auto;width:72px;height:72px;max-height:none;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.24);box-shadow:none;cursor:pointer;opacity:.66;transition:opacity .12s ease, border-color .12s ease}',
-      '.dcc-imgview-strip img:hover{opacity:1}',
-      '.dcc-imgview-strip img[data-active="true"]{opacity:1;border-color:rgba(255,255,255,.92)}',
+      '.dcc-imgview-strip img{flex:0 0 auto;width:72px;height:72px;max-height:none;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.24);box-shadow:none;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .12s ease, border-color .12s ease}',
+      '.dcc-imgview-strip img[data-ready="true"]{opacity:.66;visibility:visible}',
+      '.dcc-imgview-strip img[data-ready="true"]:hover{opacity:1}',
+      '.dcc-imgview-strip img[data-active="true"][data-ready="true"]{opacity:1;border-color:rgba(255,255,255,.92)}',
       '.dcc-imgview-close{position:absolute;top:14px;right:14px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1;cursor:pointer}',
       '.dcc-imgview-close:hover{background:rgba(255,255,255,.28)}',
       // 「插入输入框」：把当前这张图当成用户粘贴的图片交给 composer。
@@ -3086,6 +3092,15 @@ window.__ModuleLoader__.load({
         document.removeEventListener('keydown', onViewerKey, true);
       }
 
+      // 给 <img> 换地址的统一入口：先摘掉 data-ready，等 load 回来再挂上。
+      // 直接改 src 的话，从赋值到解码完成之间浏览器会先画一个破图占位（alt 文字 + 图标），
+      // 在深色遮罩上闪一下很明显。CSS 里 data-ready 之前一律透明，就不会看到那一帧。
+      function setImageSrc(img, url) {
+        if (!img) return;
+        img.removeAttribute('data-ready');
+        img.src = url;
+      }
+
       // 懒取：缩略图没被点过的那几张，进查看层时才向宿主要 URL。
       // 拿到后主图和底部小样一起补上，别让小样一直是空框。
       function viewerSrcAt(index) {
@@ -3095,9 +3110,9 @@ window.__ModuleLoader__.load({
         attachmentUrl(ctx, viewerSession, item.attachment, cache).then(function (url) {
           if (!url) return;
           item.src = url;
-          if (viewer && viewerIndex === index && viewerImg) viewerImg.src = url;
+          if (viewer && viewerIndex === index && viewerImg) setImageSrc(viewerImg, url);
           var thumb = viewerThumbs[index];
-          if (thumb) thumb.src = url;
+          if (thumb) setImageSrc(thumb, url);
         });
         return '';
       }
@@ -3108,8 +3123,8 @@ window.__ModuleLoader__.load({
         var item = viewerItems[viewerIndex];
         viewerImg.alt = (item && item.attachment && item.attachment.name) || '会话图片';
         var src = viewerSrcAt(viewerIndex);
-        if (src) viewerImg.src = src;
-        else viewerImg.removeAttribute('src');
+        if (src) setImageSrc(viewerImg, src);
+        else { viewerImg.removeAttribute('data-ready'); viewerImg.removeAttribute('src'); }
         if (viewerCount) {
           viewerCount.textContent = total > 1 ? (viewerIndex + 1) + ' / ' + total : '';
         }
@@ -3342,6 +3357,9 @@ window.__ModuleLoader__.load({
         layer.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
         var full = document.createElement('img');
         full.alt = '会话图片';
+        // 解码完成才让它现身；加载失败就留一个空遮罩，别挂个破图在那儿。
+        full.addEventListener('load', function () { full.setAttribute('data-ready', 'true'); });
+        full.addEventListener('error', function () { full.removeAttribute('data-ready'); });
         layer.appendChild(full);
         var count = document.createElement('div');
         count.className = 'dcc-imgview-count';
@@ -3361,7 +3379,13 @@ window.__ModuleLoader__.load({
               thumb.alt = (viewerItems[position].attachment && viewerItems[position].attachment.name) || '会话图片 ' + (position + 1);
               thumb.loading = 'lazy';
               thumb.decoding = 'async';
-              if (viewerItems[position].src) thumb.src = viewerItems[position].src;
+              thumb.addEventListener('load', function () { thumb.setAttribute('data-ready', 'true'); });
+              thumb.addEventListener('error', function () {
+                // 单张取不到就从小样里退场，别在条子里留一个破图方框。
+                thumb.removeAttribute('data-ready');
+                thumb.style.display = 'none';
+              });
+              if (viewerItems[position].src) setImageSrc(thumb, viewerItems[position].src);
               else viewerSrcAt(position);
               thumb.addEventListener('click', function (event) {
                 if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
@@ -3491,6 +3515,8 @@ window.__ModuleLoader__.load({
             if (attachment.width > 0 && attachment.height > 0) {
               thumb.style.aspectRatio = attachment.width + ' / ' + attachment.height;
             }
+            // 解码完成才现身：加载失败就一直透明，不挂破图。
+            thumb.addEventListener('load', function () { thumb.setAttribute('data-ready', 'true'); });
             thumb.addEventListener('click', function (event) {
               // composer 卡片在「选工作区」态下整块是点击热区，别让点图变成选目录。
               if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
@@ -3507,6 +3533,7 @@ window.__ModuleLoader__.load({
               readAttachmentBlobUrl(ctx, sessionId, attachment).then(function (url) {
                 if (disposed || !url) { thumb.style.display = 'none'; return; }
                 cache[String(attachment.attachmentId)] = url;
+                thumb.removeAttribute('data-ready');
                 thumb.src = url;
               });
             });

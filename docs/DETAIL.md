@@ -391,6 +391,10 @@ node lib/theme-patch.js           # 立刻修补
   可视区。只有一张图时不建条子。高亮依赖 `viewerThumbs` / `viewerStrip` 两个引用，
   赋值必须早于建小样 —— 异步补 `src` 的回调要靠位置找节点。
 - 懒取图：没点过的缩略图不预取 URL，进到那一张时才向宿主要。
+- 不许闪破图：所有 `<img>` 都默认 `opacity:0`，`load` 回来才挂 `data-ready="true"`
+  现身。直接赋 `src` 的话，从赋值到解码完成之间浏览器会先画一帧破图（alt 文字 +
+  图标），40px 小方块和深色遮罩上那一下都特别显眼。换地址统一走 `setImageSrc()`，
+  它负责先摘掉 `data-ready`。加载失败就一直透明，不留破图方框。
 - 右键：自己出「复制图片 / 下载图片」菜单（`.dcc-imgmenu`）。不用 Electron 默认菜单
   —— 大图是 `blob:` 地址，默认菜单里「复制图片」常是灰的。复制前非 PNG 先过 canvas
   转 PNG（剪贴板只稳定收 PNG）；下载用 `<a download>`。Esc 先收菜单，再按才关大图。
