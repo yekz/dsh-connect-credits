@@ -349,8 +349,9 @@ node lib/theme-patch.js           # 立刻修补
 
 ## 会话图片条（输入框上方左侧）
 
-当前会话产出的图（贴的截图、工具跑的截图、生成图）会以一排 52px 缩略图并排显示在
-输入框上方、靠左；右边留给主题的动画小人。没有图时整条不占位。点缩略图在新标签打开原图。
+当前会话产出的图（贴的截图、工具跑的截图、生成图）会以一排 40px 缩略图并排显示在
+输入框上方、靠左；右边留给主题的动画小人。没有图时整条不占位。
+点缩略图在页面内放大（不跳新窗口），多张时可左右翻。
 
 取图口径照 `dsh-mobile-plugin`：**会话事件里的图片块只带引用，不带字节**。
 
@@ -358,17 +359,35 @@ node lib/theme-patch.js           # 立刻修补
   倒着扫（最新在前），只认两种块 —— `{type:'image', attachment}` 与
   `{type:'file', attachment:{mediaType:'image/*'}}`；别处出现的 `attachment`
   （工具入参里的附件等）不算正文图，跳过。按 `attachmentId` 去重，上限 30 张。
-- 会话 id：`ctx.get('uiSession').current.value.key`，兜底读 DOM 上的 `data-session-id`。
+- 扫描预算分两级：每条事件 4000 次访问、整次重扫 40000 次。只给一个全局预算时，
+  靠前几条大消息就能吃光额度，窗口里的图会漏（实测 960 条窗口 8 张图只出 2 张）。
+- 会话 id：`ctx.get('uiSession').current.value.key`。宿主构建里**没有** `data-session-id`
+  属性，别指望 DOM 兜底。
 - 字节：`ctx.get('uiConversation').imageUrl(sessionId, attachment)` —— 它内部就是
   `session.readAttachment` → 宿主 `session.attachment`，拿到字节后按 `attachmentId`
   缓存 blob URL（同一张只向宿主要一次）。旧宿主没有 `imageUrl` 时退回自己调
   `session.readAttachment` 拼 blobs。
-- 落点：`[data-composer-card="true"]` 的第一个子节点（那条 `[class$="_row"]` 是输入行，
-  排在它前面就是「输入框上方」）。宿主重建 composer 后 1.5s 内自动挂回，
-  事件窗口 revision 没变就不重扫。
+- 落点：浮层，不是卡片里的行。条子是 `position:absolute; bottom:100%`、作为
+  `[data-composer-card="true"]` 的第一个子节点，视觉上落在卡片上沿之外那条横带里。
+  这么放是因为那条横带本来只有右侧 104px 被吉祥物（claude-style 的像素蟹，
+  `position:absolute;right:0;bottom:100%`）占着，左边一大片是空的；条子 `right:112px`
+  让出蟹的宽度，正好和它并排。塞进卡片内部就只能另起一行挤在输入框上面。
+- 宿主重建 composer 后 1.5s 内自动挂回，事件窗口 revision 没变就不重扫。
 
 为什么不自己开一条 HTTP 路由去取：插件路由虽不需要登录态，但会话字节要走宿主的
 `session.attachment` 才拿得到；客户端服务本来就是同一条路，还自带缓存，不必自己拼鉴权。
+
+### 看图层
+
+点缩略图弹一层 `position:fixed` 的暗色遮罩（`.dcc-imgview`）显示原图，不是
+`window.open` —— Electron 里新窗口没有插件样式、还会把焦点抢走，用户看到的就是
+「点了没反应」。
+
+- 关闭：点遮罩空白、点右上角 ×、按 Esc。
+- 翻页：底部 `n / 总数`；两侧箭头按钮、键盘 ← →、触摸横向滑动（位移 ≥48px 且横向
+  大于纵向才算翻页）。滑完抬手浏览器会补一个 click，用 `viewerSwiped` 吃掉，
+  否则一滑就把大图关了。
+- 懒取图：没点过的缩略图不预取 URL，进到那一张时才向宿主要。
 
 ## 面板只用描边，不用阴影
 

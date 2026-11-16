@@ -140,8 +140,37 @@ test('无图时隐藏，有图才显示；效果可被卸载', () => {
   assert.match(source, /disposed = true/)
 })
 
-test('样式：横向滚动、靠左并排、缩略图不被压扁', () => {
-  assert.match(source, /\.dcc-imgstrip\{display:none;align-items:center;justify-content:flex-start/)
+test('样式：浮在卡片上沿外、横向滚动、靠左并排、缩略图不被压扁', () => {
+  // 浮层而不是卡片内的一行：要和吉祥物同处「卡片上方那条横带」。
+  // bottom 用 calc(100% - Npx) 允许往下探一点，贴住卡片上沿（用户要求「再下一点」）。
+  assert.match(source, /\.dcc-imgstrip\{display:none;position:absolute;left:0;right:112px;bottom:calc\(100% - \d+px\);/)
   assert.match(source, /\.dcc-imgstrip\{[^}]*overflow-x:auto/)
   assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*object-fit:cover/)
+})
+
+test('点缩略图在页面内看大图：不依赖 window.open，Esc / 点遮罩可关', () => {
+  assert.doesNotMatch(source, /window\.open\(src, '_blank'/)
+  assert.match(source, /function openViewer\(items, index, sessionId\)/)
+  assert.match(source, /className = 'dcc-imgview'/)
+  assert.match(source, /event\.key === 'Escape'/)
+  assert.match(source, /document\.body\.appendChild\(layer\)/)
+})
+
+test('点哪张开哪张：位置必须真传进 IIFE，且非法 index 回落第一张', () => {
+  // IIFE 少传 position 时 position 是 undefined，openViewer 收到 NaN，
+  // 底部计数会显示「NaN / 2」且图定位不到。
+  assert.match(source, /\}\)\(refs\[index\], index\)/)
+  assert.match(source, /isFinite\(index\)/)
+  assert.match(source, /openViewer\(items, position, sessionId\)/)
+})
+
+test('大图可左右翻：箭头 / ← → / 横向滑动，越界不动', () => {
+  assert.match(source, /function stepViewer\(delta\)/)
+  assert.match(source, /event\.key === 'ArrowLeft'/)
+  assert.match(source, /event\.key === 'ArrowRight'/)
+  assert.match(source, /Math\.abs\(dx\) < 48/)
+  assert.match(source, /stepViewer\(dx < 0 \? 1 : -1\)/)
+  assert.match(source, /if \(next < 0 \|\| next >= viewerItems\.length\) return/)
+  assert.match(source, /dcc-imgview-nav dcc-imgview-prev/)
+  assert.match(source, /dcc-imgview-nav dcc-imgview-next/)
 })

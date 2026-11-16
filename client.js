@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.24';
+    var BUILD = '1.11.25';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -307,15 +307,36 @@ window.__ModuleLoader__.load({
       '.dcc-settings-foot .dcc-saved{flex:0 0 auto;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10px;opacity:0;transition:opacity .15s ease}',
       '.dcc-settings-foot .dcc-saved[data-on="true"]{opacity:1}',
 
-      // 「当前会话产出的图」并排条：坐在 composer 卡片最上面一行、靠左，横向滚动。
-      // 不铺底色、不加外框——宿主的输入区卡片本身就有底色，这里只放一排圆角缩略图。
-      '.dcc-imgstrip{display:none;align-items:center;justify-content:flex-start;gap:6px;padding:2px 8px 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
+      // 「当前会话产出的图」并排条：浮在 composer 卡片上沿之外、靠左横排。
+      // 为什么浮在卡片外面：卡片上方那一条横带本来就被吉祥物占着——claude-style 的
+      // 像素蟹是 position:absolute;bottom:100%;right:0、宽 104px，卡片左边一大片是空的。
+      // 塞进卡片内部就只能另起一行挤在输入框上面，还和蟹不在同一水平带；改成同样浮在
+      // bottom:100%、右侧让出蟹的宽度，就和它并排，把那片空白用起来。
+      // 条子只往下探 1px（几乎贴着卡片上沿），内部留 4px：缩略图底边落在卡片上沿
+      // 上方一点点，和输入框之间留一口气又不会离得远。
+      '.dcc-imgstrip{display:none;position:absolute;left:0;right:112px;bottom:calc(100% - 1px);z-index:1;align-items:flex-end;justify-content:flex-start;gap:6px;padding:0 0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
       '.dcc-imgstrip::-webkit-scrollbar{height:4px}',
       '.dcc-imgstrip::-webkit-scrollbar-thumb{background:var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:2px}',
-      '.dcc-imgstrip-thumb{flex:0 0 auto;width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);display:block}',
+      '.dcc-imgstrip-thumb{flex:0 0 auto;width:40px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);display:block}',
       '.dcc-imgstrip-thumb[src]{cursor:zoom-in}',
       '.dcc-imgstrip-thumb:hover{border-color:var(--dsw-alias-brand-primary, #d97757)}',
-      '@media (max-width:767px){.dcc-imgstrip-thumb{width:44px;height:44px}.dcc-imgstrip{padding:0 6px 3px;gap:5px}}'
+      '@media (max-width:767px){.dcc-imgstrip-thumb{width:34px;height:34px}.dcc-imgstrip{right:96px;gap:5px}}',
+
+      // 点缩略图在页面内看大图。不用 window.open：Electron 里那个新窗口没有插件样式、
+      // 还会把焦点从对话上抢走（用户反馈「点了没反应」多半是窗口开在别处/被拦了）。
+      '.dcc-imgview{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.72);cursor:zoom-out;touch-action:pan-y}',
+      '.dcc-imgview img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none}',
+      '.dcc-imgview-close{position:absolute;top:14px;right:14px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1;cursor:pointer}',
+      '.dcc-imgview-close:hover{background:rgba(255,255,255,.28)}',
+      // 左右翻页：贴边的竖条按钮，手机上留出拇指够得着的宽度。
+      '.dcc-imgview-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:64px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+      '.dcc-imgview-nav:hover{background:rgba(255,255,255,.26)}',
+      '.dcc-imgview-nav[hidden]{display:none}',
+      '.dcc-imgview-prev{left:10px}',
+      '.dcc-imgview-next{right:10px}',
+      // 张数：底部居中，暗底上只做提示，不抢图的视觉。
+      '.dcc-imgview-count{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.82);font-size:12px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.04em;pointer-events:none}',
+      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}}'
     ].join('');
 
     function createStore(initial) {
@@ -2776,7 +2797,14 @@ window.__ModuleLoader__.load({
     // 取一个客户端服务（cordis ctx.get）。插件 ctx 是 cordis 上下文，但不同宿主版本
     // 对「未 inject 也允许 get」的宽松程度不一样，所以顺带试 root 与 services 表。
     function clientService(ctx, name) {
-      var targets = [ctx, ctx && ctx.root, ctx && ctx.$root];
+      // cordis 的 ctx 是代理：读一个没在 inject 里声明过的属性会直接抛
+      // `cannot get property "X" without inject`。所以「候选上下文」必须一个一个
+      // 单独读、单独兜——写成数组字面量会在求值阶段就抛，整个函数当场失效
+      // （图条因此一直挂不上去：首次 render 抛在 effect 里，被兜底吞掉，条子永不出现）。
+      var targets = [];
+      try { if (ctx) targets.push(ctx); } catch (error) { /* ignore */ }
+      try { if (ctx && ctx.root) targets.push(ctx.root); } catch (error) { /* ignore */ }
+      try { if (ctx && ctx.$root) targets.push(ctx.$root); } catch (error) { /* ignore */ }
       for (var index = 0; index < targets.length; index += 1) {
         var target = targets[index];
         if (!target) continue;
@@ -2864,15 +2892,27 @@ window.__ModuleLoader__.load({
     }
 
     // 从窗口里倒着扫（最新在前），按 attachmentId 去重，最多 IMAGE_STRIP_LIMIT 张。
+    //
+    // 预算按「每条事件」和「整次重扫」两级给：只给一个全局预算时，靠前的几条大消息
+    // 就能把它吃光（实测 960 条窗口、一条 6000 额度只够扫最近一小段，8 张图只出 2 张）。
+    // 单条封顶保证一条超大消息不会饿死别的，全局封顶保证整次重扫有上界（实测 3000 条
+    // 窗口扫满 30 张约 5ms，而重扫只在 revision 变化时发生）。
+    var IMAGE_SCAN_ENTRY_VISITS = 4000;
+    var IMAGE_SCAN_TOTAL_VISITS = 40000;
+
     function imageAttachmentsFromSnapshot(snapshot) {
       var entries = (snapshot && snapshot.entries) || [];
-      var state = { visits: 0, max: 6000, seen: new Set() };
+      var seen = new Set();
+      var spent = 0;
       var out = [];
       var known = new Set();
       for (var index = entries.length - 1; index >= 0 && out.length < IMAGE_STRIP_LIMIT; index -= 1) {
+        if (spent >= IMAGE_SCAN_TOTAL_VISITS) break;
         var entry = entries[index];
         var sink = [];
+        var state = { visits: 0, max: IMAGE_SCAN_ENTRY_VISITS, seen: seen };
         collectImageAttachments(entry && entry.event ? entry.event : entry, 0, state, sink);
+        spent += state.visits;
         for (var index2 = sink.length - 1; index2 >= 0; index2 -= 1) {
           var attachment = sink[index2];
           var id = String(attachment.attachmentId);
@@ -2983,16 +3023,180 @@ window.__ModuleLoader__.load({
             if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
           });
         }
-        // 一直是卡片第一个子节点：README 的锚点约定（[data-composer-card] 的直接
-        // 子元素里那条 [class$="_row"] 才是输入行），所以排在它前面就是「输入框上方」。
+        // 浮在卡片上沿之外，所以卡片必须是定位祖先：宿主 .card 自带 position:relative，
+        // 但换皮肤/换宿主版本可能变，这里补一手（值是 relative 就不动，避免每次重排）。
+        try {
+          if (window.getComputedStyle(card).position === 'static') card.style.position = 'relative';
+        } catch (error) { /* ignore */ }
         if (strip.parentNode !== card) card.insertBefore(strip, card.firstChild);
         return strip;
       }
 
+      // 页面内看图：一层全屏遮罩 + 原图，点遮罩 / 按 Esc / 点关闭按钮收起。
+      // 用 document.body 上的单例节点，切换会话、卡片重建都不会留下孤儿。
+      // 多张图时支持左右切换：手机上左右滑，桌面上按 ← → 或点两侧箭头。
+      var viewer = null;
+      var viewerItems = [];
+      var viewerIndex = 0;
+      var viewerSession = '';
+      var viewerImg = null;
+      var viewerCount = null;
+      var viewerPrev = null;
+      var viewerNext = null;
+      // 滑完手指抬起时浏览器还会补一个 click，别让那一下把大图关掉。
+      var viewerSwiped = false;
+
+      function closeViewer() {
+        if (!viewer) return;
+        if (viewer.parentNode) viewer.parentNode.removeChild(viewer);
+        viewer = null;
+        viewerItems = [];
+        viewerImg = null;
+        viewerCount = null;
+        viewerPrev = null;
+        viewerNext = null;
+        viewerSwiped = false;
+        document.removeEventListener('keydown', onViewerKey, true);
+      }
+
+      // 懒取：缩略图没被点过的那几张，进查看层时才向宿主要 URL。
+      function viewerSrcAt(index) {
+        var item = viewerItems[index];
+        if (!item) return '';
+        if (item.src) return item.src;
+        attachmentUrl(ctx, viewerSession, item.attachment, cache).then(function (url) {
+          if (!url) return;
+          item.src = url;
+          if (viewer && viewerIndex === index && viewerImg) viewerImg.src = url;
+        });
+        return '';
+      }
+
+      function paintViewer() {
+        if (!viewer || !viewerImg) return;
+        var total = viewerItems.length;
+        var item = viewerItems[viewerIndex];
+        viewerImg.alt = (item && item.attachment && item.attachment.name) || '会话图片';
+        var src = viewerSrcAt(viewerIndex);
+        if (src) viewerImg.src = src;
+        else viewerImg.removeAttribute('src');
+        if (viewerCount) {
+          viewerCount.textContent = total > 1 ? (viewerIndex + 1) + ' / ' + total : '';
+        }
+        var many = total > 1;
+        if (viewerPrev) viewerPrev.hidden = !many || viewerIndex === 0;
+        if (viewerNext) viewerNext.hidden = !many || viewerIndex === total - 1;
+      }
+
+      function stepViewer(delta) {
+        if (!viewer) return;
+        var next = viewerIndex + delta;
+        if (next < 0 || next >= viewerItems.length) return;
+        viewerIndex = next;
+        paintViewer();
+      }
+
+      function onViewerKey(event) {
+        if (!event) return;
+        if (event.key === 'Escape') { closeViewer(); return; }
+        if (event.key === 'ArrowLeft') { stepViewer(-1); return; }
+        if (event.key === 'ArrowRight') { stepViewer(1); }
+      }
+
+      function openViewer(items, index, sessionId) {
+        closeViewer();
+        viewerItems = items.slice();
+        // index 可能来自闭包捕获不到的位置（早先 IIFE 少传一个参数，导致 NaN，
+        // 底部计数显示成「NaN / 2」、图也定位不到）：非有限值一律回落到第一张。
+        var start = typeof index === 'number' && isFinite(index) ? Math.floor(index) : 0;
+        viewerIndex = Math.max(0, Math.min(start, viewerItems.length - 1));
+        viewerSession = sessionId || '';
+        var layer = document.createElement('div');
+        layer.className = 'dcc-imgview';
+        layer.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
+        var full = document.createElement('img');
+        full.alt = '会话图片';
+        layer.appendChild(full);
+        var count = document.createElement('div');
+        count.className = 'dcc-imgview-count';
+        layer.appendChild(count);
+        var prev = document.createElement('button');
+        prev.type = 'button';
+        prev.className = 'dcc-imgview-nav dcc-imgview-prev';
+        prev.setAttribute('aria-label', '上一张');
+        prev.textContent = '‹';
+        layer.appendChild(prev);
+        var next = document.createElement('button');
+        next.type = 'button';
+        next.className = 'dcc-imgview-nav dcc-imgview-next';
+        next.setAttribute('aria-label', '下一张');
+        next.textContent = '›';
+        layer.appendChild(next);
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'dcc-imgview-close';
+        close.setAttribute('aria-label', '关闭');
+        close.textContent = '×';
+        layer.appendChild(close);
+
+        close.addEventListener('click', function (event) {
+          if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+          closeViewer();
+        });
+        prev.addEventListener('click', function (event) {
+          if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+          stepViewer(-1);
+        });
+        next.addEventListener('click', function (event) {
+          if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+          stepViewer(1);
+        });
+
+        // 左右滑：跟手判方向，横向位移过 48px 且明显大于纵向才算翻页。
+        var startX = 0;
+        var startY = 0;
+        var tracking = false;
+        layer.addEventListener('pointerdown', function (event) {
+          tracking = true;
+          viewerSwiped = false;
+          startX = event.clientX;
+          startY = event.clientY;
+        });
+        layer.addEventListener('pointerup', function (event) {
+          if (!tracking) return;
+          tracking = false;
+          var dx = event.clientX - startX;
+          var dy = event.clientY - startY;
+          if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy)) return;
+          viewerSwiped = true;
+          stepViewer(dx < 0 ? 1 : -1);
+        });
+        layer.addEventListener('pointercancel', function () { tracking = false; });
+
+        // 点遮罩空白处关；点图本身不动。
+        layer.addEventListener('click', function (event) {
+          if (viewerSwiped) { viewerSwiped = false; return; }
+          if (event && event.target === layer) closeViewer();
+        });
+
+        document.addEventListener('keydown', onViewerKey, true);
+        document.body.appendChild(layer);
+        viewer = layer;
+        viewerImg = full;
+        viewerCount = count;
+        viewerPrev = prev;
+        viewerNext = next;
+        paintViewer();
+      }
+
       function repaint(node, refs, sessionId) {
         node.textContent = '';
+        // 查看层要能在条子里的图之间左右翻，所以整条清单一起给它，点哪张从哪张开始。
+        var items = refs.map(function (attachment) {
+          return { attachment: attachment, src: '' };
+        });
         for (var index = 0; index < refs.length; index += 1) {
-          (function (attachment) {
+          (function (attachment, position) {
             var thumb = document.createElement('img');
             thumb.className = 'dcc-imgstrip-thumb';
             thumb.alt = attachment.name || '会话图片';
@@ -3005,7 +3209,8 @@ window.__ModuleLoader__.load({
               // composer 卡片在「选工作区」态下整块是点击热区，别让点图变成选目录。
               if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
               var src = thumb.getAttribute('src');
-              if (src) window.open(src, '_blank', 'noopener');
+              if (src && items[position]) items[position].src = src;
+              openViewer(items, position, sessionId);
             });
             node.appendChild(thumb);
             // 宿主的图 URL 会随会话重载被 revoke：坏一次就丢掉缓存、改走自己取字节的兜底。
@@ -3023,7 +3228,7 @@ window.__ModuleLoader__.load({
               if (disposed || !url) return;
               thumb.src = url;
             });
-          })(refs[index]);
+          })(refs[index], index);
         }
       }
 
@@ -3091,7 +3296,10 @@ window.__ModuleLoader__.load({
         });
       }
 
-      render();
+      // 首次渲染失败不许连累后面：这一下是在 effect 里跑的，抛出去等于图条永久不挂，
+      // 而服务在页面刚起来时本来就可能是空的（下一个 tick 就恢复）。
+      try { render(); } catch (error) { /* 等下一次 tick */ }
+
       var timer = setInterval(schedule, IMAGE_STRIP_TICK_MS);
       // 会话事件窗口一变（新图落盘、切换会话）就立刻重画，别等下一次 tick；
       // 订阅跟着会话走，换会话时由 render() 里的 bindSource 换绑。
