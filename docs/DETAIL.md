@@ -324,6 +324,22 @@ node lib/theme-patch.js           # 立刻修补
 另外顺手收掉首屏/空白会话的「打开目录」圆钮（`[data-mobile-nav="fab"]`）——手机底栏
 已经有菜单键，这颗圆钮悬在左上角压着状态栏和首屏文案。
 
+## 手机端会话头图标行贴顶
+
+会话头那排图标（侧栏/分支/刷新/列表/⋯）在手机上原本自带 `padding-top: 6px`。原生壳
+的顶栏已经贴在状态栏下面，这 6px 就白送成一条空隙；用户希望图标行再往上贴一点，
+所以用一条规则同时去掉上 padding、并再上移 7px：
+
+```css
+body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !important; margin-top: -7px !important }
+```
+
+选择器用 `[data-phase]` 与 header 搭配（会话头是带 `data-phase` 的 `header`），避开主题
+的哈希类名；作用域仍用 `[data-mobile-nav="frame"]` 限定在手机框架，桌面不受影响。前面
+的 `body` 用来提高特异性：`dsh-mobile-nav` 插件有一条同等特异度的
+`padding: 6px 10px 0 !important`，不加 `body` 时它按注入顺序会盖掉本规则；用 padding
+简写（而非只写 `padding-top`）是为了在覆盖上 padding 的同时保住左右 10px。
+
 ## 收掉大肥鱼军械库的悬浮圆钮
 
 `dsh-armory` 会把一颗 50px 的 `.dsh-mcp-fab` 固定在右下角（`right/bottom: 22px`，
@@ -367,11 +383,29 @@ node lib/theme-patch.js           # 立刻修补
   `session.readAttachment` → 宿主 `session.attachment`，拿到字节后按 `attachmentId`
   缓存 blob URL（同一张只向宿主要一次）。旧宿主没有 `imageUrl` 时退回自己调
   `session.readAttachment` 拼 blobs。
-- 落点：浮层，不是卡片里的行。条子是 `position:absolute; bottom:100%`、作为
-  `[data-composer-card="true"]` 的第一个子节点，视觉上落在卡片上沿之外那条横带里。
+- 落点：浮层，不是卡片里的行。条子是 `position:absolute; bottom:100%`，宿主是
+  **`composerStack`**（`[data-dsh-claude-crab-anchor="stack"]`，退化时向上找
+  `[class$="_composerStack"]`），作为它的第一个子节点，视觉上落在卡片上沿之外那条横带里。
   这么放是因为那条横带本来只有右侧 104px 被吉祥物（claude-style 的像素蟹，
   `position:absolute;right:0;bottom:100%`）占着，左边一大片是空的；条子 `right:112px`
-  让出蟹的宽度，正好和它并排。塞进卡片内部就只能另起一行挤在输入框上面。
+  让出蟹的宽度，正好和它并排。
+- **必须和蟹同一宿主**：曾经把条子挂在 `[data-composer-card="true"]` 里，结果
+  `bottom:100%` 只到卡片顶边，条子横向跨进卡片顶部的任务行/附件区 —— 真机上看起来
+  就是「图片压住任务列表」。挂 `composerStack` 才和蟹一样，底边落在 stack 顶
+  （实测两者底边只差 1px），任务行在卡片内部、碰不到条子。
+- **横向对齐卡片内沿**：宿主 `composerStack` 比 card 左右各宽一圈
+  （`--dsh-composer-side-clearance`，实测 16px）。裸用 `left:0` 会让条子左端跑到卡片
+  左沿之外、缩略图被屏幕边裁掉（真机实测过）。所以 `ensureStrip` 每轮用实测 rect 写
+  `--dcc-strip-left` / `--dcc-strip-right`，CSS 用 `left:var(--dcc-strip-left,0px)` /
+  `right:calc(var(--dcc-strip-right,0px) + 112px)`（手机 96px）把条子夹回卡片内沿；
+  宿主退化成 card 时两值都是 0，等价于老写法。
+- **别压住底下的会话列表**：条子整条是 `pointer-events:none`，只有缩略图
+  `pointer-events:auto`。照蟹（claude-style mascot，`position:absolute;bottom:100%`
+  但 `pointer-events:none`）的做法 —— 蟹站在列表之上，手指从它那片横带划过，底下的
+  列表照样能滚。条子若整条吃事件（默认 auto）又带 `overflow-x:auto`，真机 APP 里
+  手指在卡片上方那条横带滑动就会被条子的横向滚动抢去，列表滚不动，看起来就是
+  「图片压住列表」。缩略图单独恢复 auto，点开大图、横向翻页照旧；从缩略图上起手
+  拖动仍能滚条子（pointer-events 只改命中测试，不改祖先滚动容器的滚动）。
 - 任务清单挡路时要抬起来：`dsh-task-progress` 的清单是 `position:fixed` 贴右下角的
   浮层（`.dtp-overlay`，`bottom:96px;z-index:900`），手机上它和图条撞在同一高度，
   小样压着「任务 2 已完成…」那一行。所以每次重画都量一次：清单与图条**水平范围相交**

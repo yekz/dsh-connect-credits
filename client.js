@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.31';
+    var BUILD = '1.11.32';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -259,6 +259,11 @@ window.__ModuleLoader__.load({
       // 「打开目录」浮钮（首屏 / 空白会话的兜底入口）：手机上有底栏菜单键，
       // 这颗圆钮悬在左上角压着状态栏和首屏文案。
       '[data-mobile-nav="fab"]{display:none !important}',
+      // 会话头那排图标（侧栏/分支/刷新/…）在手机上贴顶：原生壳顶栏已在状态栏
+      // 之下，header 自身再留 6px 上 padding 就是白送一条空隙；再上移 7px 让
+      // 图标行更贴近顶栏。属性选择器避开主题哈希类名；前面加 body 提高特异性，
+      // 盖过 dsh-mobile-nav 那条同等特异度的 `padding:6px 10px 0 !important`。
+      'body [data-mobile-nav="frame"] [data-phase] header{padding:0 10px 0 !important;margin-top:-7px !important}',
 
             // 限流徽标单独占一段：面板只有 ~250px，塞进那一行会把账号名挤成「叶.」。
       // 缩进 19px 对齐名字（行内 padding 5 + 圆点 4 + gap 6 + 一点余量）。
@@ -316,15 +321,18 @@ window.__ModuleLoader__.load({
       // 上方一点点，和输入框之间留一口气又不会离得远。
       // translateY 上的 --dcc-strip-lift 是「任务清单挡路时整体上抬多少」（见 stripLift）：
       // 用 transform 而不是改 bottom，抬起来不触发重排，也能跟着过渡。
-      '.dcc-imgstrip{display:none;position:absolute;left:0;right:112px;bottom:calc(100% - 1px);z-index:1;align-items:flex-end;justify-content:flex-start;gap:6px;padding:0 0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;transform:translateY(calc(-1 * var(--dcc-strip-lift, 0px)));transition:transform .16s ease-out}',
+      // 横向位置用两个实测偏移变量：--dcc-strip-left / --dcc-strip-right 由 ensureStrip
+      // 按 card 与宿主的 rect 差写入（宿主比卡片宽一圈时把条子夹回卡片内沿），
+      // 右侧再让出蟹的宽度（112px，手机 96px）。
+      '.dcc-imgstrip{display:none;position:absolute;left:var(--dcc-strip-left,0px);right:calc(var(--dcc-strip-right,0px) + 112px);bottom:calc(100% - 1px);z-index:1;align-items:flex-end;justify-content:flex-start;gap:6px;padding:0 0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;pointer-events:none;transform:translateY(calc(-1 * var(--dcc-strip-lift, 0px)));transition:transform .16s ease-out}',
       '.dcc-imgstrip::-webkit-scrollbar{height:4px}',
       '.dcc-imgstrip::-webkit-scrollbar-thumb{background:var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:2px}',
       // data-ready 之前整张透明：src 赋值到解码完成之间浏览器会先画一帧破图，
       // 40px 的小方块上那一下特别显眼。
-      '.dcc-imgstrip-thumb{flex:0 0 auto;width:40px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);display:block;opacity:0;transition:opacity .12s ease}',
+      '.dcc-imgstrip-thumb{flex:0 0 auto;width:40px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);display:block;opacity:0;transition:opacity .12s ease;pointer-events:auto}',
       '.dcc-imgstrip-thumb[data-ready="true"]{opacity:1;cursor:zoom-in}',
       '.dcc-imgstrip-thumb:hover{border-color:var(--dsw-alias-brand-primary, #d97757)}',
-      '@media (max-width:767px){.dcc-imgstrip-thumb{width:34px;height:34px}.dcc-imgstrip{right:96px;gap:5px}}',
+      '@media (max-width:767px){.dcc-imgstrip-thumb{width:34px;height:34px}.dcc-imgstrip{right:calc(var(--dcc-strip-right,0px) + 96px);gap:5px}}',
 
       // 点缩略图在页面内看大图。不用 window.open：Electron 里那个新窗口没有插件样式、
       // 还会把焦点从对话上抢走（用户反馈「点了没反应」多半是窗口开在别处/被拦了）。
@@ -3046,26 +3054,55 @@ window.__ModuleLoader__.load({
         }
       }
 
-      function ensureStrip() {
+      // 图片条挂哪儿：跟着蟹走。蟹（dsh-claude-style 的 mascot）挂在 composerStack 上，
+      // 靠 bottom:100% 让底边落在 stack 顶、也就是 card 上沿之外那条横带；图片条若挂在
+      // card 里，底边只到 card 顶，正好横跨 card 顶部的任务行/附件区 —— 视觉上就成了
+      // 「图片压住任务列表」。同一宿主才有同一个高度带，所以宿主按优先级取：
+      // 蟹的 stack 锚点 → 蟹的 panel 锚点 → 向上找 _composerStack 祖先 → 退化到卡片。
+      function stripHost() {
         var card = document.querySelector('[data-composer-card="true"]');
-        if (!card) { strip = null; return null; }
-        if (strip && strip.parentNode === card && card.firstChild === strip) return strip;
+        var anchor = document.querySelector('[data-dsh-claude-crab-anchor="stack"]')
+          || document.querySelector('[data-dsh-claude-crab-anchor="panel"]');
+        if (anchor) return anchor;
+        if (card && card.parentElement) {
+          var up = card.parentElement.closest('[class$="_composerStack"]');
+          if (up) return up;
+        }
+        return card;
+      }
+
+      function ensureStrip() {
+        var host = stripHost();
+        if (!host) { strip = null; return null; }
         if (!strip) {
           strip = document.createElement('div');
           strip.className = 'dcc-imgstrip';
           strip.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
           lastLift = -1;
-          // 卡片自己带 pointerdown（拖拽 / 选工作区），条子里的横向滚动与点按都要隔离掉。
+          // 宿主自己带 pointerdown（拖拽 / 选工作区），条子里的横向滚动与点按都要隔离掉。
           strip.addEventListener('pointerdown', function (event) {
             if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
           });
         }
-        // 浮在卡片上沿之外，所以卡片必须是定位祖先：宿主 .card 自带 position:relative，
-        // 但换皮肤/换宿主版本可能变，这里补一手（值是 relative 就不动，避免每次重排）。
+        // 横向夹回卡片内沿：宿主可能比卡片左右各宽一圈（composerStack 的
+        // --dsh-composer-side-clearance，实测 16px）。裸用 left:0 / right:112px 的话，
+        // 条子左端会跑到卡片左沿之外、缩略图被屏幕边裁掉。这里每轮用实测 rect 写两个
+        // 偏移变量，宿主就是卡片时两值都是 0，等价于原来的 left:0 / right:112px。
         try {
-          if (window.getComputedStyle(card).position === 'static') card.style.position = 'relative';
+          var card = document.querySelector('[data-composer-card="true"]');
+          if (card) {
+            var hb = host.getBoundingClientRect();
+            var cb = card.getBoundingClientRect();
+            strip.style.setProperty('--dcc-strip-left', Math.max(0, Math.round(cb.left - hb.left)) + 'px');
+            strip.style.setProperty('--dcc-strip-right', Math.max(0, Math.round(hb.right - cb.right)) + 'px');
+          }
         } catch (error) { /* ignore */ }
-        if (strip.parentNode !== card) card.insertBefore(strip, card.firstChild);
+        // 浮在宿主上沿之外，所以宿主必须是定位祖先：composerStack 因为挂了蟹本来就是
+        // relative，但换皮肤/换宿主版本可能变，这里补一手（值是 relative 就不动，避免每次重排）。
+        try {
+          if (window.getComputedStyle(host).position === 'static') host.style.position = 'relative';
+        } catch (error) { /* ignore */ }
+        if (strip.parentNode !== host || host.firstChild !== strip) host.insertBefore(strip, host.firstChild);
         return strip;
       }
 

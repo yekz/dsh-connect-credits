@@ -36,6 +36,22 @@ test('「打开目录」浮钮在移动框架内隐藏', () => {
   assert.match(source, /'\[data-mobile-nav="fab"\]\{display:none !important\}'/)
 })
 
+test('会话头：手机端去掉顶部留白并再上移 7px', () => {
+  assert.match(
+    source,
+    /'body \[data-mobile-nav="frame"\] \[data-phase\] header\{padding:0 10px 0 !important;margin-top:-7px !important\}'/,
+  )
+})
+
+test('会话头覆盖只在移动框架内生效，不波及桌面', () => {
+  const line = source
+    .split('\n')
+    .find((l) => l.includes('margin-top:-7px'))
+    ?.trim()
+  assert.ok(line, '缺少会话头上移规则')
+  assert.match(line, /^'body \[data-mobile-nav="frame"\]/)
+})
+
 test('不误伤底栏菜单键等其它移动导航控件', () => {
   assert.doesNotMatch(source, /\[data-mobile-nav="toggle"\]\{display:none/)
   assert.doesNotMatch(source, /\[data-mobile-nav="explorer"\]\{display:none/)

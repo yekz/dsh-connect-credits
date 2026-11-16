@@ -107,9 +107,16 @@ test('清单：空窗口与坏快照都回空数组', () => {
 })
 
 // ── 组装侧：挂在哪儿、怎么取 URL ───────────────────────────────────
-test('图片条是 composer 卡片的第一个子节点（输入框上方）', () => {
-  assert.match(source, /document\.querySelector\('\[data-composer-card="true"\]'\)/)
-  assert.match(source, /card\.insertBefore\(strip, card\.firstChild\)/)
+test('图片条挂在 composerStack 上（和蟹同一宿主），不塞进 composer 卡片', () => {
+  // 蟹（dsh-claude-style 的 mascot）挂在 [data-dsh-claude-crab-anchor="stack"] 上，
+  // bottom:100% 让它的底边落在 composerStack 顶边 —— 也就是 card 上沿之外那条横带。
+  // 图片条原先挂在 card 里，底边只到 card 顶边，正好横跨 card 顶部的任务行/附件区，
+  // 视觉上就是「图片压住任务列表」。跟着蟹挂同一个宿主才有同一个高度带。
+  assert.match(source, /\[data-dsh-claude-crab-anchor="stack"\]/)
+  assert.match(source, /\[data-dsh-claude-crab-anchor="panel"\]/)
+  assert.match(source, /host\.insertBefore\(strip, host\.firstChild\)/)
+  // 不许再退回卡片里（那正是压住任务行的挂法）
+  assert.doesNotMatch(source, /card\.insertBefore\(strip, card\.firstChild\)/)
 })
 
 test('会话 id 取 uiSession.current.value.key，兜底认 DOM 上的 data-session-id', () => {
@@ -143,9 +150,30 @@ test('无图时隐藏，有图才显示；效果可被卸载', () => {
 test('样式：浮在卡片上沿外、横向滚动、靠左并排、缩略图不被压扁', () => {
   // 浮层而不是卡片内的一行：要和吉祥物同处「卡片上方那条横带」。
   // bottom 用 calc(100% - Npx) 允许往下探一点，贴住卡片上沿（用户要求「再下一点」）。
-  assert.match(source, /\.dcc-imgstrip\{display:none;position:absolute;left:0;right:112px;bottom:calc\(100% - \d+px\);/)
+  assert.match(source, /\.dcc-imgstrip\{display:none;position:absolute;left:var\(--dcc-strip-left,0px\);right:calc\(var\(--dcc-strip-right,0px\) \+ 112px\);bottom:calc\(100% - \d+px\);/)
   assert.match(source, /\.dcc-imgstrip\{[^}]*overflow-x:auto/)
   assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*object-fit:cover/)
+})
+
+test('横带空白区让触摸穿透到列表，只有缩略图吃事件（照蟹的做法，别压住列表）', () => {
+  // 蟹（dsh-claude-style 的 mascot）是 position:absolute;bottom:100%;pointer-events:none
+  // 站在列表之上，所以手指从它那片横带划过时，底下的会话列表照样能滚。
+  // 图片条若整条 pointer-events:auto + overflow-x:auto，真机 APP WebView 里手指在
+  // 卡片上方那条横带滑动就会被条子的横向滚动吃掉，列表滚不动 —— 这就是「图片压住列表」。
+  // 修法照蟹：容器 pointer-events:none 让空白区穿透，缩略图单独 pointer-events:auto 保留点按/横滑。
+  assert.match(source, /\.dcc-imgstrip\{[^}]*pointer-events:none/)
+  assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*pointer-events:auto/)
+})
+
+test('横向对齐卡片内沿，不跟宿主（比卡片宽一圈）贴到屏幕边', () => {
+  // 宿主换成 composerStack 后，它比 card 左右各宽一圈（--dsh-composer-side-clearance，
+  // 实测 16px）。条子若还用 left:0 / right:112px，左端就跑到卡片左沿之外、缩略图被裁。
+  // 所以每轮 ensureStrip 用实测 rect 写 --dcc-strip-left / --dcc-strip-right，
+  // CSS 用它们把条子夹回卡片内沿；宿主就是 card 时两值是 0，行为与原来一致。
+  assert.match(source, /--dcc-strip-left/)
+  assert.match(source, /--dcc-strip-right/)
+  assert.match(source, /card\.getBoundingClientRect\(\)/)
+  assert.match(source, /host\.getBoundingClientRect\(\)/)
 })
 
 test('有任务清单时图条要抬到清单上面，别压着它的标题行', () => {
