@@ -387,7 +387,18 @@ node lib/theme-patch.js           # 立刻修补
 - 翻页：底部 `n / 总数`；两侧箭头按钮、键盘 ← →、触摸横向滑动（位移 ≥48px 且横向
   大于纵向才算翻页）。滑完抬手浏览器会补一个 click，用 `viewerSwiped` 吃掉，
   否则一滑就把大图关了。
+- 底部胶片条：整组图的小样排在遮罩底部，点哪张跳哪张，当前那张高亮并自动滚进
+  可视区。只有一张图时不建条子。高亮依赖 `viewerThumbs` / `viewerStrip` 两个引用，
+  赋值必须早于建小样 —— 异步补 `src` 的回调要靠位置找节点。
 - 懒取图：没点过的缩略图不预取 URL，进到那一张时才向宿主要。
+- 右键：自己出「复制图片 / 下载图片」菜单（`.dcc-imgmenu`）。不用 Electron 默认菜单
+  —— 大图是 `blob:` 地址，默认菜单里「复制图片」常是灰的。复制前非 PNG 先过 canvas
+  转 PNG（剪贴板只稳定收 PNG）；下载用 `<a download>`。Esc 先收菜单，再按才关大图。
+- 插入输入框：左上角按钮把当前这张塞进 composer。做法是**冒充一次用户粘贴** ——
+  宿主在 `document` 上装了 paste 监听，收到 `clipboardData` 里的文件就直接交给当前
+  会话输入框并 `preventDefault()`。所以造 `DataTransfer` + `File` + `ClipboardEvent('paste')`
+  派发出去，用 `dispatchEvent` 返回 `false`（有人 preventDefault）作为成功信号。
+  不走 `shell.actions.addAttachments`：那是宿主内部对象，插件侧没有公开入口。
 
 ## 面板只用描边，不用阴影
 

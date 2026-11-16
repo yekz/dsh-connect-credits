@@ -174,3 +174,36 @@ test('大图可左右翻：箭头 / ← → / 横向滑动，越界不动', () =
   assert.match(source, /dcc-imgview-nav dcc-imgview-prev/)
   assert.match(source, /dcc-imgview-nav dcc-imgview-next/)
 })
+
+test('插入输入框：把图当成一次粘贴交给宿主，靠 preventDefault 判成功', () => {
+  // 宿主在 document 上监听 paste，收到文件就交给当前会话输入框并 preventDefault。
+  // 插件侧没有 shell.actions 的公开入口，所以「冒充粘贴」是唯一稳的路子。
+  assert.match(source, /function insertIntoComposer\(src, name\)/)
+  assert.match(source, /new window\.DataTransfer\(\)/)
+  assert.match(source, /new File\(\[blob\], filename, \{ type: blob\.type \|\| 'image\/png' \}\)/)
+  assert.match(source, /new window\.ClipboardEvent\('paste', \{/)
+  // dispatchEvent 返回 false 才说明有人 preventDefault（宿主收下了）。
+  assert.match(source, /var accepted = !document\.dispatchEvent\(event\)/)
+  assert.match(source, /dcc-imgview-insert/)
+  assert.match(source, /insertIntoComposer\(src, currentViewerName\(\)\)/)
+})
+
+test('底部胶片条要真的挂上引用，否则高亮和自动滚动都失效', () => {
+  // 这两个变量曾经漏赋值：小样永远不亮、翻页也不跟着滚。
+  assert.match(source, /viewerStrip = strip;/)
+  assert.match(source, /viewerThumbs = thumbs;/)
+  // 赋值要早于建图：viewerSrcAt 是异步补 src，回调里得能按位置找到节点。
+  assert.match(source, /viewerThumbs = thumbs;\s*\n\s*if \(viewerItems\.length > 1\)/)
+})
+
+test('右键复制/下载：自己出菜单，不走 Electron 默认菜单', () => {
+  assert.match(source, /function copyImage\(src\)/)
+  assert.match(source, /new window\.ClipboardItem\(\{ 'image\/png': png \}\)/)
+  assert.match(source, /function downloadImage\(src, name\)/)
+  assert.match(source, /link\.download = filename/)
+  assert.match(source, /function openImageMenu\(x, y, src, name\)/)
+  assert.match(source, /复制图片/)
+  assert.match(source, /下载图片/)
+  // Esc 先收菜单，别一下把大图也关了。
+  assert.match(source, /if \(closeImageMenu\(\)\) return;/)
+})

@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.25';
+    var BUILD = '1.11.26';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -325,18 +325,39 @@ window.__ModuleLoader__.load({
       // 点缩略图在页面内看大图。不用 window.open：Electron 里那个新窗口没有插件样式、
       // 还会把焦点从对话上抢走（用户反馈「点了没反应」多半是窗口开在别处/被拦了）。
       '.dcc-imgview{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.72);cursor:zoom-out;touch-action:pan-y}',
-      '.dcc-imgview img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none}',
+      // 主图让出底部胶片条的高度，图再大也不会压到条子上。
+      '.dcc-imgview img{max-width:100%;max-height:calc(100% - 104px);object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none}',
+      // 底部胶片条：整组图的小样，点哪张跳哪张，当前那张高亮。
+      '.dcc-imgview-strip{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px 14px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
+      '.dcc-imgview-strip::-webkit-scrollbar{height:4px}',
+      '.dcc-imgview-strip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:2px}',
+      '.dcc-imgview-strip img{flex:0 0 auto;width:44px;height:44px;max-height:none;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,.24);box-shadow:none;cursor:pointer;opacity:.66;transition:opacity .12s ease, border-color .12s ease}',
+      '.dcc-imgview-strip img:hover{opacity:1}',
+      '.dcc-imgview-strip img[data-active="true"]{opacity:1;border-color:rgba(255,255,255,.92)}',
       '.dcc-imgview-close{position:absolute;top:14px;right:14px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1;cursor:pointer}',
       '.dcc-imgview-close:hover{background:rgba(255,255,255,.28)}',
+      // 「插入输入框」：把当前这张图当成用户粘贴的图片交给 composer。
+      '.dcc-imgview-insert{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:6px;height:32px;padding:0 13px;border:0;border-radius:16px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;line-height:1;cursor:pointer}',
+      '.dcc-imgview-insert:hover{background:rgba(255,255,255,.28)}',
+      '.dcc-imgview-insert[disabled]{opacity:.55;cursor:default}',
       // 左右翻页：贴边的竖条按钮，手机上留出拇指够得着的宽度。
       '.dcc-imgview-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:64px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}',
       '.dcc-imgview-nav:hover{background:rgba(255,255,255,.26)}',
       '.dcc-imgview-nav[hidden]{display:none}',
       '.dcc-imgview-prev{left:10px}',
       '.dcc-imgview-next{right:10px}',
-      // 张数：底部居中，暗底上只做提示，不抢图的视觉。
-      '.dcc-imgview-count{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.82);font-size:12px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.04em;pointer-events:none}',
-      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}}'
+      // 张数：贴在胶片条正上方居中，暗底上只做提示，不抢图的视觉。
+      '.dcc-imgview-count{position:absolute;bottom:82px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.82);font-size:12px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.04em;pointer-events:none}',
+      // 右键菜单：复制 / 下载。自己做，不用宿主菜单——Electron 默认右键菜单里
+      // 「复制图片」对 blob: 地址经常是灰的，下载也走不通。
+      '.dcc-imgmenu{position:fixed;z-index:2147483001;min-width:132px;padding:4px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(28,28,30,.96);box-shadow:0 12px 32px rgba(0,0,0,.45)}',
+      '.dcc-imgmenu button{display:block;width:100%;padding:7px 10px;border:0;border-radius:7px;background:transparent;color:#fff;font-size:13px;line-height:1.3;text-align:left;cursor:pointer}',
+      '.dcc-imgmenu button:hover{background:rgba(255,255,255,.14)}',
+      '.dcc-imgmenu button:disabled{color:rgba(255,255,255,.4);cursor:default;background:transparent}',
+      // 操作反馈：菜单收起后原地闪一行小字，不弹窗。
+      '.dcc-imgtoast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483002;padding:7px 14px;border-radius:8px;background:rgba(28,28,30,.96);color:#fff;font-size:12px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .18s ease}',
+      '.dcc-imgtoast[data-on="true"]{opacity:1}',
+      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}.dcc-imgview img{max-height:calc(100% - 92px)}.dcc-imgview-strip{padding:10px 10px 12px;gap:5px}.dcc-imgview-strip img{width:38px;height:38px}.dcc-imgview-count{bottom:72px}}'
     ].join('');
 
     function createStore(initial) {
@@ -3043,11 +3064,15 @@ window.__ModuleLoader__.load({
       var viewerCount = null;
       var viewerPrev = null;
       var viewerNext = null;
+      // 底部胶片条里的 <img>，和 viewerItems 一一对应，用来同步高亮。
+      var viewerStrip = null;
+      var viewerThumbs = [];
       // 滑完手指抬起时浏览器还会补一个 click，别让那一下把大图关掉。
       var viewerSwiped = false;
 
       function closeViewer() {
         if (!viewer) return;
+        closeImageMenu();
         if (viewer.parentNode) viewer.parentNode.removeChild(viewer);
         viewer = null;
         viewerItems = [];
@@ -3055,11 +3080,14 @@ window.__ModuleLoader__.load({
         viewerCount = null;
         viewerPrev = null;
         viewerNext = null;
+        viewerStrip = null;
+        viewerThumbs = [];
         viewerSwiped = false;
         document.removeEventListener('keydown', onViewerKey, true);
       }
 
       // 懒取：缩略图没被点过的那几张，进查看层时才向宿主要 URL。
+      // 拿到后主图和底部小样一起补上，别让小样一直是空框。
       function viewerSrcAt(index) {
         var item = viewerItems[index];
         if (!item) return '';
@@ -3068,6 +3096,8 @@ window.__ModuleLoader__.load({
           if (!url) return;
           item.src = url;
           if (viewer && viewerIndex === index && viewerImg) viewerImg.src = url;
+          var thumb = viewerThumbs[index];
+          if (thumb) thumb.src = url;
         });
         return '';
       }
@@ -3086,6 +3116,20 @@ window.__ModuleLoader__.load({
         var many = total > 1;
         if (viewerPrev) viewerPrev.hidden = !many || viewerIndex === 0;
         if (viewerNext) viewerNext.hidden = !many || viewerIndex === total - 1;
+        // 胶片条高亮跟着走，当前那张亮起来，其余压暗。
+        for (var thumbIndex = 0; thumbIndex < viewerThumbs.length; thumbIndex += 1) {
+          var thumb = viewerThumbs[thumbIndex];
+          if (!thumb) continue;
+          if (thumbIndex === viewerIndex) thumb.setAttribute('data-active', 'true');
+          else thumb.removeAttribute('data-active');
+        }
+        if (viewerStrip && many) {
+          var active = viewerThumbs[viewerIndex];
+          if (active && typeof active.scrollIntoView === 'function') {
+            // 图多到横向溢出时，把当前小样滚进可视区（别用 smooth，翻页快时会拖影）。
+            try { active.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (error) { /* ignore */ }
+          }
+        }
       }
 
       function stepViewer(delta) {
@@ -3098,9 +3142,191 @@ window.__ModuleLoader__.load({
 
       function onViewerKey(event) {
         if (!event) return;
-        if (event.key === 'Escape') { closeViewer(); return; }
+        if (event.key === 'Escape') {
+          // 先收菜单：Esc 在菜单开着时只关菜单，别一下把大图也关了。
+          if (closeImageMenu()) return;
+          closeViewer();
+          return;
+        }
         if (event.key === 'ArrowLeft') { stepViewer(-1); return; }
         if (event.key === 'ArrowRight') { stepViewer(1); }
+      }
+
+      // === 复制 / 下载 ===
+      // 大图是 blob: 地址，宿主的默认右键菜单对它常常是灰的（「复制图片」不可用），
+      // 所以这里自己做一份菜单：读 blob → 转 PNG → 写系统剪贴板 / 触发下载。
+
+      var imageMenu = null;
+      var toastTimer = 0;
+
+      function showToast(text) {
+        var node = document.querySelector('.dcc-imgtoast[data-dsh-plugin="dsh-connect-credits"]');
+        if (!node) {
+          node = document.createElement('div');
+          node.className = 'dcc-imgtoast';
+          node.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
+          document.body.appendChild(node);
+        }
+        node.textContent = text;
+        node.setAttribute('data-on', 'true');
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          node.removeAttribute('data-on');
+        }, 1600);
+      }
+
+      function closeImageMenu() {
+        if (!imageMenu) return false;
+        if (imageMenu.parentNode) imageMenu.parentNode.removeChild(imageMenu);
+        imageMenu = null;
+        document.removeEventListener('pointerdown', onMenuOutside, true);
+        return true;
+      }
+
+      function onMenuOutside(event) {
+        if (imageMenu && event && imageMenu.contains(event.target)) return;
+        closeImageMenu();
+      }
+
+      // 读字节：blob: 直接 fetch，http(s) 也走 fetch（同源/宿主的图都允许）。
+      function loadImageBlob(src) {
+        return fetch(src).then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.blob();
+        });
+      }
+
+      // 剪贴板只稳定接受 image/png：别的格式先画到 canvas 再导出 PNG。
+      function toPngBlob(blob) {
+        if (blob.type === 'image/png') return Promise.resolve(blob);
+        return new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(blob);
+          var image = new Image();
+          image.onload = function () {
+            try {
+              var canvas = document.createElement('canvas');
+              canvas.width = image.naturalWidth || image.width;
+              canvas.height = image.naturalHeight || image.height;
+              canvas.getContext('2d').drawImage(image, 0, 0);
+              canvas.toBlob(function (png) {
+                URL.revokeObjectURL(url);
+                if (png) resolve(png);
+                else reject(new Error('toBlob failed'));
+              }, 'image/png');
+            } catch (error) {
+              URL.revokeObjectURL(url);
+              reject(error);
+            }
+          };
+          image.onerror = function () {
+            URL.revokeObjectURL(url);
+            reject(new Error('decode failed'));
+          };
+          image.src = url;
+        });
+      }
+
+      function copyImage(src) {
+        if (!src) return;
+        loadImageBlob(src).then(toPngBlob).then(function (png) {
+          if (!navigator.clipboard || typeof window.ClipboardItem !== 'function') {
+            throw new Error('clipboard unavailable');
+          }
+          return navigator.clipboard.write([new window.ClipboardItem({ 'image/png': png })]);
+        }).then(function () {
+          showToast('已复制图片');
+        }).catch(function () {
+          showToast('复制失败，可改用下载');
+        });
+      }
+
+      function downloadImage(src, name) {
+        if (!src) return;
+        var fallback = 'image-' + Date.now() + '.png';
+        var filename = String(name || fallback).replace(/[\\/:*?"<>|]/g, '_');
+        if (!/\.[a-z0-9]{2,5}$/i.test(filename)) filename += '.png';
+        // 用 <a download>：blob: 地址能直接落盘，不需要额外权限。
+        var link = document.createElement('a');
+        link.href = src;
+        link.download = filename;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('已开始下载');
+      }
+
+      function openImageMenu(x, y, src, name) {
+        closeImageMenu();
+        var menu = document.createElement('div');
+        menu.className = 'dcc-imgmenu';
+        menu.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
+        var copy = document.createElement('button');
+        copy.type = 'button';
+        copy.textContent = '复制图片';
+        copy.addEventListener('click', function () {
+          closeImageMenu();
+          copyImage(src);
+        });
+        var save = document.createElement('button');
+        save.type = 'button';
+        save.textContent = '下载图片';
+        save.addEventListener('click', function () {
+          closeImageMenu();
+          downloadImage(src, name);
+        });
+        menu.appendChild(copy);
+        menu.appendChild(save);
+        document.body.appendChild(menu);
+        // 贴边时翻到指针另一侧，别让菜单出屏。
+        var box = menu.getBoundingClientRect();
+        var left = x;
+        var top = y;
+        if (left + box.width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - box.width - 8);
+        if (top + box.height > window.innerHeight - 8) top = Math.max(8, window.innerHeight - box.height - 8);
+        menu.style.left = left + 'px';
+        menu.style.top = top + 'px';
+        imageMenu = menu;
+        // 点别处收菜单（capture 阶段，先于查看层的 click 处理）。
+        window.setTimeout(function () {
+          document.addEventListener('pointerdown', onMenuOutside, true);
+        }, 0);
+      }
+
+      function currentViewerName() {
+        var item = viewerItems[viewerIndex];
+        return (item && item.attachment && item.attachment.name) || '';
+      }
+
+      // 插入输入框 = 冒充一次「用户粘贴图片」。
+      // 宿主在 document 上装了 paste 监听（见 dsh-client-ui-conversation 的 paste handler）：
+      // 拿到 clipboardData 里的文件就直接交给当前会话的输入框，接受时自己 preventDefault。
+      // 所以这里造一个 DataTransfer + File，派发 ClipboardEvent，用「有没有被 preventDefault」
+      // 判断宿主收没收下——这比自己去找 shell.actions（插件侧没有公开入口）稳。
+      function insertIntoComposer(src, name) {
+        if (!src) return;
+        var filename = String(name || '').replace(/[\\/:*?"<>|]/g, '_');
+        if (!filename) filename = 'image-' + Date.now() + '.png';
+        if (!/\.[a-z0-9]{2,5}$/i.test(filename)) filename += '.png';
+        loadImageBlob(src).then(function (blob) {
+          if (typeof window.DataTransfer !== 'function' || typeof window.ClipboardEvent !== 'function') {
+            throw new Error('unsupported');
+          }
+          var data = new window.DataTransfer();
+          var file = new File([blob], filename, { type: blob.type || 'image/png' });
+          data.items.add(file);
+          var event = new window.ClipboardEvent('paste', {
+            clipboardData: data,
+            bubbles: true,
+            cancelable: true
+          });
+          // dispatchEvent 返回 false 表示有监听者 preventDefault → 宿主已接管这个文件。
+          var accepted = !document.dispatchEvent(event);
+          if (accepted) showToast('已插入输入框');
+          else showToast('插入失败，可改用复制');
+        }).catch(function () {
+          showToast('插入失败，可改用复制');
+        });
       }
 
       function openViewer(items, index, sessionId) {
@@ -3120,6 +3346,35 @@ window.__ModuleLoader__.load({
         var count = document.createElement('div');
         count.className = 'dcc-imgview-count';
         layer.appendChild(count);
+        // 底部胶片条：整组图的小样，点哪张跳哪张。只有一张图时不建，省得挡视线。
+        var strip = null;
+        var thumbs = [];
+        // 先把数组挂上去：viewerSrcAt 是异步回调里补图，回调回来时必须找得到小样节点。
+        viewerThumbs = thumbs;
+        if (viewerItems.length > 1) {
+          strip = document.createElement('div');
+          strip.className = 'dcc-imgview-strip';
+          strip.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
+          for (var thumbIndex = 0; thumbIndex < viewerItems.length; thumbIndex += 1) {
+            (function (position) {
+              var thumb = document.createElement('img');
+              thumb.alt = (viewerItems[position].attachment && viewerItems[position].attachment.name) || '会话图片 ' + (position + 1);
+              thumb.loading = 'lazy';
+              thumb.decoding = 'async';
+              if (viewerItems[position].src) thumb.src = viewerItems[position].src;
+              else viewerSrcAt(position);
+              thumb.addEventListener('click', function (event) {
+                if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+                if (!viewer) return;
+                viewerIndex = position;
+                paintViewer();
+              });
+              strip.appendChild(thumb);
+              thumbs.push(thumb);
+            })(thumbIndex);
+          }
+          layer.appendChild(strip);
+        }
         var prev = document.createElement('button');
         prev.type = 'button';
         prev.className = 'dcc-imgview-nav dcc-imgview-prev';
@@ -3138,10 +3393,21 @@ window.__ModuleLoader__.load({
         close.setAttribute('aria-label', '关闭');
         close.textContent = '×';
         layer.appendChild(close);
+        // 把当前这张塞进输入框：宿主收到图片粘贴就当附件，等于用户自己贴上去。
+        var insert = document.createElement('button');
+        insert.type = 'button';
+        insert.className = 'dcc-imgview-insert';
+        insert.textContent = '插入输入框';
+        layer.appendChild(insert);
 
         close.addEventListener('click', function (event) {
           if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
           closeViewer();
+        });
+        insert.addEventListener('click', function (event) {
+          if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+          var src = viewerSrcAt(viewerIndex) || (full && full.getAttribute('src')) || '';
+          insertIntoComposer(src, currentViewerName());
         });
         prev.addEventListener('click', function (event) {
           if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
@@ -3179,6 +3445,23 @@ window.__ModuleLoader__.load({
           if (event && event.target === layer) closeViewer();
         });
 
+        // 右键：自己出「复制 / 下载」菜单。大图和小样都接，小样右键先切到那张再出菜单。
+        layer.addEventListener('contextmenu', function (event) {
+          if (!viewer) return;
+          var target = event.target;
+          var onThumb = thumbs.indexOf(target);
+          if (onThumb >= 0) {
+            viewerIndex = onThumb;
+            paintViewer();
+          } else if (target !== full) {
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          var src = viewerSrcAt(viewerIndex) || (full && full.getAttribute('src')) || '';
+          openImageMenu(event.clientX, event.clientY, src, currentViewerName());
+        });
+
         document.addEventListener('keydown', onViewerKey, true);
         document.body.appendChild(layer);
         viewer = layer;
@@ -3186,6 +3469,9 @@ window.__ModuleLoader__.load({
         viewerCount = count;
         viewerPrev = prev;
         viewerNext = next;
+        // 高亮和自动滚动都靠这两个引用，别忘了一并挂上（漏了的话胶片条永远是暗的）。
+        viewerStrip = strip;
+        viewerThumbs = thumbs;
         paintViewer();
       }
 
