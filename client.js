@@ -2747,13 +2747,30 @@ window.__ModuleLoader__.load({
     var IMAGE_STRIP_LIMIT = 30;
     var IMAGE_STRIP_TICK_MS = 1500;
 
+    // 取一个客户端服务（cordis ctx.get）。插件 ctx 是 cordis 上下文，但不同宿主版本
+    // 对「未 inject 也允许 get」的宽松程度不一样，所以顺带试 root 与 services 表。
     function clientService(ctx, name) {
-      try {
-        if (!ctx || typeof ctx.get !== 'function') return null;
-        return ctx.get(name) || null;
-      } catch (error) {
-        return null;
+      var targets = [ctx, ctx && ctx.root, ctx && ctx.$root];
+      for (var index = 0; index < targets.length; index += 1) {
+        var target = targets[index];
+        if (!target) continue;
+        try {
+          if (typeof target.get === 'function') {
+            var value = target.get(name);
+            if (value) return value;
+          }
+        } catch (error) {
+          /* 没有这个服务就继续 */
+        }
+        try {
+          if (target.services && typeof target.services === 'object' && target.services[name]) {
+            return target.services[name];
+          }
+        } catch (error) {
+          /* ignore */
+        }
       }
+      return null;
     }
 
     // 主视图正在看的会话：uiSession.current.value.key。
