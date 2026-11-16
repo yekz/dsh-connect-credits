@@ -106,11 +106,14 @@ DeepSeek 蓝，自定义配色下是用户选的强调色）。这一处按 7 �
 
 模型的这一处在主题升级里反复改过名：0.20.x 是 `L(x,y,P,H,N)`（provider 在
 `x`、模型在 `y`、行元素在 `M`），0.21.0 是 `R(E,y,H,S,_)`（`E` / `y` / `N`），
-0.21.1 又改成 `H(A,y,I,x,O)`（`A` / `y` / `N`，品牌变量由 `k`/`d3` 换成
-`S`/`P5`）。所以补丁按「变体」写：每个变体一个锚点、一段替换、一段函数签名，
-逐个试，谁在就用谁；全部都不在才算 `unrecognized` 并明确报错（0.21.0、0.21.1
-就是这么被认出来、补回去的）。`test/theme-patch.test.js` 给每个变体留了一段
-仿真 bundle 文本，主题再改版断锚点时测试会直接报出来，不用等线上高亮静默失效。
+0.21.1 改成 `H(A,y,I,x,O)`（`A` / `y` / `N`，品牌变量由 `k`/`d3` 换成
+`S`/`P5`），0.21.3 又是 `P(x,f,H,E,M)`。**每升一级断一次**，所以现在首选「结构锚点」：
+认行构建函数里那条行记录对象字面量 `{item:行,provider:<p>.id,modelId:<m>.id,…}` ——
+行、渠道、模型三者的关系从没变过，名字怎么改都认，认到就在这条语句之后补两行
+`setAttribute`（不能接进 `let v={…}, …`，逗号后面是声明子，只能另起一条语句）。
+结构锚点认不到时才回退到按名字写的变体串（留给没有这条字面量的老版本）；
+全部都不在才算 `unrecognized` 并明确报错。`test/theme-patch.test.js` 给每个变体留了
+一段仿真 bundle 文本，主题再改版断锚点时测试会直接报出来，不用等线上高亮静默失效。
 补丁前会留一份 `client.js.dcc-backup`（只在该文件不存在时写），写入走
 临时文件 + 原子 rename。任一处认不出（锚点找不到、次数对不上）就整份放弃写入
 并明确报错，不写半套补丁、也不做「看起来成功」的静默跳过。手工检查：
@@ -343,6 +346,29 @@ node lib/theme-patch.js           # 立刻修补
 
 不改 armory 的 `.dsh-mcp-quick`（输入区工具栏里的那个小按钮）：它和圆钮是两套入口，
 收掉它会让「技能 / MCP / 专家」在日常使用里彻底没有可见入口。
+
+## 会话图片条（输入框上方左侧）
+
+当前会话产出的图（贴的截图、工具跑的截图、生成图）会以一排 52px 缩略图并排显示在
+输入框上方、靠左；右边留给主题的动画小人。没有图时整条不占位。点缩略图在新标签打开原图。
+
+取图口径照 `dsh-mobile-plugin`：**会话事件里的图片块只带引用，不带字节**。
+
+- 清单：`ctx.get('sessions').binding(sessionId).eventSource.getSnapshot().entries`，
+  倒着扫（最新在前），只认两种块 —— `{type:'image', attachment}` 与
+  `{type:'file', attachment:{mediaType:'image/*'}}`；别处出现的 `attachment`
+  （工具入参里的附件等）不算正文图，跳过。按 `attachmentId` 去重，上限 30 张。
+- 会话 id：`ctx.get('uiSession').current.value.key`，兜底读 DOM 上的 `data-session-id`。
+- 字节：`ctx.get('uiConversation').imageUrl(sessionId, attachment)` —— 它内部就是
+  `session.readAttachment` → 宿主 `session.attachment`，拿到字节后按 `attachmentId`
+  缓存 blob URL（同一张只向宿主要一次）。旧宿主没有 `imageUrl` 时退回自己调
+  `session.readAttachment` 拼 blobs。
+- 落点：`[data-composer-card="true"]` 的第一个子节点（那条 `[class$="_row"]` 是输入行，
+  排在它前面就是「输入框上方」）。宿主重建 composer 后 1.5s 内自动挂回，
+  事件窗口 revision 没变就不重扫。
+
+为什么不自己开一条 HTTP 路由去取：插件路由虽不需要登录态，但会话字节要走宿主的
+`session.attachment` 才拿得到；客户端服务本来就是同一条路，还自带缓存，不必自己拼鉴权。
 
 ## 面板只用描边，不用阴影
 

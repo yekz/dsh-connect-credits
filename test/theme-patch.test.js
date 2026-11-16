@@ -40,9 +40,16 @@ const VARIANTS = [
   {
     version: '0.21.1',
     fn: 'function H(A,y,I,x,O){let N=G("div","dsh-claude-model-option");let S=P5(y.id,y.name);S&&N.setAttribute("data-brand",S);let w={item:N,provider:A.id,modelId:y.id};d.push(w);N.appendChild(G("span","dsh-claude-model-line"));return N}',
-    provider: 'data-dsh-claude-provider",A.id',
-    model: 'data-dsh-claude-model",y.id',
-    shortcut: 'S&&N.setAttribute("data-brand",S),N.setAttribute("data-dsh-claude-provider",A.id)'
+    provider: 'N.setAttribute("data-dsh-claude-provider",A.id)',
+    model: 'N.setAttribute("data-dsh-claude-model",y.id)'
+  },
+  {
+    // 0.21.3：函数改名 P(x,f,H,E,M)，行元素经 F.row 拿到，品牌函数换 Tb，
+    // 但「行记录」对象字面量 {item:N,provider:x.id,modelId:f.id,…} 还在 —— 结构锚点认它。
+    version: '0.21.3',
+    fn: 'function P(x,f,H,E,M){let F=to({className:"dsh-claude-model-option",role:"menuitemradio",textClass:"dsh-claude-model-copy",check:!0}),N=F.row;N.setAttribute("aria-checked",H?"true":"false");let A=Tb(f.id,f.name);A&&N.setAttribute("data-brand",A);let v={item:N,provider:x.id,modelId:f.id,anchor:null,badge:null};d.push(v);let I=F.text;return N}',
+    provider: 'N.setAttribute("data-dsh-claude-provider",x.id)',
+    model: 'N.setAttribute("data-dsh-claude-model",f.id)'
   }
 ]
 
@@ -89,8 +96,6 @@ test('应用 0.21.1 变体：注入 A.id / y.id，不破坏 data-brand，且可�
   assert.ok(text.includes(variant.provider), 'provider 属性应取 A.id')
   assert.ok(text.includes(variant.model), 'model 属性应取 y.id')
   assert.ok(text.includes('data-brand'), '原 setAttribute 不能被替换掉')
-  assert.ok(text.includes(variant.shortcut),
-    '逗号表达式应把短路限制在 data-brand 那一句，后两个属性无条件挂上')
   assert.ok(text.includes(BRAND), '圆点补丁应已替换')
   assert.ok(existsSync(`${ENTRY}.dcc-backup`), '补丁前应留备份')
 
@@ -98,4 +103,25 @@ test('应用 0.21.1 变体：注入 A.id / y.id，不破坏 data-brand，且可�
   const again = ensureThemePatch(null)
   assert.equal(again.state, 'patched')
   assert.ok(!again.patchedNow, '已打补丁时不应再写盘')
+})
+
+test('0.21.3 起按结构认锚点：函数名再换也能补，且不把断言塞进 let 声明', () => {
+  const variant = VARIANTS.find(item => item.version === '0.21.3')
+  // 换一组完全没见过的人名，只保留「行记录」结构 —— 结构锚点应当照样认。
+  const renamed = variant.fn.replace('function P(x,f,H,E,M)', 'function Zq(pv,md,_,zz,yy)')
+    .replace('provider:x.id,modelId:f.id', 'provider:pv.id,modelId:md.id')
+    .replace('{item:N,provider:pv.id,modelId:md.id', '{item:N,provider:pv.id,modelId:md.id')
+  writeFileSync(ENTRY, bundle(renamed), 'utf8')
+
+  const outcome = ensureThemePatch(null)
+  assert.equal(outcome.state, 'patched', '结构锚点应能补上')
+  assert.equal(outcome.patchedNow, true)
+
+  const text = readFileSync(ENTRY, 'utf8')
+  assert.ok(text.includes('N.setAttribute("data-dsh-claude-provider",pv.id)'))
+  assert.ok(text.includes('N.setAttribute("data-dsh-claude-model",md.id)'))
+  assert.ok(text.includes('data-brand'))
+  // `let v = {...}, 语句` 是语法错，补丁必须另起一条语句
+  assert.ok(!/\},[A-Za-z_$][\w$]*\.setAttribute/.test(text), '不能把断言接进窄逗号声明')
+  assert.ok(text.includes('};N.setAttribute("data-dsh-claude-provider",pv.id)'))
 })
