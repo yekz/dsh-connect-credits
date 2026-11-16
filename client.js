@@ -2912,6 +2912,10 @@ window.__ModuleLoader__.load({
           strip = document.createElement('div');
           strip.className = 'dcc-imgstrip';
           strip.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
+          // 卡片自己带 pointerdown（拖拽 / 选工作区），条子里的横向滚动与点按都要隔离掉。
+          strip.addEventListener('pointerdown', function (event) {
+            if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+          });
         }
         // 一直是卡片第一个子节点：README 的锚点约定（[data-composer-card] 的直接
         // 子元素里那条 [class$="_row"] 才是输入行），所以排在它前面就是「输入框上方」。
@@ -2931,7 +2935,9 @@ window.__ModuleLoader__.load({
             if (attachment.width > 0 && attachment.height > 0) {
               thumb.style.aspectRatio = attachment.width + ' / ' + attachment.height;
             }
-            thumb.addEventListener('click', function () {
+            thumb.addEventListener('click', function (event) {
+              // composer 卡片在「选工作区」态下整块是点击热区，别让点图变成选目录。
+              if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
               var src = thumb.getAttribute('src');
               if (src) window.open(src, '_blank', 'noopener');
             });
