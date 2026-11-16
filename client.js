@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.26';
+    var BUILD = '1.11.27';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -326,12 +326,12 @@ window.__ModuleLoader__.load({
       // 还会把焦点从对话上抢走（用户反馈「点了没反应」多半是窗口开在别处/被拦了）。
       '.dcc-imgview{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.72);cursor:zoom-out;touch-action:pan-y}',
       // 主图让出底部胶片条的高度，图再大也不会压到条子上。
-      '.dcc-imgview img{max-width:100%;max-height:calc(100% - 104px);object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none}',
+      '.dcc-imgview img{max-width:100%;max-height:calc(100% - 152px);object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none}',
       // 底部胶片条：整组图的小样，点哪张跳哪张，当前那张高亮。
-      '.dcc-imgview-strip{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 16px 14px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
+      '.dcc-imgview-strip{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 18px 16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
       '.dcc-imgview-strip::-webkit-scrollbar{height:4px}',
       '.dcc-imgview-strip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:2px}',
-      '.dcc-imgview-strip img{flex:0 0 auto;width:44px;height:44px;max-height:none;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,.24);box-shadow:none;cursor:pointer;opacity:.66;transition:opacity .12s ease, border-color .12s ease}',
+      '.dcc-imgview-strip img{flex:0 0 auto;width:72px;height:72px;max-height:none;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.24);box-shadow:none;cursor:pointer;opacity:.66;transition:opacity .12s ease, border-color .12s ease}',
       '.dcc-imgview-strip img:hover{opacity:1}',
       '.dcc-imgview-strip img[data-active="true"]{opacity:1;border-color:rgba(255,255,255,.92)}',
       '.dcc-imgview-close{position:absolute;top:14px;right:14px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1;cursor:pointer}',
@@ -347,7 +347,7 @@ window.__ModuleLoader__.load({
       '.dcc-imgview-prev{left:10px}',
       '.dcc-imgview-next{right:10px}',
       // 张数：贴在胶片条正上方居中，暗底上只做提示，不抢图的视觉。
-      '.dcc-imgview-count{position:absolute;bottom:82px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.82);font-size:12px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.04em;pointer-events:none}',
+      '.dcc-imgview-count{position:absolute;bottom:112px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.82);font-size:12px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.04em;pointer-events:none}',
       // 右键菜单：复制 / 下载。自己做，不用宿主菜单——Electron 默认右键菜单里
       // 「复制图片」对 blob: 地址经常是灰的，下载也走不通。
       '.dcc-imgmenu{position:fixed;z-index:2147483001;min-width:132px;padding:4px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(28,28,30,.96);box-shadow:0 12px 32px rgba(0,0,0,.45)}',
@@ -357,7 +357,7 @@ window.__ModuleLoader__.load({
       // 操作反馈：菜单收起后原地闪一行小字，不弹窗。
       '.dcc-imgtoast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483002;padding:7px 14px;border-radius:8px;background:rgba(28,28,30,.96);color:#fff;font-size:12px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .18s ease}',
       '.dcc-imgtoast[data-on="true"]{opacity:1}',
-      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}.dcc-imgview img{max-height:calc(100% - 92px)}.dcc-imgview-strip{padding:10px 10px 12px;gap:5px}.dcc-imgview-strip img{width:38px;height:38px}.dcc-imgview-count{bottom:72px}}'
+      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}.dcc-imgview img{max-height:calc(100% - 128px)}.dcc-imgview-strip{padding:12px 10px 14px;gap:6px}.dcc-imgview-strip img{width:60px;height:60px}.dcc-imgview-count{bottom:96px}}'
     ].join('');
 
     function createStore(initial) {
