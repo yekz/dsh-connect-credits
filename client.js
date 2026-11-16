@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.19';
+    var BUILD = '1.11.21';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -279,7 +279,17 @@ window.__ModuleLoader__.load({
       '.dcc-btn[data-primary="true"]:hover{filter:brightness(1.06)}',
       '.dcc-settings-foot .dcc-spacer{flex:1 1 auto}',
       '.dcc-settings-foot .dcc-saved{flex:0 0 auto;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10px;opacity:0;transition:opacity .15s ease}',
-      '.dcc-settings-foot .dcc-saved[data-on="true"]{opacity:1}'
+      '.dcc-settings-foot .dcc-saved[data-on="true"]{opacity:1}',
+
+      // 「当前会话产出的图」并排条：坐在 composer 卡片最上面一行、靠左，横向滚动。
+      // 不铺底色、不加外框——宿主的输入区卡片本身就有底色，这里只放一排圆角缩略图。
+      '.dcc-imgstrip{display:none;align-items:center;justify-content:flex-start;gap:6px;padding:2px 8px 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
+      '.dcc-imgstrip::-webkit-scrollbar{height:4px}',
+      '.dcc-imgstrip::-webkit-scrollbar-thumb{background:var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:2px}',
+      '.dcc-imgstrip-thumb{flex:0 0 auto;width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);display:block}',
+      '.dcc-imgstrip-thumb[src]{cursor:zoom-in}',
+      '.dcc-imgstrip-thumb:hover{border-color:var(--dsw-alias-brand-primary, #d97757)}',
+      '@media (max-width:767px){.dcc-imgstrip-thumb{width:44px;height:44px}.dcc-imgstrip{padding:0 6px 3px;gap:5px}}'
     ].join('');
 
     function createStore(initial) {
@@ -2726,6 +2736,304 @@ window.__ModuleLoader__.load({
       };
     }
 
+    // ── 会话图片条 ───────────────────────────────────────────────
+    // 「当前会话产出的图」并排显示在输入框上方左侧，取图口径照 dsh-mobile-plugin：
+    // 会话事件窗口里的 image 块只带 attachment 引用
+    // （{attachmentId, mediaType, bytes, width, height}），字节要另取。
+    // Web 端不必自带鉴权：客户端服务 ctx.get('uiConversation').imageUrl(sessionId,
+    // attachment) 内部就是 session.readAttachment → 宿主 session.attachment，拿到字节
+    // 后按 attachmentId 缓存 blob URL（同一张只向宿主要一次）。走插件自己的 HTTP 路由
+    // 反而要自己处理 token，没必要。
+    var IMAGE_STRIP_LIMIT = 30;
+    var IMAGE_STRIP_TICK_MS = 1500;
+
+    function clientService(ctx, name) {
+      try {
+        if (!ctx || typeof ctx.get !== 'function') return null;
+        return ctx.get(name) || null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    // 主视图正在看的会话：uiSession.current.value.key。
+    // 兜底认 DOM 上的 data-session-id（手机端主视图第一次挂载时 current 可能还是空的）。
+    function currentSessionId(ctx) {
+      var uiSession = clientService(ctx, 'uiSession');
+      var current = uiSession && uiSession.current;
+      var value = current && current.value;
+      var key = value && (value.key || value.sessionId || value.id);
+      if (typeof key === 'string' && key) return key;
+      var node = document.querySelector('[data-session-id]');
+      var attr = node && node.getAttribute('data-session-id');
+      return typeof attr === 'string' && attr ? attr : '';
+    }
+
+    function isImageAttachment(attachment) {
+      if (!attachment || typeof attachment !== 'object') return false;
+      var mediaType = attachment.mediaType;
+      return typeof mediaType === 'string' && mediaType.indexOf('image/') === 0;
+    }
+
+    // 深搜一个事件对象里的图片块。块形状只有两种（sc_client.js attachmentRefsIn 的判据）：
+    // {type:'image', attachment} 与 {type:'file', attachment:{mediaType:'image/…'}}。
+    // 别处出现的 attachment 不是正文图，跳过——不然会给工具输入里的附件也出缩略图。
+    function collectImageAttachments(value, depth, state, sink) {
+      if (!value || typeof value !== 'object') return;
+      if (state.visits >= state.max || depth > 8) return;
+      state.visits += 1;
+      if (state.seen.has(value)) return;
+      state.seen.add(value);
+      if (Array.isArray(value)) {
+        for (var index = 0; index < value.length; index += 1) {
+          collectImageAttachments(value[index], depth + 1, state, sink);
+        }
+        return;
+      }
+      if (value.type === 'image' && value.attachment && typeof value.attachment === 'object') {
+        if (value.attachment.attachmentId) sink.push(value.attachment);
+        return;
+      }
+      if (value.type === 'file' && isImageAttachment(value.attachment)) {
+        sink.push(value.attachment);
+        return;
+      }
+      var keys = Object.keys(value);
+      for (var index2 = 0; index2 < keys.length; index2 += 1) {
+        if (keys[index2] === 'attachment') continue;
+        var child = value[keys[index2]];
+        if (child && typeof child === 'object') collectImageAttachments(child, depth + 1, state, sink);
+      }
+    }
+
+    // 会话事件窗口：session.eventSource.getSnapshot() → {entries:[{event}], revision}。
+    function sessionEventSource(ctx, sessionId) {
+      var sessions = clientService(ctx, 'sessions');
+      if (!sessions || typeof sessions.binding !== 'function') return null;
+      var binding = null;
+      try {
+        binding = sessions.binding(sessionId);
+      } catch (error) {
+        return null;
+      }
+      var session = binding && (binding.session || binding);
+      return session && session.eventSource ? session.eventSource : null;
+    }
+
+    // 从窗口里倒着扫（最新在前），按 attachmentId 去重，最多 IMAGE_STRIP_LIMIT 张。
+    function imageAttachmentsFromSnapshot(snapshot) {
+      var entries = (snapshot && snapshot.entries) || [];
+      var state = { visits: 0, max: 6000, seen: new Set() };
+      var out = [];
+      var known = new Set();
+      for (var index = entries.length - 1; index >= 0 && out.length < IMAGE_STRIP_LIMIT; index -= 1) {
+        var entry = entries[index];
+        var sink = [];
+        collectImageAttachments(entry && entry.event ? entry.event : entry, 0, state, sink);
+        for (var index2 = sink.length - 1; index2 >= 0; index2 -= 1) {
+          var attachment = sink[index2];
+          var id = String(attachment.attachmentId);
+          if (known.has(id)) continue;
+          known.add(id);
+          out.push(attachment);
+          if (out.length >= IMAGE_STRIP_LIMIT) break;
+        }
+      }
+      return out;
+    }
+
+    // 兜底：自己向宿主要字节再拼 blob URL（旧宿主没有 uiConversation.imageUrl 时）。
+    function readAttachmentBlobUrl(ctx, sessionId, attachment) {
+      var sessions = clientService(ctx, 'sessions');
+      var binding = null;
+      try {
+        binding = sessions && typeof sessions.binding === 'function' ? sessions.binding(sessionId) : null;
+      } catch (error) {
+        binding = null;
+      }
+      var session = binding && (binding.session || binding);
+      if (!session || typeof session.readAttachment !== 'function') return Promise.resolve('');
+      return Promise.resolve(session.readAttachment(attachment)).then(function (result) {
+        var value = result && result.value;
+        var bytes = value && value.data;
+        if (!value || !bytes) return '';
+        if (typeof bytes === 'string') {
+          var binary = atob(bytes);
+          var array = new Uint8Array(binary.length);
+          for (var index = 0; index < binary.length; index += 1) array[index] = binary.charCodeAt(index);
+          bytes = array;
+        }
+        return URL.createObjectURL(new Blob([bytes], { type: value.mediaType || attachment.mediaType || 'image/png' }));
+      });
+    }
+
+    // 取可显示的 URL：优先 uiConversation.imageUrl（会话内缓存，同一张只取一次），
+    // 失败再退回自己拼 blob。
+    function attachmentUrl(ctx, sessionId, attachment, cache) {
+      var id = String(attachment.attachmentId);
+      if (cache[id]) return Promise.resolve(cache[id]);
+      var uiConversation = clientService(ctx, 'uiConversation');
+      var promise;
+      if (uiConversation && typeof uiConversation.imageUrl === 'function') {
+        promise = Promise.resolve()
+          .then(function () { return uiConversation.imageUrl(sessionId, attachment); })
+          .catch(function () { return readAttachmentBlobUrl(ctx, sessionId, attachment); });
+      } else {
+        promise = readAttachmentBlobUrl(ctx, sessionId, attachment);
+      }
+      return promise.then(function (url) {
+        if (url) cache[id] = url;
+        return url || '';
+      }).catch(function () {
+        return '';
+      });
+    }
+
+    function mountSessionImages(ctx) {
+      var strip = null;
+      var renderedKey = '';
+      var revisionKey = '';
+      var cachedRefs = [];
+      var cache = Object.create(null);
+      var disposed = false;
+      var pending = false;
+
+      function detach() {
+        if (strip && strip.parentNode) strip.parentNode.removeChild(strip);
+        strip = null;
+        renderedKey = '';
+      }
+
+      function ensureStrip() {
+        var card = document.querySelector('[data-composer-card="true"]');
+        if (!card) { strip = null; return null; }
+        if (strip && strip.parentNode === card && card.firstChild === strip) return strip;
+        if (!strip) {
+          strip = document.createElement('div');
+          strip.className = 'dcc-imgstrip';
+          strip.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
+        }
+        // 一直是卡片第一个子节点：README 的锚点约定（[data-composer-card] 的直接
+        // 子元素里那条 [class$="_row"] 才是输入行），所以排在它前面就是「输入框上方」。
+        if (strip.parentNode !== card) card.insertBefore(strip, card.firstChild);
+        return strip;
+      }
+
+      function repaint(node, refs, sessionId) {
+        node.textContent = '';
+        for (var index = 0; index < refs.length; index += 1) {
+          (function (attachment) {
+            var thumb = document.createElement('img');
+            thumb.className = 'dcc-imgstrip-thumb';
+            thumb.alt = attachment.name || '会话图片';
+            thumb.loading = 'lazy';
+            thumb.decoding = 'async';
+            if (attachment.width > 0 && attachment.height > 0) {
+              thumb.style.aspectRatio = attachment.width + ' / ' + attachment.height;
+            }
+            thumb.addEventListener('click', function () {
+              var src = thumb.getAttribute('src');
+              if (src) window.open(src, '_blank', 'noopener');
+            });
+            node.appendChild(thumb);
+            attachmentUrl(ctx, sessionId, attachment, cache).then(function (url) {
+              if (disposed || !url) return;
+              thumb.src = url;
+            });
+          })(refs[index]);
+        }
+      }
+
+      function render() {
+        if (disposed) return;
+        var card = document.querySelector('[data-composer-card="true"]');
+        if (!card) { if (strip) detach(); return; }
+        var sessionId = currentSessionId(ctx);
+        var refs = [];
+        var source = sessionId ? sessionEventSource(ctx, sessionId) : null;
+        if (source) {
+          var snapshot = null;
+          try {
+            snapshot = typeof source.getSnapshot === 'function' ? source.getSnapshot() : null;
+          } catch (error) {
+            snapshot = null;
+          }
+          var nextRevisionKey = sessionId + ':' + ((snapshot && snapshot.revision) || 0);
+          // 事件窗口没变就不重扫：entries 可能有上千条，1.5s 扫一遍太亏。
+          if (nextRevisionKey !== revisionKey || !cachedRefs.length) {
+            cachedRefs = imageAttachmentsFromSnapshot(snapshot);
+            revisionKey = nextRevisionKey;
+          }
+          refs = cachedRefs;
+        } else {
+          cachedRefs = [];
+          revisionKey = '';
+        }
+        if (refs.length === 0) {
+          if (strip) { strip.style.display = 'none'; strip.textContent = ''; }
+          renderedKey = '';
+          return;
+        }
+        var node = ensureStrip();
+        if (!node) return;
+        var key = sessionId + '|' + refs.map(function (attachment) { return String(attachment.attachmentId); }).join(',');
+        if (key !== renderedKey) {
+          renderedKey = key;
+          repaint(node, refs, sessionId);
+        }
+        node.style.display = 'flex';
+      }
+
+      function schedule() {
+        if (pending || disposed) return;
+        pending = true;
+        requestAnimationFrame(function () {
+          pending = false;
+          try {
+            render();
+          } catch (error) {
+            /* 宿主结构变了也不许把页面弄挂 */
+          }
+        });
+      }
+
+      render();
+      var timer = setInterval(schedule, IMAGE_STRIP_TICK_MS);
+      // 会话事件窗口一变（新图落盘、切换会话）就立刻重画，别等下一次 tick。
+      var unsubscribe = null;
+      try {
+        var source = currentSessionId(ctx) ? sessionEventSource(ctx, currentSessionId(ctx)) : null;
+        if (source && typeof source.subscribe === 'function') {
+          unsubscribe = source.subscribe(function () { schedule(); });
+        }
+      } catch (error) {
+        unsubscribe = null;
+      }
+      // composer 偶发整块重建时把条子挂回去（React 只管自己建的节点，但会连带子节点一起换）。
+      var observer = typeof MutationObserver === 'function'
+        ? new MutationObserver(function (records) {
+            for (var index = 0; index < records.length; index += 1) {
+              var record = records[index];
+              if (record.removedNodes && record.removedNodes.length > 0) { schedule(); return; }
+            }
+          })
+        : null;
+      if (observer) {
+        try {
+          observer.observe(document.body, { childList: true, subtree: true });
+        } catch (error) {
+          /* ignore */
+        }
+      }
+      return function () {
+        disposed = true;
+        clearInterval(timer);
+        if (observer) observer.disconnect();
+        if (typeof unsubscribe === 'function') unsubscribe();
+        detach();
+      };
+    }
+
     function requireStyles() {
       // 宿主提供 styles.insert（随 Client run 清理）；旧宿主上退回自己插入 <style>。
       if (typeof styles !== 'undefined' && styles && typeof styles.insert === 'function') {
@@ -2930,6 +3238,12 @@ window.__ModuleLoader__.load({
             }
           };
         }, 'dsh-connect-credits: model tags');
+
+        // 当前会话产出的图，并排摆在输入框上方左侧（右边留给主题的动画小人）。
+        // 全程只读宿主已有的客户端服务，取不到就当没这个功能，绝不抛。
+        ctx.effect(function () {
+          return mountSessionImages(ctx);
+        }, 'dsh-connect-credits: session images');
 
       }
     };

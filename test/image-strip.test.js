@@ -1,0 +1,147 @@
+// 会话图片条：把当前会话产出的图并排摆到输入框上方左侧。
+//
+// 取图口径照 dsh-mobile-plugin：会话事件窗口里的图片块只带 attachment 引用，
+// 清单要从事件里折，字节另取。这里测两件事——
+//   ① 折清单的那几个纯函数（从 client.js 里切出来跑，不依赖 DOM）；
+//   ② 组装侧确实挂在 composer 卡片上、走客户端服务取 URL、并按引用去重缓存。
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+
+const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+
+// ── 切出纯函数来跑 ────────────────────────────────────────────────
+const START = 'function isImageAttachment'
+const END = '// 取可显示的 URL'
+const startAt = source.indexOf(START)
+const endAt = source.indexOf(END)
+assert.ok(startAt > 0 && endAt > startAt, 'client.js 里找不到图片块聚合函数')
+
+const harness = new Function(
+  'var IMAGE_STRIP_LIMIT = 30;' +
+    source.slice(startAt, endAt) +
+    'return { collectImageAttachments, imageAttachmentsFromSnapshot, isImageAttachment };',
+)
+const { collectImageAttachments, imageAttachmentsFromSnapshot, isImageAttachment } = harness()
+
+function imageBlock(id, mediaType = 'image/png') {
+  return { type: 'image', attachment: { attachmentId: id, mediaType, bytes: 10 } }
+}
+
+test('认图片块：type=image 带 attachmentId', () => {
+  const sink = []
+  collectImageAttachments({ content: [imageBlock('sha256:aa')] }, 0, { visits: 0, max: 100, seen: new Set() }, sink)
+  assert.equal(sink.length, 1)
+  assert.equal(sink[0].attachmentId, 'sha256:aa')
+})
+
+test('认 type=file 且 mediaType 是 image/* 的块', () => {
+  assert.equal(isImageAttachment({ mediaType: 'image/jpeg' }), true)
+  assert.equal(isImageAttachment({ mediaType: 'application/pdf' }), false)
+  const sink = []
+  collectImageAttachments(
+    { content: [{ type: 'file', attachment: { attachmentId: 'sha256:bb', mediaType: 'image/webp' } }] },
+    0,
+    { visits: 0, max: 100, seen: new Set() },
+    sink,
+  )
+  assert.equal(sink.length, 1)
+})
+
+test('块外的 attachment 不算正文图（不误伤工具参数里的附件）', () => {
+  const sink = []
+  collectImageAttachments(
+    { type: 'tool/start', input: { attachment: { attachmentId: 'sha256:cc', mediaType: 'image/png' } } },
+    0,
+    { visits: 0, max: 100, seen: new Set() },
+    sink,
+  )
+  assert.equal(sink.length, 0)
+})
+
+test('兼容旧信封形状：content[0].content 里再套一层块数组', () => {
+  const sink = []
+  collectImageAttachments(
+    { message: { content: [{ content: [imageBlock('sha256:dd')] }] } },
+    0,
+    { visits: 0, max: 100, seen: new Set() },
+    sink,
+  )
+  assert.deepEqual(sink.map((a) => a.attachmentId), ['sha256:dd'])
+})
+
+test('循环引用不会把扫描转死', () => {
+  const block = imageBlock('sha256:ee')
+  const state = { visits: 0, max: 100, seen: new Set() }
+  const loop = { content: [block] }
+  loop.self = loop
+  const sink = []
+  collectImageAttachments(loop, 0, state, sink)
+  assert.equal(sink.length, 1)
+  assert.ok(state.visits <= state.max)
+})
+
+test('清单：按 attachmentId 去重、最新在前', () => {
+  const snapshot = {
+    entries: [
+      { event: { type: 'user/message', content: [imageBlock('sha256:1')] } },
+      { event: { type: 'tool/result', content: [imageBlock('sha256:1'), imageBlock('sha256:2')] } },
+      { event: { type: 'user/message', content: [imageBlock('sha256:3')] } },
+    ],
+  }
+  const list = imageAttachmentsFromSnapshot(snapshot)
+  assert.deepEqual(list.map((a) => a.attachmentId), ['sha256:3', 'sha256:2', 'sha256:1'])
+})
+
+test('清单：最多 30 张', () => {
+  const entries = []
+  for (let index = 0; index < 50; index += 1) {
+    entries.push({ event: { type: 'user/message', content: [imageBlock('sha256:' + index)] } })
+  }
+  assert.equal(imageAttachmentsFromSnapshot({ entries }).length, 30)
+})
+
+test('清单：空窗口与坏快照都回空数组', () => {
+  assert.deepEqual(imageAttachmentsFromSnapshot(null), [])
+  assert.deepEqual(imageAttachmentsFromSnapshot({}), [])
+})
+
+// ── 组装侧：挂在哪儿、怎么取 URL ───────────────────────────────────
+test('图片条是 composer 卡片的第一个子节点（输入框上方）', () => {
+  assert.match(source, /document\.querySelector\('\[data-composer-card="true"\]'\)/)
+  assert.match(source, /card\.insertBefore\(strip, card\.firstChild\)/)
+})
+
+test('会话 id 取 uiSession.current.value.key，兜底认 DOM 上的 data-session-id', () => {
+  assert.match(source, /clientService\(ctx, 'uiSession'\)/)
+  assert.match(source, /value\.key \|\| value\.sessionId \|\| value\.id/)
+  assert.match(source, /\[data-session-id\]/)
+})
+
+test('清单来源是会话事件窗口，靠 revision 判断要不要重扫', () => {
+  assert.match(source, /session\.binding|sessions\.binding/)
+  assert.match(source, /getSnapshot\(\)/)
+  assert.match(source, /snapshot\.revision/)
+})
+
+test('取图走客户端服务：uiConversation.imageUrl，退回 session.readAttachment 自拼 blob', () => {
+  assert.match(source, /uiConversation\.imageUrl\(sessionId, attachment\)/)
+  assert.match(source, /session\.readAttachment\(attachment\)/)
+  assert.match(source, /URL\.createObjectURL\(new Blob/)
+  // 同一张图只向宿主要一次
+  assert.match(source, /if \(cache\[id\]\) return Promise\.resolve\(cache\[id\]\)/)
+  assert.match(source, /cache\[id\] = url/)
+})
+
+test('无图时隐藏，有图才显示；效果可被卸载', () => {
+  assert.match(source, /strip\.style\.display = 'none'/)
+  assert.match(source, /node\.style\.display = 'flex'/)
+  assert.match(source, /dsh-connect-credits: session images/)
+  assert.match(source, /disposed = true/)
+})
+
+test('样式：横向滚动、靠左并排、缩略图不被压扁', () => {
+  assert.match(source, /\.dcc-imgstrip\{display:none;align-items:center;justify-content:flex-start/)
+  assert.match(source, /\.dcc-imgstrip\{[^}]*overflow-x:auto/)
+  assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*object-fit:cover/)
+})
