@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.21';
+    var BUILD = '1.11.22';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -2914,11 +2914,34 @@ window.__ModuleLoader__.load({
       var cache = Object.create(null);
       var disposed = false;
       var pending = false;
+      // 事件窗口是有界的：图会随着历史滚动「滚出窗口」。用户已经看到过的那条不能
+      // 因为窗口挪动就消失，所以按会话记一份「最近一次看到的清单」。
+      var lastGoodSession = '\u0000none';
+      var lastGoodRefs = [];
+      var unsubscribe = null;
+      var unsubscribedSession = '';
 
       function detach() {
         if (strip && strip.parentNode) strip.parentNode.removeChild(strip);
         strip = null;
         renderedKey = '';
+      }
+
+      function bindSource(sessionId) {
+        if (sessionId === unsubscribedSession) return;
+        unsubscribedSession = sessionId;
+        if (typeof unsubscribe === 'function') {
+          try { unsubscribe(); } catch (error) { /* ignore */ }
+        }
+        unsubscribe = null;
+        try {
+          var source = sessionId ? sessionEventSource(ctx, sessionId) : null;
+          if (source && typeof source.subscribe === 'function') {
+            unsubscribe = source.subscribe(function () { schedule(); });
+          }
+        } catch (error) {
+          unsubscribe = null;
+        }
       }
 
       function ensureStrip() {
@@ -2959,6 +2982,17 @@ window.__ModuleLoader__.load({
               if (src) window.open(src, '_blank', 'noopener');
             });
             node.appendChild(thumb);
+            // 宿主的图 URL 会随会话重载被 revoke：坏一次就丢掉缓存、改走自己取字节的兜底。
+            thumb.addEventListener('error', function () {
+              if (thumb.getAttribute('data-retried') === '1') { thumb.style.display = 'none'; return; }
+              thumb.setAttribute('data-retried', '1');
+              delete cache[String(attachment.attachmentId)];
+              readAttachmentBlobUrl(ctx, sessionId, attachment).then(function (url) {
+                if (disposed || !url) { thumb.style.display = 'none'; return; }
+                cache[String(attachment.attachmentId)] = url;
+                thumb.src = url;
+              });
+            });
             attachmentUrl(ctx, sessionId, attachment, cache).then(function (url) {
               if (disposed || !url) return;
               thumb.src = url;
@@ -2971,8 +3005,18 @@ window.__ModuleLoader__.load({
         if (disposed) return;
         var card = document.querySelector('[data-composer-card="true"]');
         if (!card) { if (strip) detach(); return; }
-        var sessionId = currentSessionId(ctx);
-        var refs = [];
+        var sessionId = currentSessionId(ctx) || '';
+        // 只有「确实换成了另一个会话」才清空；读不到会话 id 是瞬时状态，不能当成换会话。
+        if (sessionId && sessionId !== lastGoodSession) {
+          // 换会话：上一会话的图不能留在这儿冒充新会话的产出。
+          lastGoodSession = sessionId;
+          lastGoodRefs = [];
+          cachedRefs = [];
+          revisionKey = '';
+          if (strip) { strip.style.display = 'none'; strip.textContent = ''; }
+          renderedKey = '';
+        }
+        bindSource(sessionId);
         var source = sessionId ? sessionEventSource(ctx, sessionId) : null;
         if (source) {
           var snapshot = null;
@@ -2983,15 +3027,15 @@ window.__ModuleLoader__.load({
           }
           var nextRevisionKey = sessionId + ':' + ((snapshot && snapshot.revision) || 0);
           // 事件窗口没变就不重扫：entries 可能有上千条，1.5s 扫一遍太亏。
-          if (nextRevisionKey !== revisionKey || !cachedRefs.length) {
+          if (nextRevisionKey !== revisionKey) {
             cachedRefs = imageAttachmentsFromSnapshot(snapshot);
             revisionKey = nextRevisionKey;
+            if (cachedRefs.length) lastGoodRefs = cachedRefs;
           }
-          refs = cachedRefs;
-        } else {
-          cachedRefs = [];
-          revisionKey = '';
         }
+        // 窗口只留最近一段，binding 也可能在作用域重新 retain 的瞬间为 undefined：
+        // 这两种「暂时扫不到」都不算图没了，沿用上次看到的清单。
+        var refs = lastGoodRefs.length ? lastGoodRefs : cachedRefs;
         if (refs.length === 0) {
           if (strip) { strip.style.display = 'none'; strip.textContent = ''; }
           renderedKey = '';
@@ -2999,10 +3043,11 @@ window.__ModuleLoader__.load({
         }
         var node = ensureStrip();
         if (!node) return;
-        var key = sessionId + '|' + refs.map(function (attachment) { return String(attachment.attachmentId); }).join(',');
+        var paintSession = sessionId || lastGoodSession;
+        var key = paintSession + '|' + refs.map(function (attachment) { return String(attachment.attachmentId); }).join(',');
         if (key !== renderedKey) {
           renderedKey = key;
-          repaint(node, refs, sessionId);
+          repaint(node, refs, paintSession);
         }
         node.style.display = 'flex';
       }
@@ -3022,16 +3067,9 @@ window.__ModuleLoader__.load({
 
       render();
       var timer = setInterval(schedule, IMAGE_STRIP_TICK_MS);
-      // 会话事件窗口一变（新图落盘、切换会话）就立刻重画，别等下一次 tick。
-      var unsubscribe = null;
-      try {
-        var source = currentSessionId(ctx) ? sessionEventSource(ctx, currentSessionId(ctx)) : null;
-        if (source && typeof source.subscribe === 'function') {
-          unsubscribe = source.subscribe(function () { schedule(); });
-        }
-      } catch (error) {
-        unsubscribe = null;
-      }
+      // 会话事件窗口一变（新图落盘、切换会话）就立刻重画，别等下一次 tick；
+      // 订阅跟着会话走，换会话时由 render() 里的 bindSource 换绑。
+      bindSource(currentSessionId(ctx) || '');
       // composer 偶发整块重建时把条子挂回去（React 只管自己建的节点，但会连带子节点一起换）。
       var observer = typeof MutationObserver === 'function'
         ? new MutationObserver(function (records) {
@@ -3052,9 +3090,35 @@ window.__ModuleLoader__.load({
         disposed = true;
         clearInterval(timer);
         if (observer) observer.disconnect();
-        if (typeof unsubscribe === 'function') unsubscribe();
+        if (typeof unsubscribe === 'function') {
+          try { unsubscribe(); } catch (error) { /* ignore */ }
+        }
+        unsubscribe = null;
         detach();
       };
+    }
+
+    // 一个 effect 抛错会被 cordis 当成整个插件激活失败，宿主直接把界面换成
+    // 「Failed to load plugins」——高亮、积分、图条全没了。所以每条副作用都套一层
+    // 保险：报错只打 console，插件照常激活。
+    function safeEffect(ctx, fn, label) {
+      return ctx.effect(function () {
+        var dispose = null;
+        try {
+          dispose = fn();
+        } catch (error) {
+          if (typeof console !== 'undefined' && console.warn) console.warn('[dsh-connect-credits] effect failed: ' + label, error);
+          return function () {};
+        }
+        return function () {
+          if (typeof dispose !== 'function') return;
+          try {
+            dispose();
+          } catch (error) {
+            if (typeof console !== 'undefined' && console.warn) console.warn('[dsh-connect-credits] effect cleanup failed: ' + label, error);
+          }
+        };
+      }, label);
     }
 
     function requireStyles() {
@@ -3076,12 +3140,12 @@ window.__ModuleLoader__.load({
       apply: function (ctx) {
         alive = true;
         ctxRef = ctx;
-        ctx.effect(function () { return requireStyles(); }, 'dsh-connect-credits: styles');
+        safeEffect(ctx, function () { return requireStyles(); }, 'dsh-connect-credits: styles');
 
         patch({ shown: readShownFlag() });
 
 
-        ctx.effect(function () {
+        safeEffect(ctx, function () {
           refresh();
           var timer = setInterval(function () {
             if (document.visibilityState !== 'hidden') refresh();
@@ -3097,7 +3161,7 @@ window.__ModuleLoader__.load({
           };
         }, 'dsh-connect-credits: polling');
 
-        ctx.effect(function () {
+        safeEffect(ctx, function () {
           var unmount = mountPanel();
           // 跨过移动端阈值时，位置与内容都要换形态，直接整块重渲染一次。
           var wasMobile = isMobileLayout();
@@ -3120,7 +3184,7 @@ window.__ModuleLoader__.load({
         // 排在左侧 GenUI「标准」提示词按钮前面：把它整块搬到左槽位的最前面。
         // 只搬节点、不克隆 —— 菜单是它的子节点（position:fixed，坐标按 trigger 的
         // getBoundingClientRect 实测），搬过去后点击和弹层定位都照常工作。
-        ctx.effect(function () {
+        safeEffect(ctx, function () {
           var quickSel = '.dsh-mcp-quick';
           var leftSel = '[data-slot="conversation.input.left"]';
           var patchedParent = null;
@@ -3187,7 +3251,7 @@ window.__ModuleLoader__.load({
         // 面板两条入口，所以只有入口档位是 `fab`（圆钮即唯一入口）时才放过，
         // 否则藏掉它等于把 armory 关死。档位存在 armory 自己的 localStorage，
         // 改档位后刷新页面生效（不为它加轮询）。
-        ctx.effect(function () {
+        safeEffect(ctx, function () {
           var tag = document.createElement('style');
           tag.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
           tag.setAttribute('data-dsh-claude-part', 'hide-armory-fab');
@@ -3205,7 +3269,7 @@ window.__ModuleLoader__.load({
           };
         }, 'dsh-connect-credits: hide armory fab');
 
-        ctx.effect(function () {
+        safeEffect(ctx, function () {
           var pending = false;
           function schedule() {
             if (pending) return;
@@ -3264,7 +3328,7 @@ window.__ModuleLoader__.load({
 
         // 当前会话产出的图，并排摆在输入框上方左侧（右边留给主题的动画小人）。
         // 全程只读宿主已有的客户端服务，取不到就当没这个功能，绝不抛。
-        ctx.effect(function () {
+        safeEffect(ctx, function () {
           return mountSessionImages(ctx);
         }, 'dsh-connect-credits: session images');
 
