@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.28';
+    var BUILD = '1.11.30';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -333,18 +333,23 @@ window.__ModuleLoader__.load({
       '.dcc-imgview>img{max-width:100%;max-height:calc(100% - 152px);object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none;opacity:0;transition:opacity .14s ease}',
       '.dcc-imgview>img[data-ready="true"]{opacity:1}',
       // 底部胶片条：整组图的小样，点哪张跳哪张，当前那张高亮。
-      '.dcc-imgview-strip{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 18px 16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
+      // 胶片条：整条贴底，小样横向滚动。右侧留出「插入输入框」按钮的落座位置，
+      // 小样再多也不会滑到按钮底下被压住。
+      '.dcc-imgview-strip{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 136px 16px 18px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}',
       '.dcc-imgview-strip::-webkit-scrollbar{height:4px}',
       '.dcc-imgview-strip::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:2px}',
-      '.dcc-imgview-strip img{flex:0 0 auto;width:72px;height:72px;max-height:none;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.24);box-shadow:none;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .12s ease, border-color .12s ease}',
+      // 小样不裁成方块：高度统一，宽度按原图比例走（用户要「按原图形状显示」）。
+      // 极窄的图给个最小宽度，免得变成一条竖线点不中；超宽的图封顶，免得一张占满整条。
+      '.dcc-imgview-strip img{flex:0 0 auto;height:72px;width:auto;min-width:34px;max-width:168px;max-height:none;object-fit:contain;border-radius:8px;border:1px solid rgba(255,255,255,.24);box-shadow:none;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .12s ease, border-color .12s ease}',
       '.dcc-imgview-strip img[data-ready="true"]{opacity:.66;visibility:visible}',
       '.dcc-imgview-strip img[data-ready="true"]:hover{opacity:1}',
       '.dcc-imgview-strip img[data-active="true"][data-ready="true"]{opacity:1;border-color:rgba(255,255,255,.92)}',
       '.dcc-imgview-close{position:absolute;top:14px;right:14px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1;cursor:pointer}',
       '.dcc-imgview-close:hover{background:rgba(255,255,255,.28)}',
-      // 「插入输入框」：把当前这张图当成用户粘贴的图片交给 composer。
-      '.dcc-imgview-insert{position:absolute;top:14px;left:14px;display:flex;align-items:center;gap:6px;height:32px;padding:0 13px;border:0;border-radius:16px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;line-height:1;cursor:pointer}',
-      '.dcc-imgview-insert:hover{background:rgba(255,255,255,.28)}',
+      // 「插入输入框」：坐在胶片条右端、和缩略图同一条水平线上，拇指/鼠标都够得着，
+      // 也不像贴左上角时那样压住大图。
+      '.dcc-imgview-insert{position:absolute;right:14px;bottom:34px;display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:0;border-radius:17px;background:rgba(255,255,255,.22);color:#fff;font-size:13px;line-height:1;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.32)}',
+      '.dcc-imgview-insert:hover{background:rgba(255,255,255,.34)}',
       '.dcc-imgview-insert[disabled]{opacity:.55;cursor:default}',
       // 左右翻页：贴边的竖条按钮，手机上留出拇指够得着的宽度。
       '.dcc-imgview-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:64px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}',
@@ -363,7 +368,7 @@ window.__ModuleLoader__.load({
       // 操作反馈：菜单收起后原地闪一行小字，不弹窗。
       '.dcc-imgtoast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483002;padding:7px 14px;border-radius:8px;background:rgba(28,28,30,.96);color:#fff;font-size:12px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .18s ease}',
       '.dcc-imgtoast[data-on="true"]{opacity:1}',
-      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}.dcc-imgview img{max-height:calc(100% - 128px)}.dcc-imgview-strip{padding:12px 10px 14px;gap:6px}.dcc-imgview-strip img{width:60px;height:60px}.dcc-imgview-count{bottom:96px}}'
+      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}.dcc-imgview img{max-height:calc(100% - 128px)}.dcc-imgview-strip{padding:12px 116px 14px 12px;gap:6px}.dcc-imgview-strip img{height:60px;min-width:28px;max-width:120px}.dcc-imgview-insert{right:10px;bottom:30px;height:30px;padding:0 12px;font-size:12px}.dcc-imgview-count{bottom:96px}}'
     ].join('');
 
     function createStore(initial) {
@@ -3313,34 +3318,180 @@ window.__ModuleLoader__.load({
         return (item && item.attachment && item.attachment.name) || '';
       }
 
-      // 插入输入框 = 冒充一次「用户粘贴图片」。
-      // 宿主在 document 上装了 paste 监听（见 dsh-client-ui-conversation 的 paste handler）：
-      // 拿到 clipboardData 里的文件就直接交给当前会话的输入框，接受时自己 preventDefault。
-      // 所以这里造一个 DataTransfer + File，派发 ClipboardEvent，用「有没有被 preventDefault」
-      // 判断宿主收没收下——这比自己去找 shell.actions（插件侧没有公开入口）稳。
+      // 插入输入框 = 把这张图当成「用户拖进来的文件」交给 composer。
+      //
+      // 早先的做法是冒充一次粘贴（派发 ClipboardEvent）。宿主并没有在 document 上挂 paste
+      // 监听：粘贴是编辑器命令层（registerCommand(keymap.paste)）在处理，只有事件真正落在
+      // 编辑器内容区才会被消费。所以那条路在 Electron/Windows 下必然落空——这就是「插入失败」。
+      //
+      // 宿主收文件只有两条纯 DOM 的路，都能被程序化触发：
+      //  1) document 上的拖放监听（installDocumentDropEvents）：dataTransfer.types 含 "Files"
+      //     就调 onAddFiles(files)，并且自己 preventDefault。
+      //  2) composer 里的隐藏 <input type="file" multiple>：onChange 里把 files 交给同一个
+      //     intakeFiles。
+      // 两条路都汇到 intakeFiles，那里做类型/大小校验后真正挂到草稿上，所以校验也由宿主负责。
+      // 判断成没成：drop 事件被 preventDefault（dispatchEvent 返回 false），或 file input 能被赋值。
+      function composerDropTarget() {
+        var card = document.querySelector('[data-composer-card="true"]') || document.querySelector('[data-composer-card]');
+        return card || document;
+      }
+
+      function buildImageTransfer(blob, filename) {
+        var data = new window.DataTransfer();
+        data.items.add(new File([blob], filename, { type: blob.type || 'image/png' }));
+        return data;
+      }
+
+      // 走宿主在 document 上装的那套拖放监听。它只认 dataTransfer.types 里的 "Files"，
+      // 拿到文件后在 onDrop 里 preventDefault 并交给 intakeFiles —— 所以「有没有被
+      // preventDefault」正好是「宿主收没收下」的判据。
+      function tryDropImage(data) {
+        if (typeof window.DragEvent !== 'function') return false;
+        var target = composerDropTarget();
+        var drop;
+        try {
+          var transfer = { bubbles: true, cancelable: true, dataTransfer: data };
+          target.dispatchEvent(new window.DragEvent('dragenter', transfer));
+          target.dispatchEvent(new window.DragEvent('dragover', transfer));
+          drop = new window.DragEvent('drop', transfer);
+        } catch (e) {
+          return false; // 这两个只是让宿主进入 drag 状态，构造不出来就整体退兜底
+        }
+        return !target.dispatchEvent(drop);
+      }
+
+      // 拖放没被接住时退回到 composer 里那个隐藏的 file input。
+      // 注意 assign 到 input.files 在 Chrome 里对 FileList 是只读的，只能用 DataTransfer
+      // 造出来的 files 整个赋过去——这正是上面 buildImageTransfer 的产物。
+      function tryPickImage(data) {
+        var card = composerDropTarget();
+        var input = card.querySelector ? card.querySelector('input[type="file"]') : null;
+        if (!input) input = document.querySelector('input[type="file"]');
+        if (!input || input.disabled) return false;
+        try {
+          input.files = data.files;
+        } catch (e) {
+          return false;
+        }
+        if (!input.files || input.files.length === 0) return false;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      }
+
+      // 把光标送回输入框：宿主用的是 Lexical（contenteditable），找不到再退 textarea。
+      function focusComposer() {
+        var card = document.querySelector('[data-composer-card="true"]');
+        if (!card) return false;
+        var editor = card.querySelector('[contenteditable="true"]') || card.querySelector('textarea');
+        if (!editor) return false;
+        try {
+          if (typeof editor.focus === 'function') editor.focus({ preventScroll: true });
+          if (editor.tagName !== 'TEXTAREA') {
+            // 光标落到最后一段的末尾：直接选编辑器根节点会把插入点放到段落外面，
+            // Lexical 认为那不在内容里，用户还得再点一下才打得出字。
+            var block = editor.lastElementChild || editor;
+            var selection = window.getSelection && window.getSelection();
+            if (selection && typeof document.createRange === 'function') {
+              var range = document.createRange();
+              range.selectNodeContents(block);
+              range.collapse(false);
+              selection.removeAllRanges();
+              selection.addRange(range);
+            }
+          }
+        } catch (error) { /* 拿不到焦点就算了，不打断插入 */ }
+        return true;
+      }
+
+      // 宿主 reject 时也会 preventDefault（它只是拦下浏览器默认的「打开文件」行为），
+      // 所以 preventDefault 只能证明「有人接了」，不能证明「真挂上去了」。
+      // 更要紧的是：宿主在 locked / machineBusy（正在生成、正在提交）时，onDrop 先
+      // preventDefault，才进 intakeFiles，而 intakeFiles 第一行就直接 return ——
+      // 事件被接住、文件却没挂上。只看返回值会把这种「静默拒绝」报成成功。
+      // 所以真正的判据只有一条：composer 附件栏里的图片项有没有变多。
+      // 宿主类名是哈希过的（形如 .yTDIAG_imageItem），按后缀匹配才稳；
+      // 插件自己的小样叫 .dcc-imgstrip-thumb，不会混进来。
+      function composerAttachmentCount() {
+        return document.querySelectorAll('[class*="_imageItem"]').length;
+      }
+
+      // 轮询等附件栏长出一张：上传要过一拍，同步读一定读不到。
+      function waitForAttachmentGain(before, timeoutMs, done) {
+        var startedAt = Date.now();
+        (function poll() {
+          if (disposed) { done(false); return; }
+          if (composerAttachmentCount() > before) { done(true); return; }
+          if (Date.now() - startedAt >= timeoutMs) { done(false); return; }
+          window.setTimeout(poll, 120);
+        })();
+      }
+
+      function safeTry(fn, data) {
+        try {
+          return !!fn(data);
+        } catch (error) {
+          return false;
+        }
+      }
+
+      // 看图里当前这张的地址：小样点过就有 item.src，没点过（懒取）就现取一次。
+      // 以前这里直接 `viewerSrcAt(i) || 大图 src` 同步取值，都在解码中时拿到空串，
+      // 于是整个插入静默不动 —— 界面上就是「点了没反应」。
+      // 必须在 closeViewer 之前调用：它会清空 viewerItems 和 viewerSession。
+      function viewerSrcPromise(index, shownUrl) {
+        if (shownUrl) return Promise.resolve(shownUrl);
+        var item = viewerItems[index];
+        if (!item) return Promise.resolve('');
+        if (item.src) return Promise.resolve(item.src);
+        var session = viewerSession;
+        return attachmentUrl(ctx, session, item.attachment, cache).then(function (url) {
+          if (!url) return '';
+          item.src = url;
+          return url;
+        }).catch(function () { return ''; });
+      }
+
       function insertIntoComposer(src, name) {
-        if (!src) return;
         var filename = String(name || '').replace(/[\\/:*?"<>|]/g, '_');
         if (!filename) filename = 'image-' + Date.now() + '.png';
         if (!/\.[a-z0-9]{2,5}$/i.test(filename)) filename += '.png';
-        loadImageBlob(src).then(function (blob) {
-          if (typeof window.DataTransfer !== 'function' || typeof window.ClipboardEvent !== 'function') {
-            throw new Error('unsupported');
+        var start = src && typeof src.then === 'function' ? src : Promise.resolve(src || '');
+        start.then(function (url) {
+          if (!url) throw new Error('no-src');
+          return loadImageBlob(url);
+        }).then(function (blob) {
+          if (typeof window.DataTransfer !== 'function') throw new Error('unsupported');
+          var before = composerAttachmentCount();
+          var data = buildImageTransfer(blob, filename);
+          var accepted = safeTry(tryDropImage, data);
+          // 事件被接住（preventDefault）就只等它落地：再补一次 file input 会插两张。
+          // 没被接住才说明这套宿主没装 document 拖放监听，退到隐藏 file input。
+          if (accepted) {
+            waitForAttachmentGain(before, 1500, function (landed) {
+              if (landed) {
+                showToast('已插入输入框');
+              } else {
+                // 派发成功却一直没挂上：宿主的 intakeFiles 这会儿不收（生成中 / 提交中），
+                // 它自己会弹原因，这里只说清楚状态，别让人以为点坏了。
+                showToast('输入框这会儿不收图，稍后再试或先复制');
+              }
+              focusComposer();
+            });
+            return;
           }
-          var data = new window.DataTransfer();
-          var file = new File([blob], filename, { type: blob.type || 'image/png' });
-          data.items.add(file);
-          var event = new window.ClipboardEvent('paste', {
-            clipboardData: data,
-            bubbles: true,
-            cancelable: true
+          var picked = safeTry(tryPickImage, data);
+          if (!picked) {
+            showToast('插入失败，可改用复制');
+            focusComposer();
+            return;
+          }
+          waitForAttachmentGain(before, 1500, function (landedByPick) {
+            showToast(landedByPick ? '已插入输入框' : '输入框这会儿不收图，稍后再试或先复制');
+            focusComposer();
           });
-          // dispatchEvent 返回 false 表示有监听者 preventDefault → 宿主已接管这个文件。
-          var accepted = !document.dispatchEvent(event);
-          if (accepted) showToast('已插入输入框');
-          else showToast('插入失败，可改用复制');
         }).catch(function () {
           showToast('插入失败，可改用复制');
+          focusComposer();
         });
       }
 
@@ -3417,7 +3568,7 @@ window.__ModuleLoader__.load({
         close.setAttribute('aria-label', '关闭');
         close.textContent = '×';
         layer.appendChild(close);
-        // 把当前这张塞进输入框：宿主收到图片粘贴就当附件，等于用户自己贴上去。
+        // 把当前这张塞进输入框：当成用户拖进来的文件交给 composer（详见 insertIntoComposer）。
         var insert = document.createElement('button');
         insert.type = 'button';
         insert.className = 'dcc-imgview-insert';
@@ -3430,8 +3581,23 @@ window.__ModuleLoader__.load({
         });
         insert.addEventListener('click', function (event) {
           if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
-          var src = viewerSrcAt(viewerIndex) || (full && full.getAttribute('src')) || '';
-          insertIntoComposer(src, currentViewerName());
+          // 名字和地址都得在 closeViewer 之前取：它会清空 viewerItems，之后
+          // currentViewerName() 只会返回空串，插进去的图就丢了原来的文件名。
+          // 地址可能还在解码中（item.src 是懒取的），交给 insertIntoComposer 现取。
+          var index = viewerIndex;
+          var name = currentViewerName();
+          var shown = full && full.getAttribute('src');
+          // 取地址的 Promise 必须现在就起：viewerSrcPromise 一进来就要读
+          // viewerItems / viewerSession，而 closeViewer 会把它们清空。
+          var pending = viewerSrcPromise(index, shown);
+          // 点这一下等于「放好了，接着写」：先收起预览，再把光标交回输入框。
+          closeViewer();
+          insertIntoComposer(pending, name);
+        });
+        // 按钮自己别抢焦点：mousedown 被 preventDefault 掉，焦点就还留在输入框里，
+        // 收层之后不用再补一次 focus 也不会跳到 body 上。
+        insert.addEventListener('mousedown', function (event) {
+          if (event && typeof event.preventDefault === 'function') event.preventDefault();
         });
         prev.addEventListener('click', function (event) {
           if (event && typeof event.stopPropagation === 'function') event.stopPropagation();

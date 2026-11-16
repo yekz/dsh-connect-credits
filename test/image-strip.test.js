@@ -175,18 +175,48 @@ test('大图可左右翻：箭头 / ← → / 横向滑动，越界不动', () =
   assert.match(source, /dcc-imgview-nav dcc-imgview-next/)
 })
 
-test('插入输入框：把图当成一次粘贴交给宿主，靠 preventDefault 判成功', () => {
-  // 宿主在 document 上监听 paste，收到文件就交给当前会话输入框并 preventDefault。
-  // 插件侧没有 shell.actions 的公开入口，所以「冒充粘贴」是唯一稳的路子。
+test('插入输入框：把图当成一次拖放交给宿主，成功与否只看附件栏有没有多一张', () => {
+  // 早先冒充「粘贴」是错的：宿主没有在 document 挂 paste 监听，粘贴走的是编辑器
+  // 命令层，事件只有落在内容区才会被消费 —— 所以那条路在 Electron 下必然落空。
+  // 现在走宿主真正在 document 上监听的拖放链路（installDocumentDropEvents），
+  // 顺带保留隐藏 file input 作为兜底。
   assert.match(source, /function insertIntoComposer\(src, name\)/)
   assert.match(source, /new window\.DataTransfer\(\)/)
   assert.match(source, /new File\(\[blob\], filename, \{ type: blob\.type \|\| 'image\/png' \}\)/)
-  assert.match(source, /new window\.ClipboardEvent\('paste', \{/)
-  // dispatchEvent 返回 false 才说明有人 preventDefault（宿主收下了）。
-  assert.match(source, /var accepted = !document\.dispatchEvent\(event\)/)
+  assert.match(source, /function tryDropImage\(data\)/)
+  assert.match(source, /new window\.DragEvent\('drop', transfer\)/)
+  // 派发前先 make 一个 drag 状态：dragenter / dragover / drop 顺序发。
+  assert.match(source, /new window\.DragEvent\('dragenter', transfer\)/)
+  assert.match(source, /new window\.DragEvent\('dragover', transfer\)/)
+  // dispatchEvent 返回 false 只说明「有人 preventDefault 接了」，宿主在
+  // locked / machineBusy 时同样 preventDefault 然后直接 return，文件并不会挂上；
+  // 所以判成功必须再数一次附件栏。
+  assert.match(source, /return !target\.dispatchEvent\(drop\)/)
+  assert.match(source, /function composerAttachmentCount\(\)/)
+  assert.match(source, /document\.querySelectorAll\('\[class\*="_imageItem"\]'\)\.length/)
+  assert.match(source, /function waitForAttachmentGain\(before, timeoutMs, done\)/)
+  // 事件被接住就只等落地，别再补 file input —— 会插两张。
+  assert.match(source, /if \(accepted\) \{\s*\n\s*waitForAttachmentGain\(before, 1500/)
+  // 兜底：往 composer 里那个隐藏 file input 塞文件再触发 change。
+  assert.match(source, /function tryPickImage\(data\)/)
+  assert.match(source, /input\.files = data\.files/)
+  assert.match(source, /input\.dispatchEvent\(new Event\('change', \{ bubbles: true \}\)\)/)
   assert.match(source, /dcc-imgview-insert/)
-  assert.match(source, /insertIntoComposer\(src, currentViewerName\(\)\)/)
+  // 地址必须走 Promise 现取：大图还在解码时同步取值只会拿到空串，
+  // 旧代码 `if (!src) return;` 于是静默退出，看起来就是「点了没反应」。
+  assert.match(source, /function viewerSrcPromise\(index, shownUrl\)/)
+  assert.match(source, /var pending = viewerSrcPromise\(index, shown\)/)
+  assert.match(source, /insertIntoComposer\(pending, name\)/)
+  // 点完要收起预览并把光标送回输入框。
+  assert.match(source, /closeViewer\(\);\s*\n\s*insertIntoComposer\(pending, name\)/)
+  assert.match(source, /function focusComposer\(\)/)
+  assert.match(source, /focusComposer\(\)/)
+  // 按钮自己不抢焦点，否则收起预览后光标落在 body 上。
+  assert.match(source, /insert\.addEventListener\('mousedown'/)
+  // 名字要在 closeViewer 之前取：它清空 viewerItems 之后就只剩空串。
+  assert.match(source, /var name = currentViewerName\(\);[\s\S]{0,400}closeViewer\(\)/)
 })
+
 
 test('底部胶片条要真的挂上引用，否则高亮和自动滚动都失效', () => {
   // 这两个变量曾经漏赋值：小样永远不亮、翻页也不跟着滚。

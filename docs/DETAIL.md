@@ -398,11 +398,37 @@ node lib/theme-patch.js           # 立刻修补
 - 右键：自己出「复制图片 / 下载图片」菜单（`.dcc-imgmenu`）。不用 Electron 默认菜单
   —— 大图是 `blob:` 地址，默认菜单里「复制图片」常是灰的。复制前非 PNG 先过 canvas
   转 PNG（剪贴板只稳定收 PNG）；下载用 `<a download>`。Esc 先收菜单，再按才关大图。
-- 插入输入框：左上角按钮把当前这张塞进 composer。做法是**冒充一次用户粘贴** ——
-  宿主在 `document` 上装了 paste 监听，收到 `clipboardData` 里的文件就直接交给当前
-  会话输入框并 `preventDefault()`。所以造 `DataTransfer` + `File` + `ClipboardEvent('paste')`
-  派发出去，用 `dispatchEvent` 返回 `false`（有人 preventDefault）作为成功信号。
-  不走 `shell.actions.addAttachments`：那是宿主内部对象，插件侧没有公开入口。
+- 插入输入框：右下角按钮（坐在胶片条右端，不再压大图）把当前这张塞进 composer。
+  做法是**冒充一次用户拖放**：宿主在 `document` 上装了 `installDocumentDropEvents`，
+  只要 `dataTransfer.types` 含 `"Files"` 就在 `onDrop` 里 `preventDefault()` 并把
+  `dataTransfer.files` 交给 `intakeFiles(files, directories)`，后者做图片类型/大小
+  校验后挂到当前草稿上。所以造 `DataTransfer` + `File`，往
+  `[data-composer-card="true"]` 依次派发 `dragenter` / `dragover` / `drop`；没接住时
+  退回 composer 里那个隐藏的 `<input type="file" multiple>`（赋值 `input.files` 再派发
+  `change`），两条路都汇到同一个 `intakeFiles`。
+  **成功判据不是 `preventDefault`**：宿主的 `onDrop` 无条件先 `preventDefault()`
+  再进 `intakeFiles`，而 `intakeFiles` 第一行在 `locked || machineBusy || uploadDenied
+  || subagent` 时直接 `return` —— 事件被接住、文件却没挂上。只看返回值会把这种
+  「静默拒绝」报成成功，用户看到「已插入」而输入框空着。真正的判据只有一条：
+  `composerAttachmentCount()`（数 `[class*="_imageItem"]`，宿主类名是哈希过的，
+  `yTDIAG_imageItem` 这种按后缀匹配才稳）在 `waitForAttachmentGain()` 里涨没涨。
+  事件被接住时**只等落地，不再补 file input**，否则同一张图会插两遍。
+  地址走 `viewerSrcPromise(index, shownUrl)` 现取（返回 Promise），**且必须在
+  `closeViewer()` 之前起**：`closeViewer` 会清空 `viewerItems` / `viewerSession`，
+  `currentViewerName()` 之后只会返回空串；旧代码在那里同步取 `src`，大图还在解码时
+  拿到空串，`if (!src) return;` 一退就是「点了没反应」。
+  点完按钮先 `closeViewer()` 收起预览，再 `focusComposer()` 把光标送回输入框
+  最后一个段落末尾 —— 这一下就是要接着写字。按钮自己 `mousedown` 时
+  `preventDefault()`，免得它抢走焦点、收层后光标落到 `body` 上。
+  **不要用「冒充粘贴」**：宿主没有在 `document` 挂 paste 监听，粘贴是 Lexical
+  编辑器命令层（`registerCommand(keymap.paste)`）在处理，事件只有真落在编辑器内容区
+  才会被消费，插件往 `document` 派发 `ClipboardEvent` 必然落空（这就是旧版在
+  Windows 上「插入失败」的原因）。也不走 `shell.actions.addAttachments`：那是宿主
+  内部对象，需要已分配的 attachment id，插件侧没有公开入口。
+- 胶片条小样按原图形状显示：`.dcc-imgview-strip img` 是 `height:72px;width:auto`
+  （手机 60px）+ `object-fit:contain`，不是裁成方块的 `object-fit:cover`；
+  极窄的图 `min-width:34px` 免得细成一条点不中，超宽的 `max-width:168px` 免得一张
+  占满整条。
 
 ## 面板只用描边，不用阴影
 
