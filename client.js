@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.32';
+    var BUILD = '1.11.33';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -1468,6 +1468,30 @@ window.__ModuleLoader__.load({
           };
         }
       }
+      // 豆包：单账号 /quota 看板，可用额度就是积分数。和直连渠道同口径。
+      for (index = 0; index < groups.length; index += 1) {
+        var doubaoGroup = groups[index];
+        if (!doubaoGroup || doubaoGroup.key !== 'doubao' || !doubaoGroup.doubao) continue;
+        var doubaoTotal = { credits: 0, expiringSoon: 0, accounts: [], known: 0 };
+        var doubaoOk = false;
+        for (var doubaoBlockIndex = 0; doubaoBlockIndex < (doubaoGroup.blocks || []).length; doubaoBlockIndex += 1) {
+          var doubaoBlock = doubaoGroup.blocks[doubaoBlockIndex];
+          if (!doubaoBlock || !doubaoBlock.ok) continue;
+          doubaoOk = true;
+          var doubaoPart = poolTotal(doubaoBlock);
+          doubaoTotal.credits += doubaoPart.credits;
+          doubaoTotal.expiringSoon += doubaoPart.expiringSoon;
+          doubaoTotal.known += doubaoPart.known;
+          doubaoTotal.accounts = doubaoTotal.accounts.concat(doubaoPart.accounts);
+        }
+        if (!doubaoOk || !creditsKnown(doubaoTotal)) continue;
+        out.doubao = {
+          credits: doubaoTotal.credits,
+          expiringSoon: doubaoTotal.expiringSoon,
+          accounts: doubaoTotal.accounts.length,
+          title: providerCreditTitle(doubaoGroup.label || '豆包', doubaoTotal)
+        };
+      }
       // our-free-model 的渠道：分组 key 是 `ofm:<渠道>`，渠道 id 就是 provider id。
       // 直连渠道已经给过数的 id 不覆盖（同一个 id 时以直连账号池为准）。
       for (index = 0; index < groups.length; index += 1) {
@@ -1818,6 +1842,89 @@ window.__ModuleLoader__.load({
       return { ok: true, groups: groups, counts: counts };
     }
 
+    // ── 豆包连接器 ───────────────────────────────────────────────────────────
+    // dsh-connect-doubao 走的是和三个 usage 连接器完全不同的数据面：单账号、
+    // 没有区域、额度是「可用额度 + 滚动重置」，由 /quota 直接给出。
+    // 这里把它归一化成和 readSource 一样的 group/block/account 结构，让面板、
+    // 合计、发布到 window 的数据都复用同一套渲染，不另起炉灶。
+    var DOUBAO_QUOTA_URL = '/plugins/dsh-connect-doubao/quota';
+
+    function doubaoProfileName(profile) {
+      if (typeof profile !== 'string' || profile === '') return '当前账号';
+      var parts = profile.split(/[\\/]/);
+      var last = parts[parts.length - 1] || '';
+      return last.replace(/\s*\(via[^)]*\)/i, '').trim() || '当前账号';
+    }
+
+    async function readDoubao() {
+      var failure = function (reason) {
+        return { key: 'doubao', label: '豆包', blocks: [{ ok: false, reason: reason, accounts: [] }] };
+      };
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
+      try {
+        var response = await fetch(DOUBAO_QUOTA_URL, {
+          headers: { accept: 'application/json' },
+          signal: controller ? controller.signal : undefined
+        });
+        if (!response.ok) return failure('HTTP ' + response.status);
+        var data = await response.json();
+        if (!data || data.ok === false || typeof data.available !== 'number') {
+          return failure((data && data.error) || '额度不可用');
+        }
+        // 额度窗口的重置时刻（绝对毫秒）：取最近的一个，作为「什么时候又能用」。
+        var windows = data.windows || {};
+        var resets = [];
+        if (windows.package && numberOrNull(windows.package.resetsAt) !== null) resets.push(windows.package.resetsAt);
+        var incentive = Array.isArray(windows.incentive) ? windows.incentive : [];
+        for (var index = 0; index < incentive.length; index += 1) {
+          var resetAt = numberOrNull(incentive[index] && incentive[index].resetsAt);
+          if (resetAt !== null) resets.push(resetAt);
+        }
+        var soonestReset = null;
+        for (var resetIndex = 0; resetIndex < resets.length; resetIndex += 1) {
+          if (soonestReset === null || resets[resetIndex] < soonestReset) soonestReset = resets[resetIndex];
+        }
+        var nowMs = Date.now();
+        // 重置信息只写进账号行的 tooltip（tipExtra），不挂到 account.limit：
+        // limit 会被 buildGroups() 的限流统计累计，豆包不是按次限流的免费模型渠道，
+        // 挂上去会让顶部合计凭空多出「1 限流」。
+        var tipExtra = '';
+        if (data.exhausted === true) {
+          tipExtra = '可用额度已耗尽';
+        }
+        if (soonestReset && soonestReset > nowMs) {
+          tipExtra += (tipExtra ? ' · ' : '') + '额度 ' + untilText(soonestReset, nowMs) + ' 重置';
+        }
+        return {
+          key: 'doubao',
+          label: '豆包',
+          tag: typeof data.plan === 'string' ? data.plan : '',
+          doubao: true,
+          blocks: [{
+            ok: true,
+            regionLabel: '',
+            accounts: [{
+              name: doubaoProfileName(data.profile),
+              credits: data.available,
+              expiringSoon: 0,
+              current: true,
+              regionLabel: '',
+              member: true,
+              limit: null,
+              tipExtra: tipExtra,
+              probeModelId: null
+            }]
+          }]
+        };
+      } catch (error) {
+        var timeout = error && error.name === 'AbortError';
+        return failure(timeout ? '读取超时' : '无法读取');
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
     function buildGroups(results, extraGroups) {
       var groups = [];
       for (var index = 0; index < SOURCES.length; index += 1) {
@@ -1926,7 +2033,8 @@ window.__ModuleLoader__.load({
         var results = await Promise.all(SOURCES.map(readSource));
         var traeCatalog = await readTraeCatalog(force === true);
         var freeModel = await readFreeModel();
-        var built = buildGroups(results, freeModel.groups);
+        var doubao = await readDoubao();
+        var built = buildGroups(results, freeModel.groups.concat([doubao]));
         if (!alive) return;
         modelTags = buildModelTags(results, [{ provider: 'trae', models: traeCatalog }]);
         modelLimits = buildModelLimits(results, Date.now());
@@ -2086,6 +2194,7 @@ window.__ModuleLoader__.load({
       row.title = (group.label || '') + ' · ' + (account.name || '') +
         '\n积分 ' + fmt(account.credits) + ' · 即将过期 ' + fmt(account.expiringSoon) +
         (account.member ? '\n会员账号' : '') +
+        (account.tipExtra ? '\n' + account.tipExtra : '') +
         (account.limit ? '\n' + account.limit.title : '');
       if (!account.limit) return row;
       var chip = make('span', 'dcc-limit', account.limit.short || account.limit.label);

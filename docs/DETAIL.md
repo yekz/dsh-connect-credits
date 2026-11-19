@@ -5,7 +5,7 @@
 
 ## 数据来源
 
-本插件不重做鉴权、不自己请求上游账号接口，只读取三个连接器插件已经暴露给
+本插件不重做鉴权、不自己请求上游账号接口，只读取连接器插件已经暴露给
 Web 半边的状态路由（Host 侧已缓存并计算好）：
 
 | 渠道 | 路由 |
@@ -13,6 +13,7 @@ Web 半边的状态路由（Host 侧已缓存并计算好）：
 | WorkBuddy | `GET /plugins/dsh-connect-workbuddy/usage?region=cn|global` |
 | Trae | `GET /plugins/dsh-connect-trae/usage?region=cn|ai` |
 | Qoder | `GET /plugins/dsh-connect-qoder/usage?region=cn|global` |
+| 豆包 | `GET /plugins/dsh-connect-doubao/quota` |
 
 逐账号的权威字段是 `pool.accounts[]`：
 
@@ -27,6 +28,21 @@ Web 半边的状态路由（Host 侧已缓存并计算好）：
 Trae 的有效区域是 `cn` 与 `ai`（国际版）；`region=global` 返回 `unknown region`，
 不能请求。国际版账号走订阅制、不返回 `credits`，但账号本身仍会列出——
 积分列显示 `—`，这样「有免费模型但没积分」的国际版账号不会凭空消失。
+
+### 豆包（单账号额度看板）
+
+`dsh-connect-doubao` 的数据面和三个 `usage` 连接器完全不同：单账号、无区域、
+额度是「可用额度 + 滚动窗口重置」，由 `/quota` 直接给出：
+
+- `available`：可用额度（套餐积分 + 活动赠送额度之和），作为面板的积分数。
+- `profile`：登录态路径，取末段（去掉 `(via …)`）作账号名。
+- `plan`：套餐名（如「免费体验」），作分组标签。
+- `windows.package` / `windows.incentive[]`：额度窗口，`resetsAt` / `resetsInMs`
+  给出重置时刻。取最近的一次重置写进账号行 tooltip；`exhausted` 为真时标「已耗尽」。
+
+数据归一化成和 `usage` 一样的 group / block / account 结构（`readDoubao()`），
+复用面板渲染与合计。豆包不是按次限流的免费模型渠道，所以重置信息只进
+tooltip，不挂 `account.limit`——否则顶部合计会凭空多出「限流」计数。
 
 ## 行为
 
@@ -138,9 +154,10 @@ node lib/theme-patch.js           # 立刻修补
 
 - provider id 从组内首个模型行的 `data-dsh-claude-provider` 反查，不额外改主题。
 - 直连渠道（workbuddy / trae / qoder，含各自的 `-global`）取 `SOURCES` 里同
-  channel、regionLabel 匹配且 `ok` 的 block；our-free-model 的渠道取
-  `ofm:<id>` 分组。没有积分来源的 provider（deepseek-account / siliconflow /
-  dsh-opencode-go / dsh-opencode-free / doubao / our-free-model）不画。
+  channel、regionLabel 匹配且 `ok` 的 block；豆包取 `key === 'doubao'` 的分组
+  （`available` 即积分）；our-free-model 的渠道取 `ofm:<id>` 分组。没有积分
+  来源的 provider（deepseek-account / siliconflow / dsh-opencode-go /
+  dsh-opencode-free / our-free-model）不画。
 - 数字是账号池合计（与面板分组头同口径）。多账号时 `title` 逐条列出
   「✓ 当前账号 数字」，并附临期合计 —— 否则「合计 5,558」和状态栏
   「当前账号 2,007」会看起来对不上。
