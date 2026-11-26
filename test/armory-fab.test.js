@@ -13,8 +13,10 @@ test('读取 armory 自己的入口档位键名', () => {
   assert.match(source, /var ARMORY_ENTRY_KEY = 'dsh-armory\/entry'/)
 })
 
-test('除 fab 档外注入隐藏圆钮的规则（!important 压过 armory 的定位样式）', () => {
-  assert.match(source, /mode === 'fab' \? '' : '\.dsh-mcp-fab\{display:none!important\}'/)
+test('只有装了 armory 且入口档不是 fab 才注入隐藏圆钮规则', () => {
+  // 没装 armory 时不碰别人的界面；装了但圆钮是唯一入口时也放过，
+  // 否则等于把 armory 关死。!important 用来压过它自己的定位样式。
+  assert.match(source, /armoryActiveNow\(\) && mode !== 'fab' \? '\.dsh-mcp-fab\{display:none!important\}'/)
 })
 
 test('规则只针对圆钮，不误伤 armory 的快捷入口与面板', () => {

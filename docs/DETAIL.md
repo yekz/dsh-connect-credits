@@ -54,6 +54,34 @@ tooltip，不挂 `account.limit`——否则顶部合计会凭空多出「限流
 - 面板开合状态记忆在 localStorage。
 - 未启用的连接器、未登录的区域会被静默隐藏，不会显示成 0。
 
+## 依赖检测与降级
+
+所有依赖第三方插件的功能点都在外围先判断依赖在不在，缺依赖是**降级**而不是
+**报错**：
+
+- 三个 `usage` 连接器与豆包 `/quota`：路由返回 404 判为「插件没装」，不重试、
+  不计入 `failures`、不显示成 0；`dsh-connect-qoder` 等区域插件没装时同样处理。
+- `our-free-model`：连接服务没有 `channel-pack` RPC（或调用明确报方法不存在）时
+  判为渠道包没装。
+- 面板底部（收起态与手机一行态也会）给一条弱提示：`需安装插件：豆包连接器…`，
+  tooltip 里列出对应包名（`dsh-connect-doubao` 等）。两个区域共用一个连接器时
+  按 `entry` 去重，只提示一次。
+
+样式 / DOM hack 也按依赖存在与否开关，不碰别人的界面：
+
+- `dsh-claude-style`：它把 `data-dsh-claude-style` 挂在 `body` 上，那是主题启用
+  的权威信号；主题服务报 claude id、`--dsh-claude-*` 令牌存在是兜底。只有确认
+  启用时才注入 `CSS_CLAUDE`（手机输入区两行间距、模型名关键词高亮等），促销
+  胶囊 / 分组头积分 / 关键词高亮这些 DOM 写入也一律跳过。主题切走时清空已
+  注入的样式，并摘掉上一主题留下的胶囊和高亮属性。
+- `dsh-armory`：只在检测到 `.dsh-mcp-*` 节点或它自己的入口档位键时才搬快捷
+  按钮 / 注入去底色的规则；圆钮是唯一入口（`fab` 档）时不隐藏。
+- `dsh-task-progress`：没有 `.dtp-overlay` 时图片条不做抬升。
+- `dsh-pocket`：移动框架专属的 CSS 单独注入，没有 `[data-mobile-nav]` 时不生效。
+
+依赖变化通过 `theme/change`、`MutationObserver`（body 属性和相关节点）以及
+窗口 resize 重算；卸载插件时这些样式节点和监听一并移除。
+
 ## 模型列表里的促销胶囊
 
 `dsh-claude-style` 主题的模型选择器只画「模型名（倍率已由连接器拼进 `name`，

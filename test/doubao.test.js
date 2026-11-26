@@ -105,6 +105,15 @@ test('HTTP 失败返回 ok:false 的 group，不抛', async () => {
   const group = await readDoubao()
   assert.equal(group.key, 'doubao')
   assert.equal(group.blocks[0].ok, false)
+  assert.notEqual(group.missingPlugin, true)
+})
+
+test('插件没装（404）只标 missingPlugin 并提示安装，不当成额度读取失败', async () => {
+  const { readDoubao } = makeHarness(() => Promise.resolve({ ok: false, status: 404 }))
+  const group = await readDoubao()
+  assert.equal(group.missingPlugin, true)
+  assert.equal(group.blocks[0].ok, false)
+  assert.match(group.blocks[0].reason, /未安装.*dsh-connect-doubao/)
 })
 
 test('字段缺失（available 非数字）返回 ok:false', async () => {
