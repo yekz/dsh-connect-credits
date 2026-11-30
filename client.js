@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.33';
+    var BUILD = '1.11.34';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -14,6 +14,28 @@ window.__ModuleLoader__.load({
     var CREDITS_CACHE_KEY = 'dsh-connect-credits:cache';
     var POLL_MS = 120000;
     var FETCH_TIMEOUT_MS = 10000;
+
+    // 依赖插件清单：路由 404 表示「这个插件没装」，不是「积分为 0」。
+    // 缺插件时只隐藏对应渠道 + 在面板里给一条安装提示，不当成读取失败、不抛错。
+    var PLUGIN_LABELS = {
+      'dsh-connect-workbuddy': 'WorkBuddy 连接器',
+      'dsh-connect-trae': 'Trae 连接器',
+      'dsh-connect-qoder': 'Qoder 连接器',
+      'dsh-connect-doubao': '豆包连接器',
+      'our-free-model': '免费模型渠道包'
+    };
+
+    function missingPlugin(entry) {
+      return { entry: entry, label: PLUGIN_LABELS[entry] || entry };
+    }
+
+    function addMissingPlugin(list, entry) {
+      if (!entry) return;
+      for (var index = 0; index < list.length; index += 1) {
+        if (list[index].entry === entry) return;
+      }
+      list.push(missingPlugin(entry));
+    }
 
     // 每个渠道的每个区域都是一个独立账号池；数据由该连接器插件自己的
     // `/plugins/<entry>/usage` 路由算好（Host 侧缓存），这里只读取与聚合。
@@ -108,13 +130,6 @@ window.__ModuleLoader__.load({
       '[data-slot="conversation.input.permission"] button[data-active],',
       '[data-slot="conversation.input.left"] button[data-open="true"],',
       '[data-slot="conversation.input.permission"] button[data-open="true"]{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important;border-color:transparent!important}',
-      // dsh-armory 的「技能 / MCP / 专家」快捷按钮：去掉它自带的品牌色底，文字落到
-      // 宿主的主文字色，和输入区其它纯文字控件一致。默认 / hover / .sel / 聚焦
-      // 四种状态都要压，否则点开菜单或聚焦时底色又会回来。
-      '.dsh-mcp-quick-trigger,',
-      '.dsh-mcp-quick-trigger:hover,',
-      '.dsh-mcp-quick-trigger.sel,',
-      '.dsh-mcp-quick-trigger:focus-visible{background:transparent!important;background-color:transparent!important;color:var(--dsw-alias-label-primary)!important}',
       '.dcc-mini-lim{font-style:normal;flex:0 0 auto;font-size:9px;line-height:1.5;padding:0 4px;border-radius:4px;font-weight:600;white-space:nowrap;color:var(--dsw-alias-state-warn-primary, #e08a00);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e08a00) 14%, transparent)}',
       '.dcc-mini-lim[data-tone="ok"]{color:var(--dsw-alias-state-success-primary, #009273);background:color-mix(in srgb, var(--dsw-alias-state-success-primary, #009273) 14%, transparent)}',
       '.dcc-mini{display:flex;align-items:center;gap:3px;padding:2px 5px;font-size:11px;font-variant-numeric:tabular-nums}',
@@ -124,64 +139,6 @@ window.__ModuleLoader__.load({
       '.dcc-mini .dcc-expiring{font-size:10px}',
       '.dcc-mini .dcc-name{color:var(--dsw-alias-label-secondary)}',
 
-      // 手机上输入区那一行平时不该占整条：屏幕窄、键盘一弹就顶掉半屏，
-      // 左半边（＋ / 标准 / 完全权限）始终杵在输入框下面。
-      // 只收左半边，右半边（模型 / 发送）照常显示——窄屏折行后它就落在右边，
-      // 那是「当前用什么在答、发不发得出去」，随时要看。
-      // 认法用 [class$="_row"]：dsh-pocket 的 mobile.css 就是这么选 composer 那一行
-      // （卡片里唯一的 *_row 直接子元素），它的第一个孩子就是左半边那组工具。
-      '@media (max-width:767px){',
-      '[data-composer-card="true"]:not(:focus-within) > [class$="_row"] > :first-child{display:none!important}',
-      // 那一行下面原本还压着 6px 内边距 + 4px 外底边距，收起后右半边只有模型和
-      // 发送两颗小控件，这点留白就显空。手机上一起收掉，输入框离屏底更近。
-      '[data-composer-card="true"] > [class$="_row"]{padding-bottom:1px!important;row-gap:6px!important}',
-      // 手机上把「↑ 输入词数 / ↓ 输出词数」两段收掉：窄屏这行会折行，中间最长的
-      // 就是这两个六位到九位的 token 数，占了折行后的大半条。轮/步、tok/s、费用、
-      // 缓存命中率和上下文环留着 —— 这些一眼能看完。
-      // 主题 0.21 起给这两段起了稳定的段名（`...-input-segment` / `...-output-segment`），
-      // 旧版只能按位置数（第 3、4 段）。两种都留着：老宿主靠位置，新宿主靠段名。
-      '.dsh-claude-inline-stats > .dsh-claude-inline-input-segment,',
-      '.dsh-claude-inline-stats > .dsh-claude-inline-output-segment,',
-      '.dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(3),',
-      '.dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(4){display:none!important}',
-      // 那两行（模型/权限一行、tok/s·费用·缓存命中一行）之所以隔得远，不是行内
-      // 间距，而是 **composerStack 的纵向 gap**：核心样式是
-      // `.composerStack{--dsh-composer-stack-gap:6px;gap:var(...)}`，hero 变体
-      // 自己又写了 `gap:8px`。两行各占一行高，中间再各吃 6~8px，窄屏上就是一条
-      // 空白带。这里把 stack 的 gap 直接归零（覆盖 hero 变体）。
-      '[data-dsh-claude-part~=composer-stack]{gap:0!important}',
-      '[data-dsh-claude-part~=composer-stack][data-composer-variant=inline]{gap:0!important}',
-      // gap 归零后还剩一层：这两行自己被做成了「控件高度」的盒子（footer 控件
-      // 高 28~32px），内容只有 17px 行高，多出来的都算在行盒里——看起来就像
-      // 中间还空着一截。把行盒压到内容高度，行内边距一起收掉。
-      '[data-dsh-claude-part~=trailing]{height:auto!important;min-height:0!important;padding-block:0!important;gap:6px!important}',
-      // 实测（500×889、移动框架开着）：两行之间还留着 8px，来源不是 stack，
-      // 而是中间那层 composer-dock——它的 `gap:12px` + `padding-top:4px`，
-      // 两侧各扣一点正好剩 8px。所以真正要收的是 dock。
-      '[data-dsh-claude-part~=composer-dock]{gap:0!important;padding-block:0!important;min-height:0!important}',
-      // 还有零星的 margin 会漏出来（两行各自带 1~2px 上下外边距），一并归零。
-      '[data-dsh-claude-part~=composer-dock] > *{margin-block:0!important}',
-      '[data-dsh-claude-part~=composer-dock] .dsh-claude-inline-stats{margin-block:0!important}',
-      '[data-dsh-claude-part~=composer-dock] .dsh-claude-model-seat{margin-block:0!important}',
-      // dock 里还套着两层包壳（host-root / 内部 root），各带 2~3px 上下内边距，
-      // 使 dock 高 22px 而内容只有 17px。把这两层的内边距和行盒一起收掉。
-      '[data-dsh-claude-part~=composer-dock] > [class$="_root"]{padding-block:0!important;margin-block:0!important;align-items:center!important;min-height:0!important}',
-      '[data-dsh-claude-part~=composer-dock] [class$="_root"] > *{margin-block:0!important}',
-      // 行盒被最右那颗上下文圆环撑高了：主题对 `[data-dsh-claude-context-meter] button`
-      // 设了 `min-height:22px`，而文字只有 17px，于是上下各空 2~3px。圆环跟着文字行高走。
-      '[data-dsh-claude-part~=composer-dock] [data-dsh-claude-context-meter] button{min-height:0!important;height:17px!important;padding-block:0!important;align-items:center!important}',
-      '[data-dsh-claude-part~=composer-dock] [data-dsh-claude-context-meter] svg{height:14px!important;width:14px!important}',
-      '[data-dsh-claude-part~=trailing] .dsh-claude-model-seat{height:20px!important;min-height:0!important;padding-block:0!important}',
-      '[data-dsh-claude-part~=trailing] .dsh-claude-model-seat>*{height:20px!important;min-height:0!important;line-height:20px!important;padding-block:0!important}',
-      // 行内每组的间距按手机尺度收一点（10→6），字号 13→12、行高 20→17；
-      // 行盒本身也压到内容高度（不再按 footer 控件高度撑开）。
-      '.dsh-claude-inline-stats{gap:6px!important;font-size:12px!important;line-height:17px!important;height:auto!important;min-height:0!important;padding-block:0!important}',
-      // 收尾那颗上下文圆环（官方 context meter）。它前后各带一截内/外边距，
-      // 左边把「98%」和图标隔开、右边让整行看着偏左——两侧都清掉。
-      '[data-dsh-claude-context-meter]{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}',
-      '[data-dsh-claude-context-meter] button{padding-left:0!important;padding-right:0!important;margin-left:0!important;margin-right:0!important}',
-      '[data-dsh-claude-context-meter] svg{margin-left:0!important;margin-right:0!important}',
-      '}',
       '.dcc-iconbtn:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary)}',
       '.dcc-iconbtn[data-spin="true"] svg{animation:dcc-spin 1s linear infinite}',
       '@keyframes dcc-spin{to{transform:rotate(360deg)}}',
@@ -214,6 +171,8 @@ window.__ModuleLoader__.load({
       '.dcc-colhead{display:flex;align-items:center;gap:6px;padding:0 5px 2px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10px}',
       '.dcc-colhead .dcc-expiring{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-weight:400}',
       '.dcc-error{color:var(--dsw-alias-state-error-primary);font-size:10.5px;padding:1px 5px 3px}',
+      // 依赖插件没装时的安装提示：弱提示，不冒充读取失败。
+      '.dcc-missing{color:var(--dsw-alias-state-warn-primary,#e08a00);font-size:10px;line-height:1.45;padding:2px 5px 3px}',
       '.dcc-empty{color:var(--dsw-alias-label-secondary);font-size:11px;padding:4px 3px}',
       '.dcc-foot{margin-top:8px;padding-top:7px;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10px;display:flex;justify-content:space-between;gap:8px;letter-spacing:0.01em}',
       '.dcc-foot span{white-space:nowrap}',
@@ -244,28 +203,8 @@ window.__ModuleLoader__.load({
       '.dcc-gcredits[data-zero="true"]{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}',
       '.dcc-gcredits[data-zero="true"] b{font-weight:500}',
 
-      // ── 手机端（dsh-pocket 的移动框架）上收掉的宿主/邻居插件控件 ──────────
-      // 会话里相邻两条消息之间的竖直间距有两层来源：
-      //   1) 宿主用 `--dsh-chat-flow-gap` 控制同一列里相邻条目的间距，按类型分档
-      //      ——没设时回退 4px、运行中 12px、跨消息 16px、用户插话前后 44px；
-      //   2) 消息卡片内部（`.…_content` 里那一串 `.…_flowItem`）每行自带
-      //      `margin-top:4px`，不吃上面那个变量。
-      // 390 宽的屏上两层叠起来会把一屏切成碎片，所以两层一起压成 0；间距交给
-      // 每条消息自身的内边距。作用域只在移动框架，桌面布局不受影响。
-      '[data-mobile-nav="frame"] [data-slot="conversation.chat.flow"] > *{--dsh-chat-flow-gap:0px !important}',
-      // 用 `data-chat-flow-kind` 而不是哈希类名选：它是宿主给每条流式条目的稳定
-      // 标识，宿主改样式表时不会跟着变。
-      '[data-mobile-nav="frame"] [data-slot="conversation.chat.flow"] [data-chat-flow-kind]{margin-top:0 !important}',
-      // 「打开目录」浮钮（首屏 / 空白会话的兜底入口）：手机上有底栏菜单键，
-      // 这颗圆钮悬在左上角压着状态栏和首屏文案。
-      '[data-mobile-nav="fab"]{display:none !important}',
-      // 会话头那排图标（侧栏/分支/刷新/…）在手机上贴顶：原生壳顶栏已在状态栏
-      // 之下，header 自身再留 6px 上 padding 就是白送一条空隙；再上移 7px 让
-      // 图标行更贴近顶栏。属性选择器避开主题哈希类名；前面加 body 提高特异性，
-      // 盖过 dsh-mobile-nav 那条同等特异度的 `padding:6px 10px 0 !important`。
-      'body [data-mobile-nav="frame"] [data-phase] header{padding:0 10px 0 !important;margin-top:-7px !important}',
 
-            // 限流徽标单独占一段：面板只有 ~250px，塞进那一行会把账号名挤成「叶.」。
+      // 限流徽标单独占一段：面板只有 ~250px，塞进那一行会把账号名挤成「叶.」。
       // 缩进 19px 对齐名字（行内 padding 5 + 圆点 4 + gap 6 + 一点余量）。
       '.dcc-entry{border-radius:6px}',
       '.dcc-entry:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-1))}',
@@ -274,17 +213,6 @@ window.__ModuleLoader__.load({
       '.dcc-limit[data-tone="info"]{color:var(--dsw-alias-label-secondary, #70686a);background:var(--dsw-alias-interactive-bg-hover-solid, rgba(0,0,0,.06))}',
       '.dcc-total-lim{font-style:normal;color:var(--dsw-alias-state-warn-primary, #e08a00);font-size:10.5px;font-weight:500}',
 
-      // ── 模型名里的关键词高亮 ──────────────────────────────────────────────
-      // 命中后整条模型名上色：只给 .dsh-claude-model-name 打一个 data-dcc-kw，
-      // 绝不拆它的子节点 —— 品牌图标是独立 <svg>，重排文本会把它吃掉。
-      // 四种颜色写死，和设置窗口里的色点（GROUP_COLORS）逐一对齐：主题的
-      // --dsw-alias-brand-primary 在 claude 配色里是橙色 #d97757，用它会出现
-      // 「蓝底橙字」，和「第 1 组是蓝色」的预期对不上。
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw]{border-radius:4px;padding:0 4px;margin:0 -4px;font-weight:600}',
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="1"]{color:#5686fe;background:rgba(86,134,254,.16)}',
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="2"]{color:#009273;background:rgba(0,146,115,.16)}',
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="3"]{color:#e08a00;background:rgba(224,138,0,.18)}',
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="4"]{color:#9e56fe;background:rgba(158,86,254,.16)}',
 
       // ── 关键词设置窗口 ────────────────────────────────────────────────────
       '.dcc-settings{position:fixed;z-index:121;box-sizing:border-box;display:flex;flex-direction:column;background:var(--dsh-claude-card, var(--dsw-alias-bg-overlay, var(--dsw-alias-bg-layer-2)));color:var(--dsw-alias-label-primary);border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:10px;font-size:11.5px;line-height:1.5;text-align:left;overflow:hidden}',
@@ -381,6 +309,125 @@ window.__ModuleLoader__.load({
       '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}.dcc-imgview img{max-height:calc(100% - 128px)}.dcc-imgview-strip{padding:12px 116px 14px 12px;gap:6px}.dcc-imgview-strip img{height:60px;min-width:28px;max-width:120px}.dcc-imgview-insert{right:10px;bottom:30px;height:30px;padding:0 12px;font-size:12px}.dcc-imgview-count{bottom:96px}}'
     ].join('');
 
+    // ── 依赖主题的样式 hack ────────────────────────────────────────────────
+    // 下面这些规则全部在改 dsh-claude-style 自己的 DOM / 令牌。主题没启用时
+    // 一并注入只会平白覆盖宿主样式，所以它们单独成一段，由 syncOptionalStyles()
+    // 按 body[data-dsh-claude-style] 决定插不插。
+    var CSS_CLAUDE = [
+      // 手机上输入区那一行平时不该占整条：屏幕窄、键盘一弹就顶掉半屏，
+      // 左半边（＋ / 标准 / 完全权限）始终杵在输入框下面。
+      // 只收左半边，右半边（模型 / 发送）照常显示——窄屏折行后它就落在右边，
+      // 那是「当前用什么在答、发不发得出去」，随时要看。
+      // 认法用 [class$="_row"]：dsh-pocket 的 mobile.css 就是这么选 composer 那一行
+      // （卡片里唯一的 *_row 直接子元素），它的第一个孩子就是左半边那组工具。
+      '@media (max-width:767px){',
+      '[data-composer-card="true"]:not(:focus-within) > [class$="_row"] > :first-child{display:none!important}',
+      // 那一行下面原本还压着 6px 内边距 + 4px 外底边距，收起后右半边只有模型和
+      // 发送两颗小控件，这点留白就显空。手机上一起收掉，输入框离屏底更近。
+      '[data-composer-card="true"] > [class$="_row"]{padding-bottom:1px!important;row-gap:6px!important}',
+      // 手机上把「↑ 输入词数 / ↓ 输出词数」两段收掉：窄屏这行会折行，中间最长的
+      // 就是这两个六位到九位的 token 数，占了折行后的大半条。轮/步、tok/s、费用、
+      // 缓存命中率和上下文环留着 —— 这些一眼能看完。
+      // 主题 0.21 起给这两段起了稳定的段名（`...-input-segment` / `...-output-segment`），
+      // 旧版只能按位置数（第 3、4 段）。两种都留着：老宿主靠位置，新宿主靠段名。
+      '.dsh-claude-inline-stats > .dsh-claude-inline-input-segment,',
+      '.dsh-claude-inline-stats > .dsh-claude-inline-output-segment,',
+      '.dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(3),',
+      '.dsh-claude-inline-stats > .dsh-claude-inline-seg:nth-child(4){display:none!important}',
+      // 那两行（模型/权限一行、tok/s·费用·缓存命中一行）之所以隔得远，不是行内
+      // 间距，而是 **composerStack 的纵向 gap**：核心样式是
+      // `.composerStack{--dsh-composer-stack-gap:6px;gap:var(...)}`，hero 变体
+      // 自己又写了 `gap:8px`。两行各占一行高，中间再各吃 6~8px，窄屏上就是一条
+      // 空白带。这里把 stack 的 gap 直接归零（覆盖 hero 变体）。
+      '[data-dsh-claude-part~=composer-stack]{gap:0!important}',
+      '[data-dsh-claude-part~=composer-stack][data-composer-variant=inline]{gap:0!important}',
+      // gap 归零后还剩一层：这两行自己被做成了「控件高度」的盒子（footer 控件
+      // 高 28~32px），内容只有 17px 行高，多出来的都算在行盒里——看起来就像
+      // 中间还空着一截。把行盒压到内容高度，行内边距一起收掉。
+      '[data-dsh-claude-part~=trailing]{height:auto!important;min-height:0!important;padding-block:0!important;gap:6px!important}',
+      // 实测（500×889、移动框架开着）：两行之间还留着 8px，来源不是 stack，
+      // 而是中间那层 composer-dock——它的 `gap:12px` + `padding-top:4px`，
+      // 两侧各扣一点正好剩 8px。所以真正要收的是 dock。
+      '[data-dsh-claude-part~=composer-dock]{gap:0!important;padding-block:0!important;min-height:0!important}',
+      // 还有零星的 margin 会漏出来（两行各自带 1~2px 上下外边距），一并归零。
+      '[data-dsh-claude-part~=composer-dock] > *{margin-block:0!important}',
+      '[data-dsh-claude-part~=composer-dock] .dsh-claude-inline-stats{margin-block:0!important}',
+      '[data-dsh-claude-part~=composer-dock] .dsh-claude-model-seat{margin-block:0!important}',
+      // dock 里还套着两层包壳（host-root / 内部 root），各带 2~3px 上下内边距，
+      // 使 dock 高 22px 而内容只有 17px。把这两层的内边距和行盒一起收掉。
+      '[data-dsh-claude-part~=composer-dock] > [class$="_root"]{padding-block:0!important;margin-block:0!important;align-items:center!important;min-height:0!important}',
+      '[data-dsh-claude-part~=composer-dock] [class$="_root"] > *{margin-block:0!important}',
+      // 行盒被最右那颗上下文圆环撑高了：主题对 `[data-dsh-claude-context-meter] button`
+      // 设了 `min-height:22px`，而文字只有 17px，于是上下各空 2~3px。圆环跟着文字行高走。
+      '[data-dsh-claude-part~=composer-dock] [data-dsh-claude-context-meter] button{min-height:0!important;height:17px!important;padding-block:0!important;align-items:center!important}',
+      '[data-dsh-claude-part~=composer-dock] [data-dsh-claude-context-meter] svg{height:14px!important;width:14px!important}',
+      '[data-dsh-claude-part~=trailing] .dsh-claude-model-seat{height:20px!important;min-height:0!important;padding-block:0!important}',
+      '[data-dsh-claude-part~=trailing] .dsh-claude-model-seat>*{height:20px!important;min-height:0!important;line-height:20px!important;padding-block:0!important}',
+      // 行内每组的间距按手机尺度收一点（10→6），字号 13→12、行高 20→17；
+      // 行盒本身也压到内容高度（不再按 footer 控件高度撑开）。
+      '.dsh-claude-inline-stats{gap:6px!important;font-size:12px!important;line-height:17px!important;height:auto!important;min-height:0!important;padding-block:0!important}',
+      // 收尾那颗上下文圆环（官方 context meter）。它前后各带一截内/外边距，
+      // 左边把「98%」和图标隔开、右边让整行看着偏左——两侧都清掉。
+      '[data-dsh-claude-context-meter]{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}',
+      '[data-dsh-claude-context-meter] button{padding-left:0!important;padding-right:0!important;margin-left:0!important;margin-right:0!important}',
+      '[data-dsh-claude-context-meter] svg{margin-left:0!important;margin-right:0!important}',
+      '}',
+      // ── 模型名里的关键词高亮 ──────────────────────────────────────────────
+      // 命中后整条模型名上色：只给 .dsh-claude-model-name 打一个 data-dcc-kw，
+      // 绝不拆它的子节点 —— 品牌图标是独立 <svg>，重排文本会把它吃掉。
+      // 四种颜色写死，和设置窗口里的色点（GROUP_COLORS）逐一对齐：主题的
+      // --dsw-alias-brand-primary 在 claude 配色里是橙色 #d97757，用它会出现
+      // 「蓝底橙字」，和「第 1 组是蓝色」的预期对不上。
+      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw]{border-radius:4px;padding:0 4px;margin:0 -4px;font-weight:600}',
+      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="1"]{color:#5686fe;background:rgba(86,134,254,.16)}',
+      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="2"]{color:#009273;background:rgba(0,146,115,.16)}',
+      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="3"]{color:#e08a00;background:rgba(224,138,0,.18)}',
+      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="4"]{color:#9e56fe;background:rgba(158,86,254,.16)}'
+    ].join('');
+
+    // dsh-armory 的快捷按钮：插件没装时没有任何 .dsh-mcp-* 节点，规则自然无事可做，
+    // 但也不该把它塞进别人的页面，所以单独一段按 armory 是否出现注入。
+    var CSS_ARMORY = [
+      // dsh-armory 的「技能 / MCP / 专家」快捷按钮：去掉它自带的品牌色底，文字落到
+      // 宿主的主文字色，和输入区其它纯文字控件一致。默认 / hover / .sel / 聚焦
+      // 四种状态都要压，否则点开菜单或聚焦时底色又会回来。
+      '.dsh-mcp-quick-trigger,',
+      '.dsh-mcp-quick-trigger:hover,',
+      '.dsh-mcp-quick-trigger.sel,',
+      '.dsh-mcp-quick-trigger:focus-visible{background:transparent!important;background-color:transparent!important;color:var(--dsw-alias-label-primary)!important}'
+    ].join('');
+
+    // dsh-pocket 移动框架专属：框架不存在时这些选择器一个都命中不了，单独注入避免
+    // 在别的客户端上留下无意义的 !important（也便于确认「只改手机外壳」）。
+    var CSS_POCKET = [
+      // ── 手机端（dsh-pocket 的移动框架）上收掉的宿主/邻居插件控件 ──────────
+      // 会话里相邻两条消息之间的竖直间距有两层来源：
+      //   1) 宿主用 `--dsh-chat-flow-gap` 控制同一列里相邻条目的间距，按类型分档
+      //      ——没设时回退 4px、运行中 12px、跨消息 16px、用户插话前后 44px；
+      //   2) 消息卡片内部（`.…_content` 里那一串 `.…_flowItem`）每行自带
+      //      `margin-top:4px`，不吃上面那个变量。
+      // 390 宽的屏上两层叠起来会把一屏切成碎片，所以两层一起压成 0；间距交给
+      // 每条消息自身的内边距。作用域只在移动框架，桌面布局不受影响。
+      '[data-mobile-nav="frame"] [data-slot="conversation.chat.flow"] > *{--dsh-chat-flow-gap:0px !important}',
+      // 用 `data-chat-flow-kind` 而不是哈希类名选：它是宿主给每条流式条目的稳定
+      // 标识，宿主改样式表时不会跟着变。
+      '[data-mobile-nav="frame"] [data-slot="conversation.chat.flow"] [data-chat-flow-kind]{margin-top:0 !important}',
+      // 「打开目录」浮钮（首屏 / 空白会话的兜底入口）：手机上有底栏菜单键，
+      // 这颗圆钮悬在左上角压着状态栏和首屏文案。
+      '[data-mobile-nav="fab"]{display:none !important}',
+      // 会话头那排图标（侧栏/分支/刷新/…）在手机上贴顶：原生壳顶栏已在状态栏
+      // 之下，header 自身再留 6px 上 padding 就是白送一条空隙；再上移 7px 让
+      // 图标行更贴近顶栏。属性选择器避开主题哈希类名；前面加 body 提高特异性，
+      // 盖过 dsh-mobile-nav 那条同等特异度的 `padding:6px 10px 0 !important`。
+      'body [data-mobile-nav="frame"] [data-phase] header{padding:0 10px 0 !important;margin-top:-7px !important}'
+    ].join('');
+
+    // 可选依赖的当前状态。默认全是 false：没确认之前不碰别人的 DOM/样式。
+    var claudeActive = false;
+    var armoryActive = false;
+    var pocketActive = false;
+    var optionalStyleNodes = null;
+
     function createStore(initial) {
       var value = initial;
       var listeners = new Set();
@@ -433,6 +480,8 @@ window.__ModuleLoader__.load({
       totals: cached ? (cached.totals || { credits: 0, expiringSoon: 0, hasCredits: false }) : { credits: 0, expiringSoon: 0, hasCredits: false },
       updatedAt: cached ? cached.at : null,
       failures: cached && Array.isArray(cached.failures) ? cached.failures.length : 0,
+      // 没装的依赖插件（{entry,label}[]）：只提示安装，不计入 failures。
+      missingPlugins: [],
       freeModel: 'idle',
       freeModelReason: null,
       build: BUILD
@@ -635,6 +684,8 @@ window.__ModuleLoader__.load({
     }
 
     function applyKeywordHighlight() {
+      // 高亮的是主题自己的模型名节点；没启用 claude-style 时不碰宿主 DOM。
+      if (!claudeActive) return;
       var rows = document.querySelectorAll('[data-dsh-claude-provider][data-dsh-claude-model]');
       if (rows.length === 0) return;
       // 没配关键词时 rules 为空，循环里会顺手把上一次的着色摘掉。
@@ -1361,6 +1412,8 @@ window.__ModuleLoader__.load({
     }
 
     function applyModelTags() {
+      // 促销/限流胶囊挂在主题的模型行上；没有 claude-style 时不生效。
+      if (!claudeActive) return;
       if (applyingTags) return;
       if (!modelTags && !modelLimits) return;
       applyingTags = true;
@@ -1527,6 +1580,8 @@ window.__ModuleLoader__.load({
     // 弹层每次打开/搜索都整块重建，不能只画一次；按 provider + 数值做幂等更新，
     // 这样每帧重扫也只是改文本，不会来回插删节点。
     function applyProviderCredits(state) {
+      // 分组头的积分徽标是主题模型选择器里的节点；主题没启用就不画。
+      if (!claudeActive) return;
       if (applyingProviderCredits) return;
       var credits = providerCredits(state || store.get());
       applyingProviderCredits = true;
@@ -1654,7 +1709,14 @@ window.__ModuleLoader__.load({
           signal: controller ? controller.signal : undefined
         });
         if (!response.ok) {
-          return { ok: false, missing: response.status === 404 || response.status === 400, reason: 'HTTP ' + response.status };
+          // 404 = 插件没装：外层据此跳过这一路数据，面板只提示安装；
+          // 400 = 这一区域无效（例如 trae global），照旧静默隐藏。
+          return {
+            ok: false,
+            missing: response.status === 404 || response.status === 400,
+            missingPlugin: response.status === 404,
+            reason: 'HTTP ' + response.status
+          };
         }
         var data = await response.json();
         if (data && typeof data === 'object' && typeof data.error === 'string') {
@@ -1791,7 +1853,11 @@ window.__ModuleLoader__.load({
       var ids = [];
       for (var index = 0; index < OFM_CHANNELS.length; index += 1) ids.push(OFM_CHANNELS[index].id);
       var statuses = await channelRpc('provider.status', { providers: ids }, 8000);
-      if (!statuses.ok) return { ok: false, reason: statuses.reason, groups: [] };
+      if (!statuses.ok) {
+        // 没有连接服务 / 没有 channel-pack RPC = 渠道包没装，给安装提示而不是报错。
+        var missing = /宿主未提供连接服务|not a function|unknown method|not found|no such method/i.test(statuses.reason || '');
+        return { ok: false, reason: statuses.reason, groups: [], missingPlugin: missing };
+      }
       var table = statuses.value && statuses.value.statuses ? statuses.value.statuses : null;
       if (!table) return { ok: false, reason: '渠道状态响应缺字段', groups: [] };
       var groups = [];
@@ -1857,8 +1923,14 @@ window.__ModuleLoader__.load({
     }
 
     async function readDoubao() {
-      var failure = function (reason) {
-        return { key: 'doubao', label: '豆包', blocks: [{ ok: false, reason: reason, accounts: [] }] };
+      var failure = function (reason, missing) {
+        return {
+          key: 'doubao',
+          label: '豆包',
+          // 插件没装只提示安装，不当成「额度读取失败」。
+          missingPlugin: missing === true,
+          blocks: [{ ok: false, reason: reason, accounts: [] }]
+        };
       };
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
@@ -1867,6 +1939,9 @@ window.__ModuleLoader__.load({
           headers: { accept: 'application/json' },
           signal: controller ? controller.signal : undefined
         });
+        if (response.status === 404) {
+          return failure('未安装豆包连接器（dsh-connect-doubao）', true);
+        }
         if (!response.ok) return failure('HTTP ' + response.status);
         var data = await response.json();
         if (!data || data.ok === false || typeof data.available !== 'number') {
@@ -2034,7 +2109,23 @@ window.__ModuleLoader__.load({
         var traeCatalog = await readTraeCatalog(force === true);
         var freeModel = await readFreeModel();
         var doubao = await readDoubao();
-        var built = buildGroups(results, freeModel.groups.concat([doubao]));
+        // 依赖插件没装：外层就把这一路摘掉，只记一条安装提示；不要把它当成
+        // 「读取失败」，也不要让缺失的渠道在面板上显示成 0 或报错。
+        var missing = [];
+        for (var resultIndex = 0; resultIndex < results.length; resultIndex += 1) {
+          if (results[resultIndex] && results[resultIndex].missingPlugin) {
+            addMissingPlugin(missing, SOURCES[resultIndex].entry);
+          }
+        }
+        if (freeModel.missingPlugin) addMissingPlugin(missing, 'our-free-model');
+        if (doubao.missingPlugin) addMissingPlugin(missing, 'dsh-connect-doubao');
+        var extras = [];
+        var extraGroups = freeModel.groups.concat([doubao]);
+        for (var extraIndex = 0; extraIndex < extraGroups.length; extraIndex += 1) {
+          var extra = extraGroups[extraIndex];
+          if (extra && !extra.missingPlugin) extras.push(extra);
+        }
+        var built = buildGroups(results, extras);
         if (!alive) return;
         modelTags = buildModelTags(results, [{ provider: 'trae', models: traeCatalog }]);
         modelLimits = buildModelLimits(results, Date.now());
@@ -2045,6 +2136,7 @@ window.__ModuleLoader__.load({
           groups: built.groups,
           totals: built.totals,
           failures: built.failures,
+          missingPlugins: missing,
           freeModel: freeModel.ok ? 'ready' : 'unavailable',
           freeModelReason: freeModel.ok ? null : freeModel.reason,
           updatedAt: Date.now(),
@@ -2280,6 +2372,24 @@ window.__ModuleLoader__.load({
       } catch (e) {}
     }
 
+    // 缺插件的安装提示：只说「装哪个」，不说「读失败」。
+    function missingHintText(state) {
+      var list = state && state.missingPlugins ? state.missingPlugins : [];
+      if (list.length === 0) return '';
+      var labels = [];
+      for (var index = 0; index < list.length; index += 1) {
+        labels.push(list[index].label || list[index].entry);
+      }
+      return '需安装插件：' + labels.join('、');
+    }
+
+    function missingHintTitle(state) {
+      var list = state && state.missingPlugins ? state.missingPlugins : [];
+      var entries = [];
+      for (var index = 0; index < list.length; index += 1) entries.push(list[index].entry);
+      return '这些数据源依赖其它插件；未安装时只隐藏对应渠道，不会报错：\n' + entries.join('\n');
+    }
+
     function renderPanel(node, state) {
       // 放在最开头：collapsed + 手机布局会提前 return，放末尾就永远轮不到。
       publishCredits(state);
@@ -2322,12 +2432,22 @@ window.__ModuleLoader__.load({
             mobileLine.appendChild(mobileLim);
           }
           node.appendChild(mobileLine);
+          if (missingHintText(state)) {
+            var mobileMissing = make('div', 'dcc-missing', missingHintText(state));
+            mobileMissing.title = missingHintTitle(state);
+            node.appendChild(mobileMissing);
+          }
           return;
         }
         // 桌面收起态只列有临期积分的渠道，压到最矮；不显示表头，
         // 免得多一行字把真正要处理的挤下去。
         if (state.groups.length === 0) {
           node.appendChild(make('div', 'dcc-mini-empty', state.status === 'loading' ? '正在读取' : '没有读到账号'));
+          if (missingHintText(state)) {
+            var miniMissing = make('div', 'dcc-missing', missingHintText(state));
+            miniMissing.title = missingHintTitle(state);
+            node.appendChild(miniMissing);
+          }
           return;
         }
         // 收起态是「一眼看待办」用的：只留有临期积分的渠道，外加有限流账号的渠道
@@ -2423,6 +2543,11 @@ window.__ModuleLoader__.load({
         var foot = make('div', 'dcc-foot');
         if (state.freeModel === 'unavailable') {
           foot.appendChild(make('span', null, '免模型渠道：' + (state.freeModelReason || '不可用')));
+        }
+        if (missingHintText(state)) {
+          var footMissing = make('span', 'dcc-missing', missingHintText(state));
+          footMissing.title = missingHintTitle(state);
+          foot.appendChild(footMissing);
         }
         var stamp = state.updatedAt
           ? new Date(state.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
@@ -2978,6 +3103,148 @@ window.__ModuleLoader__.load({
       return null;
     }
 
+    // ── 可选依赖检测 ────────────────────────────────────────────────────────
+    // claude-style 自己把 data-dsh-claude-style 挂在 body 上，这是最权威的信号：
+    // 主题启用才有这个属性和那一整套 --dsh-claude-* 令牌。主题服务/id 只是兜底
+    // （第三方主题可能用别的 id 名）；两个都没有就一律不生效 hack。
+    function claudeStyleActive() {
+      try {
+        if (document.body && typeof document.body.hasAttribute === 'function' &&
+            document.body.hasAttribute('data-dsh-claude-style')) return true;
+      } catch (error) { /* ignore */ }
+      try {
+        var theme = clientService(ctxRef, 'theme');
+        if (theme && typeof theme.getTheme === 'function') {
+          var snapshot = theme.getTheme();
+          var activeId = snapshot && snapshot.active && snapshot.active.id;
+          var preference = snapshot && snapshot.preference;
+          if (typeof activeId === 'string' && /claude/i.test(activeId)) return true;
+          if (typeof preference === 'string' && /claude/i.test(preference)) return true;
+        }
+      } catch (error) { /* ignore */ }
+      try {
+        var value = window.getComputedStyle(document.body).getPropertyValue('--dsh-claude-status-running');
+        if (typeof value === 'string' && value.trim() !== '') return true;
+      } catch (error) { /* ignore */ }
+      return false;
+    }
+
+    // armory 的入口档位键在它自己的 localStorage 里；节点还没挂上时凭这个键也能认出装过。
+    function armoryActiveNow() {
+      try {
+        if (document.querySelector('.dsh-mcp-quick, .dsh-mcp-fab, .dsh-mcp-menu')) return true;
+      } catch (error) { /* ignore */ }
+      try {
+        return window.localStorage.getItem(ARMORY_ENTRY_KEY) !== null;
+      } catch (error) { return false; }
+    }
+
+    function pocketActiveNow() {
+      try { return !!document.querySelector('[data-mobile-nav]'); } catch (error) { return false; }
+    }
+
+    // 主题切走后把已经贴上的胶囊/高亮摘干净：光停掉新写入会留下上一主题的残影。
+    function clearThemeHacks() {
+      var selectors = ['.dcc-mtag', '.dcc-ltag', '.dcc-gcredits', '.dsh-claude-model-name[data-dcc-kw]'];
+      for (var index = 0; index < selectors.length; index += 1) {
+        var nodes = document.querySelectorAll(selectors[index]);
+        for (var nodeIndex = 0; nodeIndex < nodes.length; nodeIndex += 1) {
+          var node = nodes[nodeIndex];
+          if (selectors[index].indexOf('data-dcc-kw') >= 0) node.removeAttribute('data-dcc-kw');
+          else if (node.parentNode) node.parentNode.removeChild(node);
+        }
+      }
+    }
+
+    function setOptionalStyle(node, css) {
+      if (!node || node.textContent === css) return;
+      node.textContent = css;
+    }
+
+    // 每次主题/依赖变化都重算一次。返回主题状态是否翻转，供调用方立刻重画节点。
+    function syncOptionalStyles() {
+      var wasClaude = claudeActive;
+      claudeActive = claudeStyleActive();
+      armoryActive = armoryActiveNow();
+      pocketActive = pocketActiveNow();
+      if (!optionalStyleNodes) return claudeActive !== wasClaude;
+      setOptionalStyle(optionalStyleNodes.claude, claudeActive ? CSS_CLAUDE : '');
+      setOptionalStyle(optionalStyleNodes.armory, armoryActive ? CSS_ARMORY : '');
+      setOptionalStyle(optionalStyleNodes.pocket, pocketActive ? CSS_POCKET : '');
+      // 图片条右侧原本给主题的像素蟹留了 112px；没启用主题就不留这块空白。
+      try {
+        var strip = document.querySelector('.dcc-imgstrip[data-dsh-plugin="dsh-connect-credits"]');
+        if (strip) strip.style.right = claudeActive ? '' : 'var(--dcc-strip-right,0px)';
+      } catch (error) { /* ignore */ }
+      if (claudeActive === wasClaude) return false;
+      if (!claudeActive) clearThemeHacks();
+      else {
+        applyModelTags();
+        applyKeywordHighlight();
+        applyProviderCredits(store.get());
+      }
+      return true;
+    }
+
+    function involvesOptionalNodes(record) {
+      var list = [];
+      if (record.addedNodes && record.addedNodes.length) list = list.concat(Array.prototype.slice.call(record.addedNodes));
+      if (record.removedNodes && record.removedNodes.length) list = list.concat(Array.prototype.slice.call(record.removedNodes));
+      for (var index = 0; index < list.length; index += 1) {
+        var node = list[index];
+        if (!node || node.nodeType !== 1) continue;
+        var selector = '.dsh-mcp-quick, .dsh-mcp-fab, .dsh-mcp-menu, [data-mobile-nav], [data-dsh-claude-part], .dsh-claude-model-popover';
+        if (node.matches && node.matches(selector)) return true;
+        if (node.querySelector && node.querySelector(selector)) return true;
+      }
+      return false;
+    }
+
+    // 一段样式一个 <style>：依赖变化时只改自己的那一段，不重插基础样式。
+    function installOptionalStyles(ctx) {
+      var roles = ['claude', 'armory', 'pocket'];
+      optionalStyleNodes = {};
+      for (var index = 0; index < roles.length; index += 1) {
+        var node = document.createElement('style');
+        node.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
+        node.setAttribute('data-dcc-role', roles[index]);
+        document.head.appendChild(node);
+        optionalStyleNodes[roles[index]] = node;
+      }
+      syncOptionalStyles();
+      var offTheme = null;
+      if (ctx && typeof ctx.on === 'function') offTheme = ctx.on('theme/change', function () { syncOptionalStyles(); });
+      var observer = typeof MutationObserver === 'function'
+        ? new MutationObserver(function (records) {
+            for (var index = 0; index < records.length; index += 1) {
+              var record = records[index];
+              if (record.type === 'attributes') { syncOptionalStyles(); return; }
+              if (involvesOptionalNodes(record)) { syncOptionalStyles(); return; }
+            }
+          })
+        : null;
+      if (observer) {
+        // 极早加载时 body 可能还没建好：先挂 documentElement，等 body 出现再重算。
+        observer.observe(document.body || document.documentElement, {
+          attributes: true,
+          attributeFilter: ['data-dsh-claude-style', 'data-dsh-claude-palette', 'data-mobile-nav'],
+          childList: true,
+          subtree: true
+        });
+      }
+      window.addEventListener('resize', syncOptionalStyles);
+      return function () {
+        if (offTheme) offTheme();
+        if (observer) observer.disconnect();
+        window.removeEventListener('resize', syncOptionalStyles);
+        for (var role in optionalStyleNodes) {
+          var styleNode = optionalStyleNodes[role];
+          if (styleNode && styleNode.parentNode) styleNode.parentNode.removeChild(styleNode);
+        }
+        optionalStyleNodes = null;
+      };
+    }
+
     // 主视图正在看的会话：uiSession.current.value.key。
     // 兜底认 DOM 上的 data-session-id（手机端主视图第一次挂载时 current 可能还是空的）。
     function currentSessionId(ctx) {
@@ -3170,8 +3437,11 @@ window.__ModuleLoader__.load({
       // 蟹的 stack 锚点 → 蟹的 panel 锚点 → 向上找 _composerStack 祖先 → 退化到卡片。
       function stripHost() {
         var card = document.querySelector('[data-composer-card="true"]');
-        var anchor = document.querySelector('[data-dsh-claude-crab-anchor="stack"]')
-          || document.querySelector('[data-dsh-claude-crab-anchor="panel"]');
+        // 蟹锚点是 claude-style 专属；没启用主题就别去找它，直接走通用兜底。
+        var anchor = claudeActive
+          ? (document.querySelector('[data-dsh-claude-crab-anchor="stack"]')
+            || document.querySelector('[data-dsh-claude-crab-anchor="panel"]'))
+          : null;
         if (anchor) return anchor;
         if (card && card.parentElement) {
           var up = card.parentElement.closest('[class$="_composerStack"]');
@@ -3228,6 +3498,8 @@ window.__ModuleLoader__.load({
         var stripBox = node.getBoundingClientRect();
         var lift = 0;
         var overlays = document.querySelectorAll('.dtp-overlay');
+        // dsh-task-progress 没装 / 没展开时一个浮层都没有，图条保持原位即可。
+        if (overlays.length === 0) return 0;
         for (var index = 0; index < overlays.length; index += 1) {
           var box = overlays[index].getBoundingClientRect();
           if (box.height <= 0 || box.width <= 0) continue;
@@ -4056,6 +4328,8 @@ window.__ModuleLoader__.load({
         alive = true;
         ctxRef = ctx;
         safeEffect(ctx, function () { return requireStyles(); }, 'dsh-connect-credits: styles');
+        // 依赖主题的样式与邻居插件 hack：没装/没启用就整段不注入。
+        safeEffect(ctx, function () { return installOptionalStyles(ctx); }, 'dsh-connect-credits: optional styles');
 
         patch({ shown: readShownFlag() });
 
@@ -4123,6 +4397,8 @@ window.__ModuleLoader__.load({
           }
 
           function placeQuickTrigger() {
+            // 没装 armory 时一颗节点都不该动（observer 会在它装上后再来一次）。
+            if (!armoryActive) return;
             var node = document.querySelector(quickSel);
             var left = document.querySelector(leftSel);
             if (!node || !left) return;
@@ -4173,7 +4449,8 @@ window.__ModuleLoader__.load({
           function sync() {
             var mode = null;
             try { mode = window.localStorage.getItem(ARMORY_ENTRY_KEY); } catch (error) { /* 隐私模式：按有面板入口处理 */ }
-            tag.textContent = mode === 'fab' ? '' : '.dsh-mcp-fab{display:none!important}';
+            // 没装 armory 时不注入这条规则：不是我们的圆钮，别去藏别人的界面。
+            tag.textContent = armoryActiveNow() && mode !== 'fab' ? '.dsh-mcp-fab{display:none!important}' : '';
           }
           sync();
           document.head.appendChild(tag);

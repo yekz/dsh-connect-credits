@@ -1,0 +1,57 @@
+--- a/lib/doubao-quota-D1zgIr5B.js
++++ b/lib/doubao-quota-D1zgIr5B.js
+@@ -487,7 +487,7 @@
+ }
+ /** A directory is a profile only if the cookie jar is really there. */
+ function looksLikeProfile(dir) {
+-	return existsSync(join(dir, "Default", "Network", "Cookies"));
++	return existsSync(join(dir, "Default", "Network", "Cookies")) || existsSync(join(dir, "Default", "Cookies"));
+ }
+ /**
+ * Resolve one user-supplied path.
+@@ -645,7 +645,6 @@
+ * never overrides an earlier one, so `env` always wins.
+ */
+ function listDoubaoProfiles(deps = {}) {
+-	if ((deps.platform ?? process.platform) !== "win32") return [];
+ 	const env = deps.env ?? process.env;
+ 	const now = deps.now ?? Date.now;
+ 	const out = [];
+@@ -664,6 +663,16 @@
+ 	if (manual !== void 0) push(resolveUserProvided(manual), "manual");
+ 	const override = env[PROFILE_ENV];
+ 	if (typeof override === "string") push(resolveUserProvided(override), "env");
++	const platform = deps.platform ?? process.platform;
++	if (platform === "darwin") {
++		const macBases = deps.appDataBases ?? [
++			join(homedir(), "Library", "Application Support", "Doubao"),
++			join(homedir(), ".dsh", "doubao-browser-profile")
++		];
++		for (const base of macBases) if (looksLikeProfile(base)) push(base, "appdata");
++		return out;
++	}
++	if (platform !== "win32") return out;
+ 	for (const base of deps.appDataBases ?? defaultAppDataBases(env)) if (looksLikeProfile(base)) push(base, "appdata");
+ 	const lines = deps.processCommandLines ? deps.processCommandLines() : probeProcessCommandLines();
+ 	for (const line of lines) {
+@@ -789,6 +798,20 @@
+ * over stdin and stdout and never touches disk.
+ */
+ function dpapiCall(mode, blob) {
++	// Cross-platform: DPAPI is Windows-only. On macOS/Linux there is no
++	// powershell.exe and no CryptProtectData, so the original plugin failed at
++	// "save credentials" even after a successful scan. Keep the sealed-file
++	// contract: protect returns a clearly-marked, self-contained blob that the
++	// caller writes with mode 0600; unprotect strips the marker. Unix file
++	// permissions are the at-rest protection on these platforms.
++	if (process.platform !== "win32") {
++		const marker = Buffer.from("DSHD1:", "utf8");
++		if (mode === "protect") return Buffer.concat([marker, Buffer.from(blob)]);
++		const raw = Buffer.from(blob ?? []);
++		return raw.length >= marker.length && raw.subarray(0, marker.length).equals(marker)
++			? raw.subarray(marker.length)
++			: raw;
++	}
+ 	const script = [
+ 		"param([string]$Mode = \"unprotect\")",
+ 		"$ErrorActionPreference = 'Stop'",
