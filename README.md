@@ -1,0 +1,44 @@
+# dsh-connect-credits
+
+> 把各路连接器的余额与积分汇总到 DSH 侧栏底部，顺手收拾几处碍眼的界面样式。
+
+装一个包，侧栏就多一枚积分胶囊。点开按 渠道 → 账号 → 积分 / 即将过期 分组显示。
+
+## 能读取哪些插件的积分
+
+只读取这些插件已经暴露的路由，不自己登录，也不碰它们的账号凭据。没装的插件静默隐藏。
+
+| 来源插件 | 路由 | 读到什么 | 区域 |
+| --- | --- | --- | --- |
+| `dsh-connect-workbuddy` | `GET /plugins/dsh-connect-workbuddy/usage` | 每账号积分、即将过期、当前选中 | `cn` / `global` |
+| `dsh-connect-trae` | `GET /plugins/dsh-connect-trae/usage` | 同上；国际版只列账号 | `cn` / `ai` |
+| `dsh-connect-qoder` | `GET /plugins/dsh-connect-qoder/usage` | 同上 | `cn` / `global` |
+| `dsh-connect-doubao` | `GET /plugins/dsh-connect-doubao/quota` | 可用额度、套餐名、重置信息 | 无 |
+| `our-free-model` | 进程内 `channel-pack` 的 `credits.balances` | 13 个渠道的账号池余额 | 按渠道 |
+
+## 它顺手改了什么
+
+- 输入框下方「标准」「完全权限」两枚胶囊去外框，和输入区其它控件同一视觉重量。
+- 窄屏下左半工具条只在输入时显示，右半边的模型与发送始终可见。
+- 手机上隐藏输入 / 输出词数，把消息间距压平，会话头图标行贴顶。
+- 收掉 `dsh-armory` 的悬浮圆钮，`fab` 档除外。
+- 会话图片条挂在 composerStack 上，40px 缩略图，点开看大图。
+- 模型名四组关键词高亮，配置存在 Host，不在 localStorage。
+- 面板在窄屏可拖动，位置存视口比例。
+- 给 `dsh-claude-style` 的主题 bundle 补 provider/model 属性，升级后自愈。
+
+每条改动的钩子、为什么不换写法，见 [docs/DETAIL.md](docs/DETAIL.md)。
+
+## 安装
+
+```sh
+dsh plugin --profile web add dsh-connect-credits
+```
+
+## 安全前提
+
+积分数据来自用户已登录的连接器路由。本插件不保存账号凭据，不新增免认证端点，也不记日志。
+
+## License
+
+GPL-2.0。原 `dsh-web-mobile` 的移动端适配部分保留其 MIT 许可与版权声明。
