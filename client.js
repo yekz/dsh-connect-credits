@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.0';
+    var BUILD = '1.12.1';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -2451,12 +2451,20 @@ window.__ModuleLoader__.load({
             accounts: accounts
           };
         });
-        window.__DCC_CREDITS__ = {
+        var published = {
           status: state.status || '',
           totals: state.totals || {},
           groups: groups,
           at: Date.now()
         };
+        // 三窗口额度给 dsh-pocket 右侧栏读；读不到就不放这个字段，
+        // 别让它看到 {} 或 0。面板渲染逻辑不在这里。
+        var quota = state && state.goQuota;
+        if (quota && Array.isArray(quota.windows) && quota.windows.length === 3
+          && typeof quota.monthlyHigh === 'boolean') {
+          published.goQuota = quota;
+        }
+        window.__DCC_CREDITS__ = published;
       } catch (e) {}
     }
 

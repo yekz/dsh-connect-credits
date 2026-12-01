@@ -47,8 +47,9 @@ tooltip，不挂 `account.limit`——否则顶部合计会凭空多出「限流
 ### dsh-opencode-go（三窗口循环额度）
 
 `dsh-opencode-go` 不是积分渠道。它的额度来自官方网关的三个循环窗口
-（5 小时 / 每周 / 每月），和上面的积分池不能相加。本插件只读它已经暴露给
-Web 半边的远程 `opencodeGoUsage.read()`，不新增 HTTP 路由、不碰凭据、不记日志。
+（5 小时 / 每周 / 每月），和上面的积分池不能相加。浏览器侧只读它已经暴露的
+远程 `opencodeGoUsage.read()`；Host 侧另开一条只读路由给 App 消费。两端都不碰
+凭据、不记日志。
 
 - 权威字段：`rolling` / `weekly` / `monthly` 各自的 `status`、`percent`、
   `resetsAt`。`percent` 是**已用**百分比：圆环按它填充，圆心显示取整值。
@@ -60,7 +61,30 @@ Web 半边的远程 `opencodeGoUsage.read()`，不新增 HTTP 路由、不碰凭
   不记入 `missingPlugins`，也不把额度画成积分 0。
 - 读数只放在内存 state，不进积分缓存，也不进 `totals`；刷新时和积分源并发读取。
 - 渲染用自有 `dcc-go-*` 类名，颜色取宿主语义 token，避免主题升级冲掉样式。
-- 回归用例在 `test/opencode-quota.test.js`，覆盖解析、钳制、缺窗口、月度阈值与三圆环渲染。
+#### 给 App 的只读额度字段
+
+App（dsh-pocket）右侧栏不读 DOM，读下面两个结构化入口：
+
+- `GET /plugins/dsh-connect-credits/quota`：Host 用
+  `ctx.get('typertGateway').invoke({namespace:'opencodeGoUsage', method:'read', args:{}})`
+  调同一个只读远程。成功回 `200 {ok:true, windows, monthlyHigh}`；服务缺失、
+  调用抛错、返回 `ok:false` 或字段不全都回 `200 {ok:false}`。和 `keywords`
+  路由同级（不做鉴权），响应里没有凭据，也不写日志。
+- `window.__DCC_CREDITS__.goQuota`：`publishCredits()` 把 state 里同形状的
+  `goQuota` 原样发布给 App 读。读不到时**整个字段缺失**，不写 `{}`、不写 0，
+  也不改面板的渲染逻辑。
+- 消费方见到 `{ok:false}`、404 或 `goQuota` 字段缺失，一律隐藏这一节，
+  不画空卡片、不画假 0。
+- `windows` 固定三项，顺序 `rolling`（5 小时）/ `weekly`（每周）/ `monthly`
+  （每月）；每项 `{key, label, percent, level, resetText}`。`percent` 是已用
+  百分比并钳在 0–100，`level` 是 `ok` / `high`（≥80）/ `limited`（≥100 或
+  `rate-limited`）；`monthlyHigh` 表示月度是否进入 `high` / `limited`。
+- 纯归一化放在 `lib/go-quota.mjs`；浏览器侧 `client.js` 内联同一份口径。
+  三仓共用这一份字段契约，改字段要先同步三仓。
+
+- 回归用例：`test/opencode-quota.test.js` 覆盖解析、钳制、缺窗口、月度阈值
+  与三圆环渲染；`test/go-quota.test.js`、`test/quota-route.test.js`、
+  `test/publish-go-quota.test.js` 覆盖 Host 归一化、路由响应与字段发布。
 
 ## 行为
 
@@ -187,6 +211,9 @@ node lib/theme-patch.js           # 立刻修补
 
 实时状态见 `GET /plugins/dsh-connect-credits/theme`（逐项列出每个补丁的
 `patched` / `patchable` / `unrecognized`）。
+
+`quota` 返回 `{ok:true, windows, monthlyHigh}` 或 `{ok:false}`，字段契约见上文
+「dsh-opencode-go」一节。和 `keywords` 同级，不做鉴权；响应里没有凭据，也不写日志。
 
 模型弹层每次打开、每次搜索都是整块重建，行节点全是新的，因此用
 `MutationObserver` 观察 body，只对「新增节点里含模型行」的变化补挂；另有一分钟
@@ -603,13 +630,14 @@ POST 给 Host，本机照旧先写 localStorage，所以 Host 不在/路由缺�
 
 ## 状态查询
 
-Host 半边（`index.js`）只挂了一条只读路由：
+Host 半边（`index.js`）挂了两条只读路由：
 
 ```
 GET /plugins/dsh-connect-credits/theme
+GET /plugins/dsh-connect-credits/quota
 ```
 
-返回主题补丁在启动时的结果（`during`）与此刻的复检结果（`now.state`，
+`theme` 返回主题补丁在启动时的结果（`during`）与此刻的复检结果（`now.state`，
 取值 `missing|unreadable|patched|patchable|unrecognized|error`）。用来确认
 「促销标签 / 关键词高亮依赖的那两个行属性还在不在」，主题升级把它抹掉时
 这里会立刻变成 `patchable`，下次启动自动重打。

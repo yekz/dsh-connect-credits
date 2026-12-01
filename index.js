@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import { inspectTheme, patchThemeOnStartup, resolveThemeEntry } from './lib/theme-patch.js'
+import { quotaResponse } from './lib/go-quota.mjs'
 
 /**
  * Host half.
@@ -23,6 +24,7 @@ import { inspectTheme, patchThemeOnStartup, resolveThemeEntry } from './lib/them
 
 const THEME_PATH = '/plugins/dsh-connect-credits/theme'
 const KEYWORDS_PATH = '/plugins/dsh-connect-credits/keywords'
+const QUOTA_PATH = '/plugins/dsh-connect-credits/quota'
 const KEYWORD_GROUPS = 4
 const MAX_KEYWORD_BODY = 64 * 1024
 
@@ -185,6 +187,24 @@ export function apply(ctx) {
         }
       })
 
+      // 三窗口额度：只读的展示数据，和关键词路由同级鉴权（都不做）。
+      // 网关没装、invoke 失败或字段不全一律 {ok:false}；不记日志、不碰凭据。
+      const disposeQuota = scoped.webServer.register({
+        kind: 'exact',
+        path: QUOTA_PATH,
+        handler: async (req, res) => {
+          if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' })
+          try {
+            const gateway = typeof ctx.get === 'function' ? ctx.get('typertGateway') : null
+            if (!gateway || typeof gateway.invoke !== 'function') return json(res, 200, { ok: false })
+            const result = await gateway.invoke({ namespace: 'opencodeGoUsage', method: 'read', args: {} })
+            return json(res, 200, quotaResponse(result, Date.now()))
+          } catch (error) {
+            return json(res, 200, { ok: false })
+          }
+        }
+      })
+
       // 关键词配置：GET 读权威副本（没有则 404，客户端退回本机缓存），
       // POST 覆盖写入。高亮只是渲染提示，不涉及任何凭据，所以不做鉴权。
       const disposeKeywords = scoped.webServer.register({
@@ -209,6 +229,7 @@ export function apply(ctx) {
 
       return () => {
         disposeKeywords()
+        disposeQuota()
         disposeTheme()
       }
     })
