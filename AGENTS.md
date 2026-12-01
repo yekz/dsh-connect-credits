@@ -1,5 +1,17 @@
 # AGENTS.md — dsh-connect-credits
 
+## 关联仓
+
+四个仓从同一项目拆出，各自独立发版。跨仓改动先到对应仓核对，不在本仓改别人的代码。
+
+| 仓 | 职责 | 本地路径 | GitHub 页面 |
+| --- | --- | --- | --- |
+| dsh-pocket-app | 桌面 Tauri 壳 / Android 原生壳 | `E:\projects\dsh-pocket` | https://github.com/yekz/dsh-pocket-app |
+| dsh-pocket-plugin | DSH 宿主插件、设置页、代理 | `E:\projects\dsh-pocket-plugin` | https://github.com/yekz/dsh-pocket-plugin |
+| dsh-pocket-relay | 自建中转服务端 | `E:\projects\dsh-pocket-relay` | https://github.com/yekz/dsh-pocket-relay |
+| **dsh-connect-credits（本仓）** | 积分与界面样式插件 | `E:\projects\dsh-connect-credits` | https://github.com/yekz/dsh-connect-credits |
+
+
 这个插件改的是宿主输入框上方的「会话图片条」和「看图层」，主文件只有一个
 `client.js`（单文件、原生 JS、无构建步骤）。下面几条是硬约束，改代码前先看。
 

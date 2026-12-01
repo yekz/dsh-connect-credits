@@ -4,6 +4,15 @@
 
 装一个包，侧栏就多一枚积分胶囊。点开按 渠道 → 账号 → 积分 / 即将过期 分组显示。
 
+## 相关仓库
+
+本仓是四个独立仓之一，各自有 GitHub 页面：
+
+- [dsh-pocket-app](https://github.com/yekz/dsh-pocket-app) — 桌面 Tauri 壳 / Android 原生壳
+- [dsh-pocket-plugin](https://github.com/yekz/dsh-pocket-plugin) — DSH 宿主插件、设置页、代理
+- [dsh-pocket-relay](https://github.com/yekz/dsh-pocket-relay) — 自建中转服务端
+- **dsh-connect-credits（本仓）** — 积分与界面样式插件
+
 ## 能读取哪些插件的积分
 
 只读取这些插件已经暴露的路由，不自己登录，也不碰它们的账号凭据。没装的插件静默隐藏。
