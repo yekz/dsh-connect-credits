@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.11.34';
+    var BUILD = '1.12.0';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -179,6 +179,27 @@ window.__ModuleLoader__.load({
       '.dcc-foot{justify-content:flex-end}',
       '.dcc-foot span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       '.dcc-foot span:last-child{flex:0 0 auto}',
+      // ── OpenCode Go 三窗口额度 ────────────────────────────────────────────
+      // 自有 dcc-go-* 前缀，避开主题哈希类；百分比只画在圆环与文字里，不挤积分行。
+      '.dcc-goquota{border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:8px;padding:10px;margin-bottom:9px;background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1))}',
+      '.dcc-go-head{display:flex;align-items:baseline;gap:6px;margin-bottom:12px}',
+      '.dcc-go-name{font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-primary)}',
+      '.dcc-go-stamp{margin-left:auto;font-size:10px;white-space:nowrap;color:var(--dsw-alias-label-secondary)}',
+      '.dcc-go-rings{display:flex;align-items:flex-start;gap:8px}',
+      '.dcc-go-ring-item{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}',
+      '.dcc-go-ring{--dcc-go-tone:var(--dsw-alias-brand-primary, #d97757);--dcc-go-track:color-mix(in srgb, var(--dsw-alias-label-tertiary, #70686a) 16%, transparent);position:relative;width:60px;height:60px;border-radius:50%;background:conic-gradient(var(--dcc-go-tone) calc(var(--p) * 1%), var(--dcc-go-track) 0);display:grid;place-items:center}',
+      '.dcc-go-ring[data-level="high"]{--dcc-go-tone:var(--dsw-alias-state-warn-primary, #e08a00)}',
+      '.dcc-go-ring[data-level="limited"]{--dcc-go-tone:var(--dsw-alias-state-error-primary, #b31d28)}',
+      '.dcc-go-ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1))}',
+      '.dcc-go-num{position:relative;z-index:1;display:flex;align-items:baseline;gap:1px;font-variant-numeric:tabular-nums}',
+      '.dcc-go-num b{font-size:14px;font-weight:600;color:var(--dsw-alias-label-primary)}',
+      '.dcc-go-num small{font-size:9px;color:var(--dsw-alias-label-secondary)}',
+      '.dcc-go-label{font-size:10.5px;font-weight:500;white-space:nowrap;color:var(--dsw-alias-label-primary)}',
+      '.dcc-go-reset{font-size:9px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary)}',
+      '.dcc-go-alert{margin-top:10px;padding:5px 7px;border-radius:6px;font-size:10px;color:var(--dsw-alias-state-error-primary, #b31d28);background:color-mix(in srgb, var(--dsw-alias-state-error-primary, #b31d28) 12%, transparent)}',
+      '.dcc-go-wait{text-align:center;font-size:10px;color:var(--dsw-alias-label-secondary)}',
+      '.dcc-go-skeleton{display:flex;gap:8px;justify-content:center;padding:8px 0}',
+      '.dcc-go-skeleton i{display:block;width:52px;height:52px;border-radius:50%;background:var(--dcc-go-track)}',
 
       // ── 模型列表里的促销胶囊 ──────────────────────────────────────────────
       // 主题的模型选择器只有「名字（已含 · x0.00）」和主题自己的峰谷胶囊，
@@ -482,6 +503,8 @@ window.__ModuleLoader__.load({
       failures: cached && Array.isArray(cached.failures) ? cached.failures.length : 0,
       // 没装的依赖插件（{entry,label}[]）：只提示安装，不计入 failures。
       missingPlugins: [],
+      // dsh-opencode-go 三窗口额度：读不到就是 null，整卡不画；不进积分缓存。
+      goQuota: null,
       freeModel: 'idle',
       freeModelReason: null,
       build: BUILD
@@ -754,6 +777,67 @@ window.__ModuleLoader__.load({
       var clock = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
       if (at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate()) return clock;
       return (at.getMonth() + 1) + '-' + at.getDate() + ' ' + clock;
+    }
+
+    // ── dsh-opencode-go 三窗口额度 ──────────────────────────────────────────
+    // 官方远程 opencodeGoUsage.read() 给 rolling / weekly / monthly 的已用百分比。
+    // 它和积分是两套口径：不进 totals，也不写进积分缓存；读不到就整卡不画。
+    var GO_QUOTA_WINDOWS = [
+      { key: 'rolling', label: '5 小时' },
+      { key: 'weekly', label: '每周' },
+      { key: 'monthly', label: '每月' }
+    ];
+
+    function goResetText(resetMs, nowMs) {
+      var left = resetMs - nowMs;
+      if (!(left > 0)) return '即将重置';
+      var minutes = Math.ceil(left / 60000);
+      if (minutes < 60) return minutes + 'm 重置';
+      var hours = Math.floor(minutes / 60);
+      var rest = minutes % 60;
+      if (hours < 24) return (rest === 0 ? hours + 'h' : hours + 'h' + rest) + ' 重置';
+      return Math.ceil(hours / 24) + 'd 重置';
+    }
+
+    function normalizeGoQuota(input, nowMs) {
+      if (!input || typeof input !== 'object') return null;
+      var windows = [];
+      for (var index = 0; index < GO_QUOTA_WINDOWS.length; index += 1) {
+        var def = GO_QUOTA_WINDOWS[index];
+        var row = input[def.key];
+        if (!row || typeof row !== 'object') return null;
+        if (typeof row.percent !== 'number' || !isFinite(row.percent)) return null;
+        if (typeof row.resetsAt !== 'string') return null;
+        var resetMs = Date.parse(row.resetsAt);
+        if (!isFinite(resetMs)) return null;
+        var percent = Math.min(100, Math.max(0, row.percent));
+        var level = row.status === 'rate-limited' || percent >= 100 ? 'limited'
+          : percent >= 80 ? 'high' : 'ok';
+        windows.push({
+          key: def.key,
+          label: def.label,
+          percent: percent,
+          level: level,
+          resetText: goResetText(resetMs, nowMs)
+        });
+      }
+      return { windows: windows, monthlyHigh: windows[2].level !== 'ok', at: nowMs };
+    }
+
+    function goQuotaFromResult(result, nowMs) {
+      if (!result || result.ok === false || !result.value) return null;
+      return normalizeGoQuota(result.value, nowMs);
+    }
+
+    async function readGoQuota() {
+      var remote = clientService(ctxRef, 'remote');
+      var usage = remote && remote.opencodeGoUsage;
+      if (!usage || typeof usage.read !== 'function') return null;
+      try {
+        return goQuotaFromResult(await usage.read(), Date.now());
+      } catch (error) {
+        return null;
+      }
     }
 
     // 一个账号当前的限流结论；冷却已过或压根没限流就返回 null。
@@ -2105,6 +2189,8 @@ window.__ModuleLoader__.load({
       refreshing = true;
       patch({ status: store.get().status === 'ready' ? 'refreshing' : 'loading' });
       try {
+        // 额度走 opencode-go 自己的只读远程，和积分源并发读取；它失败只影响额度卡。
+        var quotaPromise = readGoQuota();
         var results = await Promise.all(SOURCES.map(readSource));
         var traeCatalog = await readTraeCatalog(force === true);
         var freeModel = await readFreeModel();
@@ -2126,6 +2212,7 @@ window.__ModuleLoader__.load({
           if (extra && !extra.missingPlugin) extras.push(extra);
         }
         var built = buildGroups(results, extras);
+        var goQuota = await quotaPromise;
         if (!alive) return;
         modelTags = buildModelTags(results, [{ provider: 'trae', models: traeCatalog }]);
         modelLimits = buildModelLimits(results, Date.now());
@@ -2137,6 +2224,7 @@ window.__ModuleLoader__.load({
           totals: built.totals,
           failures: built.failures,
           missingPlugins: missing,
+          goQuota: goQuota,
           freeModel: freeModel.ok ? 'ready' : 'unavailable',
           freeModelReason: freeModel.ok ? null : freeModel.reason,
           updatedAt: Date.now(),
@@ -2390,6 +2478,44 @@ window.__ModuleLoader__.load({
       return '这些数据源依赖其它插件；未安装时只隐藏对应渠道，不会报错：\n' + entries.join('\n');
     }
 
+
+    // 三圆环只画在展开态；读不到额度就返回 null，整块不出现。
+    function goQuotaNode(quota, stamp, loading) {
+      if (!quota && !loading) return null;
+      var card = make('div', 'dcc-goquota');
+      var head = make('div', 'dcc-go-head');
+      head.appendChild(make('span', 'dcc-go-name', 'OpenCode Go'));
+      if (stamp) head.appendChild(make('span', 'dcc-go-stamp', stamp + ' 更新'));
+      card.appendChild(head);
+      if (loading) {
+        card.appendChild(make('div', 'dcc-go-wait', '正在读取三窗口额度'));
+        var skeleton = make('div', 'dcc-go-skeleton');
+        for (var index = 0; index < GO_QUOTA_WINDOWS.length; index += 1) skeleton.appendChild(make('i'));
+        card.appendChild(skeleton);
+        return card;
+      }
+      var rings = make('div', 'dcc-go-rings');
+      for (var rowIndex = 0; rowIndex < quota.windows.length; rowIndex += 1) {
+        var row = quota.windows[rowIndex];
+        var item = make('div', 'dcc-go-ring-item');
+        var ring = make('div', 'dcc-go-ring');
+        ring.setAttribute('role', 'img');
+        ring.setAttribute('aria-label', row.label + '已用 ' + Math.round(row.percent) + '%');
+        if (row.level !== 'ok') ring.setAttribute('data-level', row.level);
+        ring.style.setProperty('--p', String(row.percent));
+        var num = make('span', 'dcc-go-num');
+        num.appendChild(make('b', null, String(Math.round(row.percent))));
+        num.appendChild(make('small', null, '%'));
+        ring.appendChild(num);
+        item.appendChild(ring);
+        item.appendChild(make('span', 'dcc-go-label', row.label));
+        item.appendChild(make('span', 'dcc-go-reset', row.resetText));
+        rings.appendChild(item);
+      }
+      card.appendChild(rings);
+      if (quota.monthlyHigh) card.appendChild(make('div', 'dcc-go-alert', '月度额度已用 ' + Math.round(quota.windows[2].percent) + '%'));
+      return card;
+    }
     function renderPanel(node, state) {
       // 放在最开头：collapsed + 手机布局会提前 return，放末尾就永远轮不到。
       publishCredits(state);
@@ -2525,6 +2651,10 @@ window.__ModuleLoader__.load({
           total.appendChild(expiringWrap);
         }
         node.appendChild(total);
+
+        var quotaStamp = state.updatedAt ? new Date(state.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : null;
+        var quotaCard = goQuotaNode(state.goQuota, quotaStamp, state.status === 'loading' || state.status === 'idle');
+        if (quotaCard) node.appendChild(quotaCard);
 
         if (state.groups.length > 0) {
           var colhead = make('div', 'dcc-colhead');

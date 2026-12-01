@@ -44,6 +44,24 @@ Trae 的有效区域是 `cn` 与 `ai`（国际版）；`region=global` 返回 `u
 复用面板渲染与合计。豆包不是按次限流的免费模型渠道，所以重置信息只进
 tooltip，不挂 `account.limit`——否则顶部合计会凭空多出「限流」计数。
 
+### dsh-opencode-go（三窗口循环额度）
+
+`dsh-opencode-go` 不是积分渠道。它的额度来自官方网关的三个循环窗口
+（5 小时 / 每周 / 每月），和上面的积分池不能相加。本插件只读它已经暴露给
+Web 半边的远程 `opencodeGoUsage.read()`，不新增 HTTP 路由、不碰凭据、不记日志。
+
+- 权威字段：`rolling` / `weekly` / `monthly` 各自的 `status`、`percent`、
+  `resetsAt`。`percent` 是**已用**百分比：圆环按它填充，圆心显示取整值。
+- 三个窗口缺一个就整块不画。只画两个会让人误以为第三个没有消耗。
+- `status = rate-limited` 或 `percent ≥ 100` 记 `limited`；`percent ≥ 80` 记 `high`。
+  月度到 `high` / `limited` 时，在卡片底部补一条「月度额度已用 N%」。
+- 重置时间由 `resetsAt` 减当前时间算倒计时；已经过去的写「即将重置」。
+- 插件没装、远程不可用、读取失败或字段非法时一律返回 null，整卡静默隐藏。
+  不记入 `missingPlugins`，也不把额度画成积分 0。
+- 读数只放在内存 state，不进积分缓存，也不进 `totals`；刷新时和积分源并发读取。
+- 渲染用自有 `dcc-go-*` 类名，颜色取宿主语义 token，避免主题升级冲掉样式。
+- 回归用例在 `test/opencode-quota.test.js`，覆盖解析、钳制、缺窗口、月度阈值与三圆环渲染。
+
 ## 行为
 
 - 侧边栏底部胶囊显示全部账号的积分合计；有临期积分时带一个橙色圆点。
