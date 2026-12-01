@@ -1,4 +1,13 @@
-# dsh-connect-credits
+<h1 align="center" style="display:flex;justify-content:center;align-items:center;gap:12px;margin:0">
+  <img src="icon.svg" alt="dsh-connect-credits 图标" width="48" height="48">
+  <span>dsh-connect-credits</span>
+</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/v/dsh-connect-credits" alt="npm version"></a>
+  <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/dm/dsh-connect-credits" alt="npm downloads"></a>
+  <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/l/dsh-connect-credits" alt="license"></a>
+</p>
 
 > 把各路连接器的余额与积分汇总到 DSH 侧栏底部，顺手收拾几处碍眼的界面样式。
 
