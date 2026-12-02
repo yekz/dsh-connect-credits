@@ -65,4 +65,4 @@ dsh plugin --profile web add dsh-connect-credits
 
 ## License
 
-GPL-2.0。原 `dsh-web-mobile` 的移动端适配部分保留其 MIT 许可与版权声明。
+GPL-2.0。
