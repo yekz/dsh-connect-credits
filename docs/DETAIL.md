@@ -68,8 +68,8 @@ App（dsh-pocket）右侧栏不读 DOM，读下面两个结构化入口：
 - `GET /plugins/dsh-connect-credits/quota`：Host 用
   `ctx.get('typertGateway').invoke({namespace:'opencodeGoUsage', method:'read', args:{}})`
   调同一个只读远程。成功回 `200 {ok:true, windows, monthlyHigh}`；服务缺失、
-  调用抛错、返回 `ok:false` 或字段不全都回 `200 {ok:false}`。和 `keywords`
-  路由同级（不做鉴权），响应里没有凭据，也不写日志。
+  调用抛错、返回 `ok:false` 或字段不全都回 `200 {ok:false}`。和另外两条 Host
+  路由一样走宿主准入（见下），响应里没有凭据，也不写日志。
 - `window.__DCC_CREDITS__.goQuota`：`publishCredits()` 把 state 里同形状的
   `goQuota` 原样发布给 App 读。读不到时**整个字段缺失**，不写 `{}`、不写 0，
   也不改面板的渲染逻辑。
@@ -213,7 +213,15 @@ node lib/theme-patch.js           # 立刻修补
 `patched` / `patchable` / `unrecognized`）。
 
 `quota` 返回 `{ok:true, windows, monthlyHigh}` 或 `{ok:false}`，字段契约见上文
-「dsh-opencode-go」一节。和 `keywords` 同级，不做鉴权；响应里没有凭据，也不写日志。
+「dsh-opencode-go」一节。和另外两条 Host 路由一样走宿主准入；响应里没有凭据，也不写日志。
+
+## 宿主准入
+
+`theme` / `quota` / `keywords` 三条 Host 路由都声明 `auth: 'required'`，并在 handler
+入口调用 `connection.admit(req)`（方法形式，保留宿主服务的 `this`）。拒绝时按宿主
+给的状态码回 401 / 403 / 503，handler 不读下游数据；拿不到 `connection` 时 fail closed。
+`package.json` 的 `engines.dsh` 下限是 `0.2.3-0`，旧版宿主不会加载本插件，因此不会
+退回无准入的路由。App 经 dsh-pocket 代理访问这些路由时，也要带宿主的会话 Cookie。
 
 模型弹层每次打开、每次搜索都是整块重建，行节点全是新的，因此用
 `MutationObserver` 观察 body，只对「新增节点里含模型行」的变化补挂；另有一分钟

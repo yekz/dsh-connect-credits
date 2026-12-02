@@ -16,6 +16,7 @@ const ctx = {
   inject(names, factory) {
     factory({
       effect: task => task(),
+      connection: { admit: () => ({ peer: {} }) },
       webServer: { register(route) { routes.set(route.path, route.handler); return () => {} } }
     })
   }

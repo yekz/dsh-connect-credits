@@ -28,6 +28,13 @@ const QUOTA_PATH = '/plugins/dsh-connect-credits/quota'
 const KEYWORD_GROUPS = 4
 const MAX_KEYWORD_BODY = 64 * 1024
 
+/** 宿主准入拒绝：回原始状态码，不把业务读数透出去。 */
+function reject(res, status) {
+  const text = status === 401 ? 'unauthorized' : status === 403 ? 'forbidden' : 'service unavailable'
+  res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+  res.end(text)
+}
+
 function json(res, status, payload) {
   const body = JSON.stringify(payload)
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
@@ -155,13 +162,31 @@ export function apply(ctx) {
     return () => clearInterval(timer)
   }, 'dsh-connect-credits: theme patch')
 
-  ctx.inject(['webServer'], scoped => {
+  ctx.inject(['webServer', 'connection'], scoped => {
     scoped.effect(() => {
+      // 三条 Host 路由都过宿主准入。webServer 按 auth: required 做源与凭据检查，
+      // 这里再显式调用 connection.admit(req)，拒绝时 handler 不碰下游数据。
+      // 必须以方法形式调用（内部读 this.trustedHosts / this.authentication）；
+      // 拿不到 connection 时 fail closed，不给旧宿主留匿名入口。
+      const admissionRejection = req => {
+        const connection = scoped.connection
+        if (!connection || typeof connection.admit !== 'function') return 403
+        try {
+          const admission = connection.admit(req)
+          return admission && typeof admission.rejection === 'number' ? admission.rejection : undefined
+        } catch {
+          return 403
+        }
+      }
+
       // 主题补丁状态：外部可据此确认「重开界面后促销标签是否生效」。
       const disposeTheme = scoped.webServer.register({
         kind: 'exact',
         path: THEME_PATH,
+        auth: 'required',
         handler: async (req, res) => {
+          const rejection = admissionRejection(req)
+          if (rejection !== undefined) return reject(res, rejection)
           if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' })
           const entry = resolveThemeEntry(ctx)
           let live = inspectTheme(entry)
@@ -187,12 +212,15 @@ export function apply(ctx) {
         }
       })
 
-      // 三窗口额度：只读的展示数据，和关键词路由同级鉴权（都不做）。
+      // 三窗口额度：只读的展示数据，和另外两条路由一样走宿主准入。
       // 网关没装、invoke 失败或字段不全一律 {ok:false}；不记日志、不碰凭据。
       const disposeQuota = scoped.webServer.register({
         kind: 'exact',
         path: QUOTA_PATH,
+        auth: 'required',
         handler: async (req, res) => {
+          const rejection = admissionRejection(req)
+          if (rejection !== undefined) return reject(res, rejection)
           if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' })
           try {
             const gateway = typeof ctx.get === 'function' ? ctx.get('typertGateway') : null
@@ -206,11 +234,14 @@ export function apply(ctx) {
       })
 
       // 关键词配置：GET 读权威副本（没有则 404，客户端退回本机缓存），
-      // POST 覆盖写入。高亮只是渲染提示，不涉及任何凭据，所以不做鉴权。
+      // POST 覆盖写入。高亮只是渲染提示，但仍走宿主准入，不接受匿名写入。
       const disposeKeywords = scoped.webServer.register({
         kind: 'exact',
         path: KEYWORDS_PATH,
+        auth: 'required',
         handler: async (req, res) => {
+          const rejection = admissionRejection(req)
+          if (rejection !== undefined) return reject(res, rejection)
           if (req.method === 'GET') {
             const saved = readKeywords()
             if (!saved) return json(res, 404, { error: 'not configured' })
