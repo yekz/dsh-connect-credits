@@ -6,15 +6,35 @@
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/l/dsh-connect-credits" alt="license"></a>
 </p>
 
-> 一个独立的 DSH 插件。把 WorkBuddy、Trae、Qoder、豆包等连接器账号的积分与临期积分，以及 dsh-opencode-go 的 5 小时/每周/每月三窗口额度，汇总到侧栏，一处看全。
+> 鸡蛋领多了，最气的不是没领到，是太多账号渠道领了，过期了都不知道 🧺
+>
+> 一个独立的 DSH 插件。把 WorkBuddy、Trae、Qoder、豆包等连接器账号的积分与临期积分，以及 dsh-opencode-go 的 5 小时 / 每周 / 每月三窗口额度，汇总到侧栏，一处看全。
 
 ## 功能亮点
 
-- **积分汇总。** 各连接器账号的积分与即将过期积分，按渠道 → 账号分组显示，合计与临期一眼看到。没装的插件静默隐藏，不画空卡片。
-- **临期提醒。** 侧栏面板逐账号列出积分与即将过期积分，临期数值用橙色标出。面板收起后呈一行药丸，点开即可查看明细。
-- **不碰凭据。** 只读连接器已经暴露的路由，不自己登录、不保存账号凭据、不新增免认证端点、不记日志。
-- **界面收口。** 输入框胶囊去外框、窄屏工具条精简、手机端隐藏词数、会话图片条、模型名关键词高亮、可拖动积分面板。
-- **主题适配。** 给 `dsh-claude-style` 主题补 provider/model 属性，升级后自愈。
+1️⃣ **蛋散在好几个窝里，每个窝还不止一个账号** 🧺
+
+各连接器账号的积分与即将过期积分，按渠道 → 账号分组显示，合计与临期一眼看到。没装的插件静默隐藏，不画空卡片。
+
+2️⃣ **过期了都不知道，才是真亏** 🥚
+
+侧栏面板逐账号列出积分与即将过期积分，临期数值用橙色标出。面板收起后呈一行药丸，点开即可查看明细。
+
+3️⃣ **被限流的窝，提前喊一声** ⏳
+
+面板直接读连接器上游的探测结论：限流、拥堵、排队、耗尽，带恢复倒计时。模型行只在所有账号真用不了时才挂胶囊。
+
+4️⃣ **蛋是连接器签到攒的，本插件不代劳** 🔒
+
+只读连接器已经暴露的路由，不自己登录、不模拟签到、不保存账号凭据、不新增免认证端点、不记日志。
+
+5️⃣ **手机上也能数蛋** 📱
+
+同时安装 dsh-pocket-plugin 与 dsh-pocket-app 时，积分快照自动同步到手机端右栏。本插件独立工作，不依赖 dsh-pocket。
+
+6️⃣ **顺手收拾界面** ✨
+
+输入框胶囊去外框、窄屏工具条精简、手机端隐藏词数、会话图片条、模型名关键词高亮、可拖动积分面板。模型列表的促销胶囊、服务商分组头显示的积分、模型名关键词高亮都依赖 `dsh-claude-style` 主题；主题未启用时不注入。补丁随主题升级自愈。
 
 ## 截图
 
@@ -38,7 +58,41 @@
 - **额度字段**：`GET /plugins/dsh-connect-credits/quota` 给 App 提供只读额度；`window.__DCC_CREDITS__.goQuota` 同步同形状数据。读不到时整个字段缺失，消费方隐藏该节，不画假 0。
 - **配置权威**：关键词高亮配置在 `$DSH_HOME/dsh-connect-credits/keywords.json`，各客户端共用一份。localStorage 降级为本机缓存。
 
-每条样式改动的钩子见 [docs/DETAIL.md](docs/DETAIL.md)。
+每条样式改动的钩子见 [docs/DETAIL.md](docs/DETAIL.md)。支持与依赖的插件清单见下一节。
+
+## 插件支持与依赖
+
+本插件自己不产数据，也不画宿主界面。下面这些插件提供数据或界面钩子。缺依赖一律降级：静默隐藏、不报错、不画空卡片、不画假 0。
+
+**样式相关的能力全都依赖 `dsh-claude-style` 主题。** 模型列表的促销胶囊、服务商分组头显示的积分、模型名关键词高亮，以及会话统计条的词数收起、运行圆点改色，都要先确认主题已启用。绑定靠主题行元素上的 `data-dsh-claude-provider` / `data-dsh-claude-model` 两个属性；属性由本插件的主题补丁在运行时补上，主题升级后补丁会自愈。主题切走时清空已注入的样式。
+
+### 积分与额度来源
+
+| 插件 | 提供什么 | 本插件读什么 |
+| --- | --- | --- |
+| `dsh-connect-workbuddy` | 账号积分 | `GET /plugins/dsh-connect-workbuddy/usage`（`region=cn` 或 `global`），含积分、临期、促销、限流探测 |
+| `dsh-connect-trae` | 账号积分 | `GET /plugins/dsh-connect-trae/usage`（`region=cn` 或 `ai`），国际版按订阅制、积分列显示 `—` |
+| `dsh-connect-qoder` | 账号积分 | `GET /plugins/dsh-connect-qoder/usage`（`region=cn` 或 `global`） |
+| `dsh-connect-doubao` | 单账号额度 | `GET /plugins/dsh-connect-doubao/quota`，`available` 当积分，`resetsAt` 进重置提示 |
+| `dsh-opencode-go` | 三窗口循环额度 | 只读 `rolling` / `weekly` / `monthly`，与积分池不相加；缺一个窗口整块不画 |
+| `our-free-model` | 免费模型渠道 | 经 `channel-pack` RPC 读渠道池余额，按 `ofm:<id>` 分组 |
+
+### 界面样式钩子
+
+| 插件 | 依赖信号 | 本插件的改动 |
+| --- | --- | --- |
+| **`dsh-claude-style`** | `body[data-dsh-claude-style]` | 模型行促销胶囊、分组头积分徽标、模型名关键词高亮、会话统计条词数收起、输入区两行间距、运行圆点改主题色 |
+| `dsh-armory` | `.dsh-mcp-*` 节点或入口档位键 | 收掉右下角 `.dsh-mcp-fab` 悬浮圆钮；`fab` 档是唯一入口时不收 |
+| `dsh-task-progress` | `.dtp-overlay` | 任务清单与会话图片条撞位时把图条抬起来 |
+| `dsh-pocket` | `[data-mobile-nav="frame"]` | 手机框架专属样式，桌面不生效 |
+| `dsh-mobile-plugin` | 会话事件里的图片块 | 图片条按它的口径取附件字节，不自己开路由 |
+
+### 手机端配合
+
+| 插件 | 提供什么 |
+| --- | --- |
+| `dsh-pocket-plugin` | 在 Node 侧聚合积分快照，供 App 右栏显示 |
+| `dsh-pocket-app` | 手机端 App，显示同步过来的积分与额度 |
 
 ## 安装
 
