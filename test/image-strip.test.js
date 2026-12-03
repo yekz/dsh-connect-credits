@@ -128,7 +128,10 @@ test('无 dsh-claude-style 时图条仍浮出，但顶开上方内容不遮挡',
   assert.match(source, /\[data-composer-card="true"\]\[data-dcc-strip-space="true"\]\{[^}]*margin-top:var\(--dcc-strip-space,0px\)/)
   assert.match(source, /function applyStripSpace\(card, node\)/)
   assert.match(source, /getBoundingClientRect\(\)\.height/)
-  assert.match(source, /if \(h <= 0 \|\| h === lastSpace\) return/)
+  // 切会话会换 card 节点，lastSpace 必须连带记录 card；否则新卡没属性却因高度相同被跳过。
+  assert.match(source, /if \(h <= 0 \|\| \(spaceCard === card && h === lastSpace\)\) return/)
+  assert.match(source, /spaceCard = card/)
+  assert.match(source, /spaceCard = null/)
   assert.match(source, /card\.setAttribute\('data-dcc-strip-space', 'true'\)/)
   assert.match(source, /card\.style\.setProperty\('--dcc-strip-space', h \+ 'px'\)/)
   assert.match(source, /node\.style\.display = 'flex';[\s\S]{0,200}applyStripSpace\(card, node\)/)

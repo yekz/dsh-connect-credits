@@ -3686,17 +3686,22 @@ window.__ModuleLoader__.load({
       // 给卡片加同高的 margin-top，把上方内容顶下去——图条占的是这段空白。
       // 只在无主题时做：主题启用时上方那块横带本来就是像素蟹的，不用顶。
       var lastSpace = -1;
+      var spaceCard = null;
       function applyStripSpace(card, node) {
         if (claudeActive || !card) {
           if (card && card.hasAttribute('data-dcc-strip-space')) {
             card.removeAttribute('data-dcc-strip-space');
             card.style.removeProperty('--dcc-strip-space');
-            lastSpace = -1;
           }
+          spaceCard = null;
+          lastSpace = -1;
           return;
         }
         var h = Math.round(node.getBoundingClientRect().height);
-        if (h <= 0 || h === lastSpace) return;
+        // 切会话会重建 card 节点：即使高度一样，新卡也必须重新写一次属性，
+        // 否则 margin-top 没挂上，图条就压住进度条。缓存要连带记住是哪张卡。
+        if (h <= 0 || (spaceCard === card && h === lastSpace)) return;
+        spaceCard = card;
         lastSpace = h;
         card.setAttribute('data-dcc-strip-space', 'true');
         card.style.setProperty('--dcc-strip-space', h + 'px');
