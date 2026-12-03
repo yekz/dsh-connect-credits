@@ -491,6 +491,13 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
   `bottom:100%` 只到卡片顶边，条子横向跨进卡片顶部的任务行/附件区 —— 真机上看起来
   就是「图片压住任务列表」。挂 `composerStack` 才和蟹一样，底边落在 stack 顶
   （实测两者底边只差 1px），任务行在卡片内部、碰不到条子。
+- **无主题时不能浮出**：上面「和蟹同一宿主」只在 `dsh-claude-style` 启用时成立。默认主题没有蟹，
+   `stripHost` 经 `_composerStack` 兜底时顶边低于卡片上沿，图条仍用 `bottom:100%`
+   就落进上方会话/任务行的高度带、把内容压住（默认主题实测）。所以 `claudeActive=false`
+   时直接退回 `[data-composer-card]`，并写 `data-dcc-strip-layout="card"`：CSS 取消
+   `position:absolute` / `bottom` / `transform` 抬升，改成卡片内正常流，占一行、不遮挡；
+   整块 `pointer-events:auto`（没有列表要穿透）。`syncOptionalStyles` 在主题切换时立刻
+   改写这个属性，不等 1.5s tick。判据是「主题关掉后图条不浮出卡片」。
 - **横向对齐卡片内沿**：宿主 `composerStack` 比 card 左右各宽一圈
   （`--dsh-composer-side-clearance`，实测 16px）。裸用 `left:0` 会让条子左端跑到卡片
   左沿之外、缩略图被屏幕边裁掉（真机实测过）。所以 `ensureStrip` 每轮用实测 rect 写

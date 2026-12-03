@@ -282,6 +282,11 @@ window.__ModuleLoader__.load({
       '.dcc-imgstrip-thumb[data-ready="true"]{opacity:1;cursor:zoom-in}',
       '.dcc-imgstrip-thumb:hover{border-color:var(--dsw-alias-brand-primary, #d97757)}',
       '@media (max-width:767px){.dcc-imgstrip-thumb{width:34px;height:34px}.dcc-imgstrip{right:calc(var(--dcc-strip-right,0px) + 96px);gap:5px}}',
+      // 无 dsh-claude-style 时宿主退回 composer 卡片内层，图条不能再浮出：
+      // 卡片上沿之外那条横带是像素蟹专用，默认主题没有蟹、composerStack 顶边也低，
+      // 浮出去就会压住上方的会话/任务行（默认主题实测）。改成卡片内正常流，
+      // 图条占一行、不遮挡；整块吃事件（没有列表要穿透），也不再需要任务清单抬升。
+      '.dcc-imgstrip[data-dcc-strip-layout="card"]{position:static;left:auto;right:auto;bottom:auto;transform:none;pointer-events:auto;overflow-x:auto;padding:6px 0 2px;gap:6px}',
 
       // 点缩略图在页面内看大图。不用 window.open：Electron 里那个新窗口没有插件样式、
       // 还会把焦点从对话上抢走（用户反馈「点了没反应」多半是窗口开在别处/被拦了）。
@@ -3312,7 +3317,11 @@ window.__ModuleLoader__.load({
       // 图片条右侧原本给主题的像素蟹留了 112px；没启用主题就不留这块空白。
       try {
         var strip = document.querySelector('.dcc-imgstrip[data-dsh-plugin="dsh-connect-credits"]');
-        if (strip) strip.style.right = claudeActive ? '' : 'var(--dcc-strip-right,0px)';
+        if (strip) {
+          strip.style.right = claudeActive ? '' : 'var(--dcc-strip-right,0px)';
+          // 主题切换后布局变体要立刻跟上：无主题改卡片内、不浮出，别等 1.5s tick。
+          strip.setAttribute('data-dcc-strip-layout', claudeActive ? 'float' : 'card');
+        }
       } catch (error) { /* ignore */ }
       if (claudeActive === wasClaude) return false;
       if (!claudeActive) clearThemeHacks();
@@ -3575,11 +3584,12 @@ window.__ModuleLoader__.load({
       // 蟹的 stack 锚点 → 蟹的 panel 锚点 → 向上找 _composerStack 祖先 → 退化到卡片。
       function stripHost() {
         var card = document.querySelector('[data-composer-card="true"]');
-        // 蟹锚点是 claude-style 专属；没启用主题就别去找它，直接走通用兜底。
-        var anchor = claudeActive
-          ? (document.querySelector('[data-dsh-claude-crab-anchor="stack"]')
-            || document.querySelector('[data-dsh-claude-crab-anchor="panel"]'))
-          : null;
+        // 蟹锚点是 claude-style 专属。没启用主题时浮在宿主上沿之外会压住上方
+        // 会话/任务行（默认主题下 composerStack 的顶边低于卡片顶边），所以直接
+        // 退回卡片内布局，走 CSS 的 card 变体，不浮出。
+        if (!claudeActive) return card;
+        var anchor = document.querySelector('[data-dsh-claude-crab-anchor="stack"]')
+          || document.querySelector('[data-dsh-claude-crab-anchor="panel"]');
         if (anchor) return anchor;
         if (card && card.parentElement) {
           var up = card.parentElement.closest('[class$="_composerStack"]');
@@ -3619,6 +3629,9 @@ window.__ModuleLoader__.load({
         try {
           if (window.getComputedStyle(host).position === 'static') host.style.position = 'relative';
         } catch (error) { /* ignore */ }
+        // 无主题时挂在卡片内、不浮出；主题启用时沿用浮层 + 蟹锚点。
+        // 每次重挂都写一遍：主题切换会改 claudeActive，节点可能是上一轮建的。
+        strip.setAttribute('data-dcc-strip-layout', claudeActive ? 'float' : 'card');
         if (strip.parentNode !== host || host.firstChild !== strip) host.insertBefore(strip, host.firstChild);
         return strip;
       }

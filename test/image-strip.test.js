@@ -119,6 +119,15 @@ test('图片条挂在 composerStack 上（和蟹同一宿主），不塞进 comp
   assert.doesNotMatch(source, /card\.insertBefore\(strip, card\.firstChild\)/)
 })
 
+test('无 dsh-claude-style 时图条改挂卡片内，不浮出遮挡上方内容', () => {
+  // 默认主题没有像素蟹，挂 composerStack 兜底会让 bottom:100% 落在错误的高度带，
+  // 图条压住上方的会话/任务行（见截图）。无主题时必须退回卡片内正常布局。
+  assert.match(source, /stripHost\(\)[\s\S]{0,400}claudeActive[\s\S]{0,200}return card/)
+  assert.match(source, /data-dcc-strip-layout/)
+  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][\s\S]{0,300}position:static/)
+  assert.match(source, /strip\.setAttribute\('data-dcc-strip-layout', claudeActive \? 'float' : 'card'\)/)
+})
+
 test('会话 id 取 uiSession.current.value.key，兜底认 DOM 上的 data-session-id', () => {
   assert.match(source, /clientService\(ctx, 'uiSession'\)/)
   assert.match(source, /value\.key \|\| value\.sessionId \|\| value\.id/)
