@@ -146,9 +146,9 @@ test('主题切走后清空 hack 样式并摘掉上一主题留下的节点', ()
   assert.equal(h.control.cleared, 1)
 })
 
-test('主题变化会重算，且三个 DOM hack 都先检查 claudeActive', () => {
+test('主题变化会重算，且三个 DOM hack 都先检查统一开关 modelHacksActive', () => {
   assert.match(source, /ctx\.on\('theme\/change'/)
-  assert.equal((source.match(/if \(!claudeActive\) return;/g) || []).length >= 3, true)
+  assert.equal((source.match(/if \(!modelHacksActive\(\)\) return;/g) || []).length >= 3, true)
   assert.match(source, /function clearThemeHacks\(\)/)
   assert.match(source, /'data-dsh-claude-style'/)
 })

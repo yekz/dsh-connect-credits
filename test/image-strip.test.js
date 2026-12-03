@@ -119,25 +119,51 @@ test('图片条挂在 composerStack 上（和蟹同一宿主），不塞进 comp
   assert.doesNotMatch(source, /card\.insertBefore\(strip, card\.firstChild\)/)
 })
 
-test('无 dsh-claude-style 时图条仍浮出，但顶开上方内容不遮挡', () => {
-  // 方案 B：默认主题没有像素蟹，图条保持浮出（bottom:100% 贴卡片上沿），
-  // 但量出图条高度给 composer 卡片加 margin-top，把上方会话内容顶下去。
-  // 图条占的是留出来的空白，不再压住任务/会话行。
-  assert.match(source, /stripHost\(\)[\s\S]{0,400}claudeActive[\s\S]{0,200}return card/)
-  assert.match(source, /strip\.setAttribute\('data-dcc-strip-layout', 'float'\)/)
-  assert.match(source, /\[data-composer-card="true"\]\[data-dcc-strip-space="true"\]\{[^}]*margin-top:var\(--dcc-strip-space,0px\)/)
-  assert.match(source, /function applyStripSpace\(card, node\)/)
-  assert.match(source, /getBoundingClientRect\(\)\.height/)
-  // 切会话会换 card 节点，lastSpace 必须连带记录 card；否则新卡没属性却因高度相同被跳过。
-  assert.match(source, /if \(h <= 0 \|\| \(spaceCard === card && h === lastSpace\)\) return/)
-  assert.match(source, /spaceCard = card/)
-  assert.match(source, /spaceCard = null/)
-  assert.match(source, /card\.setAttribute\('data-dcc-strip-space', 'true'\)/)
-  assert.match(source, /card\.style\.setProperty\('--dcc-strip-space', h \+ 'px'\)/)
-  assert.match(source, /node\.style\.display = 'flex';[\s\S]{0,200}applyStripSpace\(card, node\)/)
-  assert.match(source, /removeAttribute\('data-dcc-strip-space'\)/)
+test('无 dsh-claude-style 时图条挂到 timeline-dock，排在进度条上方', () => {
+  // 默认主题没有像素蟹。图条不再浮在卡片上方、也不用 margin-top 顶卡片，
+  // 而是作为 timeline-dock 的第一个子节点，排在 timeline-dock-bar（进度条）之上。
+  // 进度条被自然往下推，图条和进度条同属一个容器，切会话不会错位。
+  assert.match(source, /stripHost\(\)[\s\S]{0,400}claudeActive[\s\S]{0,200}querySelector\('\.timeline-dock'\)/)
+  // 无主题时在 dock 内用卡片内正常流，撑满整行
+  assert.match(source, /strip\.setAttribute\('data-dcc-strip-layout', claudeActive \? 'float' : 'card'\)/)
+  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][\s\S]{0,200}position:static/)
+  // dock 比卡片宽，撑满会跑到卡片左外侧；用实测偏移把条子夹回卡片内沿。
+  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][\s\S]{0,300}margin-left:var\(--dcc-strip-left,0px\)/)
+  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][\s\S]{0,300}margin-right:var\(--dcc-strip-right,0px\)/)
+  assert.doesNotMatch(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][^}]*width:100%/)
+  // 对齐基准取进度条本体（timeline-dock-bar），拿不到才退回卡片。
+  assert.match(source, /function stripAlignBox\(host\)/)
+  assert.match(source, /querySelector\('\.timeline-dock-bar'\)/)
+  // 图条与进度条的间距，取「进度条卡片底部 → 输入框顶部」那段间距。
+  assert.match(source, /--dcc-strip-gap/)
+  assert.match(source, /function stripGap\(\)/)
+  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][\s\S]{0,300}margin-bottom:var\(--dcc-strip-gap,/)
+  // 下内边距会额外撑出间距，必须为 0。
+  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][^}]*padding:4px 0 0[;}]/)
+  // 不再用 margin-top 顶卡片、不再量高度写变量
+  assert.doesNotMatch(source, /data-dcc-strip-space/)
+  assert.doesNotMatch(source, /function applyStripSpace/)
 })
 
+test('大图预览：插入按钮在图片下方、用主题色，缩略图按真实比例', () => {
+  // 按钮从右下角绝对定位改成跟着图片走：图片和按钮同在一个纵向 stage 里。
+  assert.match(source, /\.dcc-imgview-stage\{/)
+  assert.match(source, /stage\.appendChild\(full\)/)
+  assert.match(source, /actions\.appendChild\(insert\)/)
+  // 关闭按钮不再压右上角（会和 App 自己的关闭键重叠），移到插入按钮旁边、低调配色。
+  assert.match(source, /actions\.appendChild\(insert\)/)
+  assert.match(source, /actions\.appendChild\(close\)/)
+  assert.match(source, /\.dcc-imgview-close\{position:static;/)
+  assert.match(source, /\.dcc-imgview-close\{[^}]*background:transparent/)
+  assert.match(source, /\.dcc-imgview-close\{[^}]*color:rgba\(255,255,255,\.[0-9]+\)/)
+  // 按钮不再是 absolute，改为 stage 内的普通流。
+  assert.match(source, /\.dcc-imgview-insert\{position:static;/)
+  // 用 DSH 品牌色高亮。
+  assert.match(source, /\.dcc-imgview-insert\{[^}]*background:var\(--dsw-alias-brand-primary/)
+  // 图条缩略图不再裁成正方形：高度定死，宽度按原图比例。
+  assert.doesNotMatch(source, /\.dcc-imgstrip-thumb\{[^}]*object-fit:cover/)
+  assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*height:40px;width:auto/)
+})
 test('会话 id 取 uiSession.current.value.key，兜底认 DOM 上的 data-session-id', () => {
   assert.match(source, /clientService\(ctx, 'uiSession'\)/)
   assert.match(source, /value\.key \|\| value\.sessionId \|\| value\.id/)
@@ -171,7 +197,9 @@ test('样式：浮在卡片上沿外、横向滚动、靠左并排、缩略图�
   // bottom 用 calc(100% - Npx) 允许往下探一点，贴住卡片上沿（用户要求「再下一点」）。
   assert.match(source, /\.dcc-imgstrip\{display:none;position:absolute;left:var\(--dcc-strip-left,0px\);right:calc\(var\(--dcc-strip-right,0px\) \+ 112px\);bottom:calc\(100% - \d+px\);/)
   assert.match(source, /\.dcc-imgstrip\{[^}]*overflow-x:auto/)
-  assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*object-fit:cover/)
+  // 缩略图按原图比例：高度定死、宽度自适应，不裁成方块。
+  assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*object-fit:contain/)
+  assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*height:40px;width:auto/)
 })
 
 test('横带空白区让触摸穿透到列表，只有缩略图吃事件（照蟹的做法，别压住列表）', () => {
@@ -215,6 +243,13 @@ test('有任务清单时图条要抬到清单上面，别压着它的标题行',
   assert.match(source, /lastLift = -1/)
   // 转屏、软键盘改高度也要立刻重算。
   assert.match(source, /window\.addEventListener\('resize', onViewportChange\)/)
+})
+
+test('预览层单例：模块变量丢失时也能清掉残留层，不叠加', () => {
+  // 热更新会把模块变量重置为 null，此时 DOM 里的旧层变成孤儿；
+  // closeViewer 不能因为 viewer 为 null 就直接 return，否则新层叠在旧层上。
+  assert.match(source, /document\.querySelectorAll\('\.dcc-imgview\[data-dsh-plugin="dsh-connect-credits"\]'\)/)
+  assert.match(source, /for \(var vi = 0; vi < stray\.length; vi \+= 1\)/)
 })
 
 test('点缩略图在页面内看大图：不依赖 window.open，Esc / 点遮罩可关', () => {
@@ -312,8 +347,9 @@ test('图没解码完不许现身：破图闪帧必须挡掉', () => {
   // 三处 <img> 都靠 data-ready 控制可见性，CSS 里默认透明。
   assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*opacity:0/)
   assert.match(source, /\.dcc-imgstrip-thumb\[data-ready="true"\]\{opacity:1/)
-  assert.match(source, /\.dcc-imgview>img\{[^}]*opacity:0/)
-  assert.match(source, /\.dcc-imgview>img\[data-ready="true"\]\{opacity:1\}/)
+  // 主图现在既可能直接挂在 layer 上，也可能在 stage 里：两处选择器都要覆盖。
+  assert.match(source, /\.dcc-imgview-stage>img\{[^}]*opacity:0/)
+  assert.match(source, /\.dcc-imgview>img\[data-ready="true"\], \.dcc-imgview-stage>img\[data-ready="true"\]\{opacity:1\}/)
   assert.match(source, /\.dcc-imgview-strip img\{[^}]*opacity:0;visibility:hidden/)
   assert.match(source, /\.dcc-imgview-strip img\[data-ready="true"\]\{opacity:\.66;visibility:visible\}/)
   // 统一入口负责摘 ready，load 回来再挂上。

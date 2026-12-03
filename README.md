@@ -1,4 +1,7 @@
-<h1 align="center">dsh-connect-credits</h1>
+<h1 align="center">
+  <img src="icon.svg" alt="" width="34" height="34" valign="middle">
+  dsh-connect-credits
+</h1>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/v/dsh-connect-credits" alt="npm version"></a>
@@ -38,7 +41,7 @@
 
 7️⃣ **顺手收拾界面** ✨
 
-输入框胶囊去外框、窄屏工具条精简、手机端隐藏词数、模型名关键词高亮、可拖动积分面板。模型列表的促销胶囊、服务商分组头显示的积分、模型名关键词高亮都依赖 `dsh-claude-style` 主题；主题未启用时不注入。补丁随主题升级自愈。
+输入框胶囊去外框、窄屏工具条精简、手机端隐藏词数、模型名关键词高亮、可拖动积分面板。模型列表的促销胶囊、服务商分组头积分、模型名关键词高亮在默认主题和 `dsh-claude-style` 下都生效：认 Claude 主题的 `data-dsh-claude-*` 属性，也认默认主题的 `data-provider-id` / `data-model-id`。Claude 主题的绑定属性由补丁在升级后自愈。
 
 ## 截图
 
@@ -69,7 +72,7 @@
 
 本插件自己不产数据，也不画宿主界面。下面这些插件提供数据或界面钩子。缺依赖一律降级：静默隐藏、不报错、不画空卡片、不画假 0。
 
-**样式相关的能力全都依赖 `dsh-claude-style` 主题。** 模型列表的促销胶囊、服务商分组头显示的积分、模型名关键词高亮，以及会话统计条的词数收起、运行圆点改色，都要先确认主题已启用。绑定靠主题行元素上的 `data-dsh-claude-provider` / `data-dsh-claude-model` 两个属性；属性由本插件的主题补丁在运行时补上，主题升级后补丁会自愈。主题切走时清空已注入的样式。
+**模型列表的三项能力在默认主题和 `dsh-claude-style` 下都生效。** 促销胶囊、服务商分组头积分、模型名关键词高亮，各自认两套 DOM：`dsh-claude-style` 的行元素带 `data-dsh-claude-provider` / `data-dsh-claude-model`（由本插件的主题补丁运行时补上，主题升级后自愈）；默认主题的行内名字节点自带 `data-provider-id` / `data-model-id`，分组头是 `[data-menu-group-heading]`，不用打补丁。两套 DOM 都不在就不画，也不会画空徽标。**其余样式 hack**（会话统计条词数收起、运行圆点改色等）仍只在 `dsh-claude-style` 启用时注入。主题切走时清空已注入的样式与上轮的胶囊/高亮。
 
 ### 积分与额度来源
 

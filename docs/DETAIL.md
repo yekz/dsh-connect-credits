@@ -173,9 +173,22 @@ startMinute,endMinute}, timeZone}`，只判「现在是否落在窗口内」：`
 一个 `<span class="dcc-mtag">`。类名刻意避开 `dsh-claude-*`：主题的 `sweep()`
 只清理它自己认识的选择器，外来类名才不会被当成离群节点删掉。
 
-绑定靠行元素上的 `data-dsh-claude-provider` / `data-dsh-claude-model` 两个属性。
-**这两个属性不属于原版主题**：在模型行构建函数里给行元素设完 `data-brand`
-之后补写这两个属性（构建函数的名字和局部变量随主题版本变，见下文）。
+绑定认两套 DOM：Claude 主题的行元素带 `data-dsh-claude-provider` /
+`data-dsh-claude-model`，默认主题的行内名字节点自带 `data-provider-id` /
+`data-model-id`（弹层容器是 `[data-model-menu]`）。`client.js` 的 `modelRows()`
+把两套统一成 `{root, line, name, provider, model, insert}`，下面的高亮/胶囊/积分
+都只认这份描述符，不各自写选择器。
+
+Claude 主题的这两个属性**不属于原版主题**：在模型行构建函数里给行元素设完
+`data-brand` 之后补写这两个属性（构建函数的名字和局部变量随主题版本变，见下文）。
+默认主题无需补丁——宿主 `ModelSelect.tsx` 的 `renderModelLabel()` 本来就写
+`data-provider-id` / `data-model-id`。默认主题的胶囊插在名字节点之后；Claude
+主题追加在 `.dsh-claude-model-line` 末尾。
+
+高亮颜色用 `var(--dsw-alias-brand-primary)`（当前主题强调色），四组同色；
+在默认主题下模型名文字位于 `span[data-provider-id]` 的内层 `.badgedNameText`，
+外层设 `color` 会被内层规则盖掉，所以颜色与底色显式打到后代 `*` 并加
+`!important`。Claude 主题仍按 `.dsh-claude-model-name` 命中。
 
 同一份补丁模块还改第二处：侧栏「进行中对话」左侧的呼吸圆点。主题把
 `--dsh-claude-status-running` 写死成灰色 `#898781`，在深色底上几乎看不见；
@@ -224,8 +237,13 @@ node lib/theme-patch.js           # 立刻修补
 退回无准入的路由。App 经 dsh-pocket 代理访问这些路由时，也要带宿主的会话 Cookie。
 
 模型弹层每次打开、每次搜索都是整块重建，行节点全是新的，因此用
-`MutationObserver` 观察 body，只对「新增节点里含模型行」的变化补挂；另有一分钟
-一次的定时重扫，跟随夜间折扣、错峰折扣的窗口开合。
+`MutationObserver` 观察 body，只对「新增节点里含模型行」的变化补挂；「含模型行」
+两套都认：`[data-dsh-claude-provider]` / `.dsh-claude-model-popover`（Claude 主题）
+和 `[data-model-menu]` / `[data-provider-id]`（默认主题）。另有一分钟一次的定时
+重扫，跟随夜间折扣、错峰折扣的窗口开合。
+
+三处 DOM hack 的开关是统一的 `modelHacksActive()`（即 `modelRows().length > 0`），
+不再只看 `claudeActive`；`clearThemeHacks()` 的清理选择器同时覆盖两套名字节点。
 
 ## 模型列表的服务商积分
 
@@ -233,7 +251,12 @@ node lib/theme-patch.js           # 立刻修补
 `.dsh-claude-model-rule` 的末尾（分割线右侧）挂一颗 `span.dcc-gcredits`，显示这家
 服务商账号池的积分合计。
 
-- provider id 从组内首个模型行的 `data-dsh-claude-provider` 反查，不额外改主题。
+- provider id 从组内首个模型行反查，不额外改主题：Claude 主题取行元素的
+  `data-dsh-claude-provider`，默认主题取组内首个 `[data-provider-id]`。分组头在
+  Claude 主题是 `.dsh-claude-model-rule`，在默认主题是 `section[data-menu-group] >
+  [data-menu-group-heading]`；后者由 MenuGroup 原语渲染，自带 display/padding，
+  基础样式里用 `display:flex!important` + 徽标 `margin-left:auto!important`
+  盖过原语样式，才能把数字推到右侧。
 - 直连渠道（workbuddy / trae / qoder，含各自的 `-global`）取 `SOURCES` 里同
   channel、regionLabel 匹配且 `ok` 的 block；豆包取 `key === 'doubao'` 的分组
   （`available` 即积分）；our-free-model 的渠道取 `ofm:<id>` 分组。没有积分
@@ -578,12 +601,34 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
   极窄的图 `min-width:34px` 免得细成一条点不中，超宽的 `max-width:168px` 免得一张
   占满整条。
 
-## 面板只用描边，不用阴影
+## 面板表面跟随宿主，浮层靠阴影分层
 
-积分面板和它的设置窗口都只有 `1px` 描边 + `10px` 圆角，没有投影 —— 这套界面上
-其它浮层都靠描边分层，只有它是深阴影会显得不统一。拖动时也不再加深阴影
-（原来有一条 `data-dragging` 的加强规则，已删）：跟手感靠 `transform` 和
-`touch-action:none`，不靠阴影提示。
+积分面板（`.dcc-panel`）和设置窗口（关键词高亮弹层，`.dcc-settings`）在默认
+主题下都用 DSH 原生菜单表面令牌 `--dsw-specific-menu` +
+`--dsw-menu-backdrop-filter`，和宿主自己的弹出菜单同一套半透明填充与背景模糊。
+原来两处都用 `--dsw-alias-bg-overlay` 做背景，是一块不透明的灰蓝板，明暗主题下
+都和宿主底色脱节（用户连续反馈「太灰」「要接近 DSH 本体颜色」）。现在默认主题下
+颜色与 DSH 本体一致；`dsh-claude-style` 启用时仍优先用它的 `--dsh-claude-card`。
+输入框与按钮同样优先 `--dsh-claude-chip`，默认主题回落到 `--dsw-alias-bg-layer-1`。
+两层浮层都加投影，避免模糊后的半透明背景和页面糊成一片。
+
+拖动积分面板时不加深阴影：跟手感靠 `transform` 和 `touch-action:none`。
+
+主按钮（`.dcc-btn[data-primary="true"]`，如设置窗口的「完成」）的前景必须和底色
+成对取：底色 `--dsw-alias-button-primary-fill`、前景 `--dsw-alias-label-primary-foreground`。
+曾写死 `color:#fff` 而底色取 `--dsw-alias-brand-primary`——暗色主题下该令牌是近白色
+（`neutral-bluish-50`），白字白底就成了一个白块。凡是「自定义底色 + 固定前景」的
+组合，都要用宿主成对令牌，不要假设底色一定是深色。
+
+## 图标是鸡蛋主题
+
+`icon.svg` 是 36×36 自包含矢量：一枚暖米色蛋壳（`#FBEBCB` 渐变）+ 一枚品牌橙
+积分币（`#E08635`），对应插件「连接器积分」的定位。蛋形用路径而非矩形卡片，
+和 pocket 的几何 P 不会混淆。
+
+约束：只在 36×36 画幅内构图、不引外链字体与位图、硬币内圈用描边而非文字
+（36px 下文字会糊成一团）。`test/plugin-icon.test.js` 钉住画幅、蛋形路径与品牌橙，
+换配色或换造型时同步改那条用例。
 
 ## 模型名关键词高亮
 

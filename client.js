@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.2';
+    var BUILD = '1.12.3';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
       '.dcc-chip svg{display:block;flex:0 0 auto}',
       '.dcc-chip-amount{font-variant-numeric:tabular-nums;letter-spacing:-0.01em;font-weight:500}',
       '.dcc-chip-alert{width:5px;height:5px;border-radius:50%;background:var(--dsw-alias-brand-primary);flex:0 0 auto}',
-      '.dcc-panel{position:fixed;z-index:120;max-height:min(56vh,460px);overflow:auto;pointer-events:auto;background:var(--dsh-claude-card, var(--dsw-alias-bg-overlay, var(--dsw-alias-bg-layer-2)));color:var(--dsw-alias-label-primary);border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:10px;padding:8px 9px 7px;box-sizing:border-box;font-size:11.5px;line-height:1.5;text-align:left}',
+      '.dcc-panel{position:fixed;z-index:120;max-height:min(56vh,460px);overflow:auto;pointer-events:auto;--dcc-surface:var(--dsh-claude-card, var(--dsw-specific-menu, var(--dsw-alias-bg-overlay)));background:var(--dcc-surface);color:var(--dsw-alias-label-primary);border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l4));border-radius:10px;padding:8px 9px 7px;box-sizing:border-box;font-size:11.5px;line-height:1.5;text-align:left;backdrop-filter:var(--dsw-menu-backdrop-filter, blur(40px) saturate(150%))}',
       '.dcc-panel[data-collapsed="true"]{padding:6px 9px 5px;touch-action:none}',
       '.dcc-panel{--dcc-w:264px;width:var(--dcc-w)}',
       '.dcc-anchor{display:none}',
@@ -219,7 +219,10 @@ window.__ModuleLoader__.load({
       // 分组头是一条 flex 行：名称按钮 + ::after 分割线。胶囊用 order:1 排在
       // ::after 之后，分割线正好把名称和积分拉开，数字贴着右边缘对齐。
       // 不写 margin-left:auto：flex:1 的 ::after 会先吃掉全部剩余空间。
-      '.dcc-gcredits{order:1;flex:0 0 auto;display:inline-flex;align-items:baseline;gap:3px;margin-left:6px;font-size:10px;line-height:14px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dsw-alias-brand-primary, #d97757);letter-spacing:0.01em}',
+      // 积分走主题强调色。默认主题把 --dsw-alias-brand-primary 设成正文白（#f9fafb），
+      // 拿它上色等于没高亮；真正的品牌色挂在 brand-primary-new-color 上，
+      // 再回退到 link，claude 主题下则命中它自己的 --dsh-claude-* 令牌。
+      '.dcc-gcredits{order:1;flex:0 0 auto;display:inline-flex;align-items:baseline;gap:3px;margin-left:6px;font-size:10px;line-height:14px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dsh-claude-brand, var(--dsw-alias-brand-primary-new-colorprimary-new-color, var(--dsw-alias-link, #5686fe)));letter-spacing:0.01em}',
       '.dcc-gcredits b{font-size:10.5px;font-weight:600;color:inherit}',
       '.dcc-gcredits[data-zero="true"]{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}',
       '.dcc-gcredits[data-zero="true"] b{font-weight:500}',
@@ -236,7 +239,9 @@ window.__ModuleLoader__.load({
 
 
       // ── 关键词设置窗口 ────────────────────────────────────────────────────
-      '.dcc-settings{position:fixed;z-index:121;box-sizing:border-box;display:flex;flex-direction:column;background:var(--dsh-claude-card, var(--dsw-alias-bg-overlay, var(--dsw-alias-bg-layer-2)));color:var(--dsw-alias-label-primary);border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:10px;font-size:11.5px;line-height:1.5;text-align:left;overflow:hidden}',
+      // 默认主题下和 DSH 原生菜单用同一套表面令牌：半透明 fill + 40px 背景模糊，
+      // 既跟宿主底色一致，又靠模糊和阴影浮起来。claude 主题仍用它的 card 令牌。
+      '.dcc-settings{position:fixed;z-index:121;box-sizing:border-box;display:flex;flex-direction:column;--dcc-surface:var(--dsh-claude-card, var(--dsw-specific-menu, var(--dsw-alias-bg-overlay)));background:var(--dcc-surface);color:var(--dsw-alias-label-primary);border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l4));border-radius:10px;font-size:11.5px;line-height:1.5;text-align:left;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.28);backdrop-filter:var(--dsw-menu-backdrop-filter, blur(40px) saturate(150%))}',
       '.dcc-settings-head{display:flex;align-items:center;gap:2px;padding:7px 8px 7px 10px;border-bottom:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
       '.dcc-settings-title{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:500;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));letter-spacing:0.06em}',
       '.dcc-settings-body{padding:9px 10px;overflow:auto;display:flex;flex-direction:column;gap:8px}',
@@ -246,16 +251,17 @@ window.__ModuleLoader__.load({
       '.dcc-kwgroup-head{display:flex;align-items:center;gap:5px}',
       '.dcc-kwgroup-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}',
       '.dcc-kwgroup-name{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:500;color:var(--dsw-alias-label-secondary)}',
-      '.dcc-kwinput{width:100%;box-sizing:border-box;padding:4px 7px;border-radius:6px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:11.5px;line-height:1.45;resize:none;outline:none}',
+      '.dcc-kwinput{width:100%;box-sizing:border-box;padding:4px 7px;border-radius:6px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font-family:inherit;font-size:11.5px;line-height:1.45;resize:none;outline:none}',
       '.dcc-kwinput:focus{border-color:var(--dsw-alias-brand-primary)}',
       '.dcc-kwinput::placeholder{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}',
       '.dcc-kwgroup-tools{display:flex;align-items:center;gap:6px}',
       '.dcc-check{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--dsw-alias-label-secondary);font-size:10.5px;flex:0 0 auto}',
       '.dcc-check input{margin:0;width:12px;height:12px;cursor:pointer;accent-color:var(--dsw-alias-brand-primary, #5686fe)}',
       '.dcc-settings-foot{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
-      '.dcc-btn{flex:0 0 auto;padding:0 10px;height:24px;border-radius:7px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:11.5px;line-height:1;cursor:pointer;white-space:nowrap}',
+      '.dcc-btn{flex:0 0 auto;padding:0 10px;height:24px;border-radius:7px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font-family:inherit;font-size:11.5px;line-height:1;cursor:pointer;white-space:nowrap}',
       '.dcc-btn:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-2))}',
-      '.dcc-btn[data-primary="true"]{border-color:transparent;background:var(--dsw-alias-brand-primary, #5686fe);color:#fff;font-weight:500}',
+      // 前景必须跟按钮底色成对取：暗色主题下 brand-primary 是近白色，写死 #fff 会变成白块。
+      '.dcc-btn[data-primary="true"]{border-color:transparent;background:var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary, #5686fe));color:var(--dsw-alias-label-primary-foreground, #fff);font-weight:500}',
       '.dcc-btn[data-primary="true"]:hover{filter:brightness(1.06)}',
       '.dcc-settings-foot .dcc-spacer{flex:1 1 auto}',
       '.dcc-settings-foot .dcc-saved{flex:0 0 auto;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10px;opacity:0;transition:opacity .15s ease}',
@@ -278,14 +284,19 @@ window.__ModuleLoader__.load({
       '.dcc-imgstrip::-webkit-scrollbar-thumb{background:var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:2px}',
       // data-ready 之前整张透明：src 赋值到解码完成之间浏览器会先画一帧破图，
       // 40px 的小方块上那一下特别显眼。
-      '.dcc-imgstrip-thumb{flex:0 0 auto;width:40px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);display:block;opacity:0;transition:opacity .12s ease;pointer-events:auto}',
+      // 缩略图按原图比例显示：高度统一 40px，宽度跟着走（不再裁成方块）。
+      // 极窄给最小宽免得点不中，超宽封顶免得一张占满整条。
+      '.dcc-imgstrip-thumb{flex:0 0 auto;height:40px;width:auto;min-width:22px;max-width:120px;object-fit:contain;border-radius:7px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsw-alias-bg-layer-1);display:block;opacity:0;transition:opacity .12s ease;pointer-events:auto}',
       '.dcc-imgstrip-thumb[data-ready="true"]{opacity:1;cursor:zoom-in}',
       '.dcc-imgstrip-thumb:hover{border-color:var(--dsw-alias-brand-primary, #d97757)}',
-      '@media (max-width:767px){.dcc-imgstrip-thumb{width:34px;height:34px}.dcc-imgstrip{right:calc(var(--dcc-strip-right,0px) + 96px);gap:5px}}',
-      // 无 dsh-claude-style 时图条仍浮在卡片上沿之外（方案 B），但把上方内容顶下去：
-      // 图条高度量出来写进 --dcc-strip-space，给卡片加同高的 margin-top，
-      // 图条占的正是这段空白，不再压住上方的会话/任务行。主题启用时不加（有蟹）。
-      '[data-composer-card="true"][data-dcc-strip-space="true"]{margin-top:var(--dcc-strip-space,0px)}',
+      '@media (max-width:767px){.dcc-imgstrip-thumb{height:34px;width:auto;min-width:20px;max-width:100px}.dcc-imgstrip{right:calc(var(--dcc-strip-right,0px) + 96px);gap:5px}}',
+      // 无 dsh-claude-style 时图条挂进 timeline-dock（进度条容器），排在进度条上方：
+      // card 变体取消浮出、走正常流并撑满整行，占多少高度就把进度条往下推多少，
+      // 不再用 margin-top 顶 composer 卡片，也不再压住上方内容。
+      // dock 比进度条左右各宽一圈：用实测的 --dcc-strip-left / --dcc-strip-right
+      // 把条子夹到进度条内沿，底部按 --dcc-strip-gap 留出与「进度条↔输入框」同样的间距。
+      // 下内边距必须为 0，否则会在 margin-bottom 之外再撑出一截，视觉间距就比右边大了。
+      '.dcc-imgstrip[data-dcc-strip-layout="card"]{position:static;left:auto;right:auto;bottom:auto;transform:none;pointer-events:auto;overflow-x:auto;box-sizing:border-box;margin-left:var(--dcc-strip-left,0px);margin-right:var(--dcc-strip-right,0px);margin-bottom:var(--dcc-strip-gap,6px);padding:4px 0 0;gap:6px}',
 
       // 点缩略图在页面内看大图。不用 window.open：Electron 里那个新窗口没有插件样式、
       // 还会把焦点从对话上抢走（用户反馈「点了没反应」多半是窗口开在别处/被拦了）。
@@ -293,8 +304,12 @@ window.__ModuleLoader__.load({
       // 主图让出底部胶片条的高度，图再大也不会压到条子上。
       // data-ready 之前一律透明：宿主给的是 blob: 地址，赋值到解码完成之间会先画出
       // 一个破图占位（alt 文字/图标），闪一下很难看。
-      '.dcc-imgview>img{max-width:100%;max-height:calc(100% - 152px);object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none;opacity:0;transition:opacity .14s ease}',
-      '.dcc-imgview>img[data-ready="true"]{opacity:1}',
+      // stage 必须有确定高度，否则图片的 max-height:100% 算成 0、整张图看不见。
+      // 底部留出胶片条的高度，图再大也不会被条子压住。
+      '.dcc-imgview-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;min-height:0;padding-bottom:120px;box-sizing:border-box}',
+      '.dcc-imgview-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex:0 0 auto}',
+      '.dcc-imgview-stage>img{flex:0 1 auto;min-height:0;max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none;opacity:0;transition:opacity .14s ease}',
+      '.dcc-imgview>img[data-ready="true"], .dcc-imgview-stage>img[data-ready="true"]{opacity:1}',
       // 底部胶片条：整组图的小样，点哪张跳哪张，当前那张高亮。
       // 胶片条：整条贴底，小样横向滚动。右侧留出「插入输入框」按钮的落座位置，
       // 小样再多也不会滑到按钮底下被压住。
@@ -307,12 +322,14 @@ window.__ModuleLoader__.load({
       '.dcc-imgview-strip img[data-ready="true"]{opacity:.66;visibility:visible}',
       '.dcc-imgview-strip img[data-ready="true"]:hover{opacity:1}',
       '.dcc-imgview-strip img[data-active="true"][data-ready="true"]{opacity:1;border-color:rgba(255,255,255,.92)}',
-      '.dcc-imgview-close{position:absolute;top:14px;right:14px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1;cursor:pointer}',
-      '.dcc-imgview-close:hover{background:rgba(255,255,255,.28)}',
+      // 关闭不再压右上角（会和 App 自己的关闭键重叠），挪到「插入输入框」旁边，
+      // 用低调的描边按钮，视觉重量低于主操作。
+      '.dcc-imgview-close{position:static;display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 16px;border:1px solid rgba(255,255,255,.22);border-radius:17px;background:transparent;color:rgba(255,255,255,.72);font-family:inherit;font-size:13px;line-height:1;cursor:pointer;white-space:nowrap;transition:background .12s ease,color .12s ease}',
+      '.dcc-imgview-close:hover{background:rgba(255,255,255,.10);color:rgba(255,255,255,.92)}',
       // 「插入输入框」：坐在胶片条右端、和缩略图同一条水平线上，拇指/鼠标都够得着，
       // 也不像贴左上角时那样压住大图。
-      '.dcc-imgview-insert{position:absolute;right:14px;bottom:34px;display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:0;border-radius:17px;background:rgba(255,255,255,.22);color:#fff;font-size:13px;line-height:1;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.32)}',
-      '.dcc-imgview-insert:hover{background:rgba(255,255,255,.34)}',
+      '.dcc-imgview-insert{position:static;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 18px;border:0;border-radius:17px;background:var(--dsw-alias-brand-primary, #5686fe);color:#fff;font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.32);transition:filter .12s ease}',
+      '.dcc-imgview-insert:hover{filter:brightness(1.12)}',
       '.dcc-imgview-insert[disabled]{opacity:.55;cursor:default}',
       // 左右翻页：贴边的竖条按钮，手机上留出拇指够得着的宽度。
       '.dcc-imgview-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:64px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}',
@@ -331,7 +348,28 @@ window.__ModuleLoader__.load({
       // 操作反馈：菜单收起后原地闪一行小字，不弹窗。
       '.dcc-imgtoast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483002;padding:7px 14px;border-radius:8px;background:rgba(28,28,30,.96);color:#fff;font-size:12px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .18s ease}',
       '.dcc-imgtoast[data-on="true"]{opacity:1}',
-      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}.dcc-imgview img{max-height:calc(100% - 128px)}.dcc-imgview-strip{padding:12px 116px 14px 12px;gap:6px}.dcc-imgview-strip img{height:60px;min-width:28px;max-width:120px}.dcc-imgview-insert{right:10px;bottom:30px;height:30px;padding:0 12px;font-size:12px}.dcc-imgview-count{bottom:96px}}'
+      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}.dcc-imgview img{max-height:calc(100% - 128px)}.dcc-imgview-strip{padding:12px 116px 14px 12px;gap:6px}.dcc-imgview-strip img{height:60px;min-width:28px;max-width:120px}.dcc-imgview-insert{right:10px;bottom:30px;height:30px;padding:0 12px;font-size:12px}.dcc-imgview-count{bottom:96px}}',
+      // 关键词高亮。不拆 DOM（拆 span 会破坏连接器的标签结构、也会让
+      // display:contents 链上的文字失去盒子），只给外层节点打属性、由 CSS 上色。
+      // 颜色下发给容器，连接器自己的促销标签用 !important 保住原色。
+      // 四种颜色与设置窗口的色点（GROUP_COLORS）逐一对齐，和 claude 主题同源。
+      '[data-provider-id][data-dcc-kw="1"] [data-slot]{color:#5686fe!important}',
+      '[data-provider-id][data-dcc-kw="2"] [data-slot]{color:#009273!important}',
+      '[data-provider-id][data-dcc-kw="3"] [data-slot]{color:#e08a00!important}',
+      '[data-provider-id][data-dcc-kw="4"] [data-slot]{color:#9e56fe!important}',
+      // 连接器自己的促销标签/倍率徽标保住原色，不被上面那条继承覆盖。
+      '[data-provider-id][data-dcc-kw] [class*="badge"],' +
+      '[data-provider-id][data-dcc-kw] [class*="promo"],' +
+      '[data-provider-id][data-dcc-kw] [class*="badge"] *,' +
+      '[data-provider-id][data-dcc-kw] [class*="promo"] *{color:revert!important}',
+      // 默认主题的分组头由 MenuGroup 原语渲染，heading 自带 display:block；
+      // 必须盖过它，积分徽标才能右对齐。整行铺一层底色，让「供应商 + 积分」
+      // 读成一条分隔带；底色用宿主自己的分组头令牌，跟随明暗主题。
+      // 分组头用实色底（不用透明叠加）。bg-layer-* 在浅色主题下是纯白、看不出
+      // 分隔，所以取宿主的实色交互底色：浅色是 #f1f3f5、深色是 #353638，两边
+      // 都和菜单面拉开一层。
+      '[data-menu-group-heading]{display:flex!important;align-items:center!important;background:var(--dsw-alias-interactive-bg-hover-solid,#f1f3f5)!important;border-radius:6px!important;padding:3px 7px!important;margin:2px 0!important}',
+      '[data-menu-group-heading] .dcc-gcredits{margin-left:auto!important;order:1}'
     ].join('');
 
     // ── 依赖主题的样式 hack ────────────────────────────────────────────────
@@ -403,11 +441,23 @@ window.__ModuleLoader__.load({
       // 四种颜色写死，和设置窗口里的色点（GROUP_COLORS）逐一对齐：主题的
       // --dsw-alias-brand-primary 在 claude 配色里是橙色 #d97757，用它会出现
       // 「蓝底橙字」，和「第 1 组是蓝色」的预期对不上。
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw]{border-radius:4px;padding:0 4px;margin:0 -4px;font-weight:600}',
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="1"]{color:#5686fe;background:rgba(86,134,254,.16)}',
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="2"]{color:#009273;background:rgba(0,146,115,.16)}',
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="3"]{color:#e08a00;background:rgba(224,138,0,.18)}',
-      '.dsh-claude-model-line .dsh-claude-model-name[data-dcc-kw="4"]{color:#9e56fe;background:rgba(158,86,254,.16)}'
+      // 只认本插件自己打的 data-dcc-kw，不依赖主题类名（0.22.6 把名字节点从
+      // .dsh-claude-model-name 改成了 .dsh-claude-model-line）。
+      // 名字、倍率、促销标签挤在同一段文字里，CSS 拆不开，所以给名字容器下发颜色，
+      // 连接器自己的标签/徽标用 revert 保住原色。
+      '.dsh-claude-model-option [data-dcc-kw]{font-weight:600}',
+      '.dsh-claude-model-option [data-dcc-kw="1"] .dsh-claude-model-label{color:#5686fe!important}',
+      '.dsh-claude-model-option [data-dcc-kw="2"] .dsh-claude-model-label{color:#009273!important}',
+      '.dsh-claude-model-option [data-dcc-kw="3"] .dsh-claude-model-label{color:#e08a00!important}',
+      '.dsh-claude-model-option [data-dcc-kw="4"] .dsh-claude-model-label{color:#9e56fe!important}',
+      // 连接器自己的促销标签（dsm-* 徽标）带内联 color，必须用 !important + revert
+      // 盖回它自己的值；否则会被上面的 !important 染色。
+      '.dsh-claude-model-option [data-dcc-kw] [class*="badge"],' +
+      '.dsh-claude-model-option [data-dcc-kw] [class*="promo"],' +
+      '.dsh-claude-model-option [data-dcc-kw] [class*="dsm-"],' +
+      '.dsh-claude-model-option [data-dcc-kw] [class*="badge"] *,' +
+      '.dsh-claude-model-option [data-dcc-kw] [class*="promo"] *,' +
+      '.dsh-claude-model-option [data-dcc-kw] [class*="dsm-"] *{color:revert!important}'
     ].join('');
 
     // dsh-armory 的快捷按钮：插件没装时没有任何 .dsh-mcp-* 节点，规则自然无事可做，
@@ -710,18 +760,62 @@ window.__ModuleLoader__.load({
       return best;
     }
 
+    // ── 两套主题的统一行遍历 ──────────────────────────────────────────────
+    // claude-style：标识写在行元素上，行/名字/分组头都是它的专属类。
+    // 默认主题：标识写在行内名字节点 data-provider-id/data-model-id 上，
+    //   DOM 是 button[role=menuitemradio] > span.optionCopy > span[data-*]。
+    // 这里统一成 {root, line, name, provider, model, insert}，让下面三处 hack
+    //   共用同一套逻辑；两套 DOM 都不在就什么都不做。
+    function modelRows() {
+      var out = [];
+      var claude = document.querySelectorAll('[data-dsh-claude-provider][data-dsh-claude-model]');
+      var index;
+      for (index = 0; index < claude.length; index += 1) {
+        var node = claude[index];
+        var line = node.querySelector('.dsh-claude-model-line');
+        if (!line) continue;
+        out.push({
+          root: node, line: line,
+          name: line.querySelector('.dsh-claude-model-name') || line,
+          provider: node.getAttribute('data-dsh-claude-provider'),
+          model: node.getAttribute('data-dsh-claude-model'),
+          insert: function (chip) { line.appendChild(chip); }
+        });
+      }
+      var native = document.querySelectorAll('[data-provider-id][data-model-id]');
+      for (index = 0; index < native.length; index += 1) {
+        var name = native[index];
+        var row = name.closest('[role="menuitemradio"]');
+        if (!row || !name.closest('[data-model-menu]')) continue;
+        out.push({
+          root: row, line: row, name: name,
+          provider: name.getAttribute('data-provider-id'),
+          model: name.getAttribute('data-model-id'),
+          insert: function (chip) {
+            var host = name.parentNode || row;
+            if (name.nextSibling) host.insertBefore(chip, name.nextSibling);
+            else host.appendChild(chip);
+          }
+        });
+      }
+      return out;
+    }
+
+    function modelHacksActive() {
+      return modelRows().length > 0;
+    }
+
     function applyKeywordHighlight() {
-      // 高亮的是主题自己的模型名节点；没启用 claude-style 时不碰宿主 DOM。
-      if (!claudeActive) return;
-      var rows = document.querySelectorAll('[data-dsh-claude-provider][data-dsh-claude-model]');
-      if (rows.length === 0) return;
+      // 高亮的是模型名节点；两套主题都不在时不碰宿主 DOM。
+      if (!modelHacksActive()) return;
+      var rows = modelRows();
       // 没配关键词时 rules 为空，循环里会顺手把上一次的着色摘掉。
       var rules = hasKeywords() ? keywordRules() : [];
       for (var index = 0; index < rows.length; index += 1) {
-        var line = rows[index].querySelector('.dsh-claude-model-line');
-        if (!line) continue;
-        var nameNode = line.querySelector('.dsh-claude-model-name') || line;
+        var nameNode = rows[index].name;
         var group = rules.length > 0 ? groupOfName(nameNode.textContent || '', rules) : 0;
+        // 不拆 DOM：拆 span 会破坏连接器的标签结构，也会让 display:contents
+        // 链上的文字失去盒子。只在外层节点打属性，颜色由 CSS 下发。
         if (group > 0) {
           if (nameNode.getAttribute('data-dcc-kw') !== String(group)) nameNode.setAttribute('data-dcc-kw', String(group));
         } else if (nameNode.hasAttribute('data-dcc-kw')) {
@@ -1455,8 +1549,8 @@ window.__ModuleLoader__.load({
     // 连接器会把倍率拼进模型名（` · x0.00`）。`更多模型` 子面板里绝大多数
     // 分组来自我们没读 usage 的 provider（SiliconFlow / zai-org / moonshotai…），
     // 那些行在 modelTags 里查不到；倍率是 0 的一律按免费标出来。
-    function freeTagFromName(line) {
-      var nameNode = line.querySelector('.dsh-claude-model-name');
+    function freeTagFromName(line, explicitName) {
+      var nameNode = explicitName || line.querySelector('.dsh-claude-model-name');
       var text = nameNode ? nameNode.textContent || '' : '';
       var match = /·\s*x\s*(\d+(?:\.\d+)?)/.exec(text);
       if (!match) return null;
@@ -1476,7 +1570,7 @@ window.__ModuleLoader__.load({
     var applyingTags = false;
 
     // 同一行里可能有两颗胶囊（促销 + 限流），按类名各自维护，互不干扰。
-    function syncChip(line, cls, tag) {
+    function syncChip(line, cls, tag, place) {
       var existing = line.querySelector('.' + cls);
       if (!tag) {
         if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
@@ -1496,31 +1590,30 @@ window.__ModuleLoader__.load({
       if (tag.color) chip.style.setProperty('--dcc-mtag-color', tag.color);
       if (tag.title) chip.title = tag.title;
       chip.textContent = tag.text;
-      line.appendChild(chip);
+      if (place) place(chip);
+      else line.appendChild(chip);
     }
 
     function applyModelTags() {
-      // 促销/限流胶囊挂在主题的模型行上；没有 claude-style 时不生效。
-      if (!claudeActive) return;
+      // 促销/限流胶囊挂在模型行上；两套主题都没有时不生效。
+      if (!modelHacksActive()) return;
       if (applyingTags) return;
       if (!modelTags && !modelLimits) return;
       applyingTags = true;
       try {
-        var rows = document.querySelectorAll('[data-dsh-claude-provider][data-dsh-claude-model]');
+        var rows = modelRows();
         for (var index = 0; index < rows.length; index += 1) {
           var row = rows[index];
-          var line = row.querySelector('.dsh-claude-model-line');
-          if (!line) continue;
-          var key = row.getAttribute('data-dsh-claude-provider') + '\u0000' + row.getAttribute('data-dsh-claude-model');
-          var tag = (modelTags && modelTags[key]) || freeTagFromName(line);
-          syncChip(line, 'dcc-mtag', tag);
+          var key = row.provider + '\u0000' + row.model;
+          var tag = (modelTags && modelTags[key]) || freeTagFromName(row.line, row.name);
+          syncChip(row.line, 'dcc-mtag', tag, row.insert);
           var limit = modelLimits ? modelLimits[key] : null;
           // 限流胶囊只有「真的用不了」才有，数量远少于促销，排在它后面。
-          syncChip(line, 'dcc-ltag', limit ? {
+          syncChip(row.line, 'dcc-ltag', limit ? {
             text: limit.short || limit.label,
             tone: limit.tone || 'warn',
             title: limit.title
-          } : null);
+          } : null, row.insert);
         }
       } finally {
         applyingTags = false;
@@ -1668,55 +1761,73 @@ window.__ModuleLoader__.load({
     // 弹层每次打开/搜索都整块重建，不能只画一次；按 provider + 数值做幂等更新，
     // 这样每帧重扫也只是改文本，不会来回插删节点。
     function applyProviderCredits(state) {
-      // 分组头的积分徽标是主题模型选择器里的节点；主题没启用就不画。
-      if (!claudeActive) return;
+      // 分组头的积分徽标挂在模型选择器里；两套主题都没有就不画。
+      if (!modelHacksActive()) return;
       if (applyingProviderCredits) return;
       var credits = providerCredits(state || store.get());
       applyingProviderCredits = true;
       try {
+        // claude 主题：分组头是 section.rule，provider 从组内首行反查。
         var sections = document.querySelectorAll('.dsh-claude-model-group-section');
-        for (var index = 0; index < sections.length; index += 1) {
-          var section = sections[index];
-          var rule = section.querySelector('.dsh-claude-model-rule');
-          if (!rule) continue;
-          // 没有标题的 rule（当前服务商那一组是空标题）不画：只剩一条分割线配个
-          // 数字，读者不知道这个数是哪家的。
-          if (!rule.querySelector('.dsh-claude-model-rule-name')) {
-            var orphan = rule.querySelector('.dcc-gcredits');
-            if (orphan && orphan.parentNode) orphan.parentNode.removeChild(orphan);
-            continue;
-          }
-          var row = section.querySelector('[data-dsh-claude-provider]');
-          var provider = row ? row.getAttribute('data-dsh-claude-provider') : '';
-          var info = provider ? credits[provider] : null;
-          var chip = rule.querySelector('.dcc-gcredits');
-          if (!info) {
-            if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
-            continue;
-          }
-          var text = fmt(info.credits);
-          if (chip && chip.getAttribute('data-provider') === provider && chip.getAttribute('data-value') === text) {
-            chip.title = info.title;
-            continue;
-          }
-          if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
-          chip = document.createElement('span');
-          chip.className = 'dcc-gcredits';
-          chip.setAttribute('data-provider', provider);
-          chip.setAttribute('data-value', text);
-          if (!(info.credits > 0)) chip.setAttribute('data-zero', 'true');
-          chip.title = info.title;
-          var unit = document.createElement('span');
-          unit.textContent = '积分';
-          var value = document.createElement('b');
-          value.textContent = text;
-          chip.appendChild(unit);
-          chip.appendChild(value);
-          rule.appendChild(chip);
+        var index;
+        for (index = 0; index < sections.length; index += 1) {
+          paintGroupCredits(sections[index], sections[index].querySelector('.dsh-claude-model-rule'),
+            function (section) { return section.querySelector('.dsh-claude-model-rule-name') },
+            function (section) {
+              var row = section.querySelector('[data-dsh-claude-provider]');
+              return row ? row.getAttribute('data-dsh-claude-provider') : '';
+            }, credits);
+        }
+        // 默认主题：分组头是 section[data-menu-group] > [data-menu-group-heading]，
+        // heading 只有显示名，provider 同样从组内首个 [data-provider-id] 反查。
+        var nativeGroups = document.querySelectorAll('[data-model-menu] section[data-menu-group]');
+        for (index = 0; index < nativeGroups.length; index += 1) {
+          paintGroupCredits(nativeGroups[index], nativeGroups[index].querySelector('[data-menu-group-heading]'),
+            function () { return true },
+            function (section) {
+              var row = section.querySelector('[data-provider-id]');
+              return row ? row.getAttribute('data-provider-id') : '';
+            }, credits);
         }
       } finally {
         applyingProviderCredits = false;
       }
+    }
+
+    function paintGroupCredits(section, rule, hasTitle, providerOf, credits) {
+      if (!rule) return;
+      // 没有标题的分组不画：只剩一条分割线配个数字，读者不知道是哪家。
+      if (!hasTitle(section)) {
+        var orphan = rule.querySelector('.dcc-gcredits');
+        if (orphan && orphan.parentNode) orphan.parentNode.removeChild(orphan);
+        return;
+      }
+      var provider = providerOf(section);
+      var info = provider ? credits[provider] : null;
+      var chip = rule.querySelector('.dcc-gcredits');
+      if (!info) {
+        if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
+        return;
+      }
+      var text = fmt(info.credits);
+      if (chip && chip.getAttribute('data-provider') === provider && chip.getAttribute('data-value') === text) {
+        chip.title = info.title;
+        return;
+      }
+      if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
+      chip = document.createElement('span');
+      chip.className = 'dcc-gcredits';
+      chip.setAttribute('data-provider', provider);
+      chip.setAttribute('data-value', text);
+      if (!(info.credits > 0)) chip.setAttribute('data-zero', 'true');
+      chip.title = info.title;
+      var unit = document.createElement('span');
+      unit.textContent = '积分';
+      var value = document.createElement('b');
+      value.textContent = text;
+      chip.appendChild(unit);
+      chip.appendChild(value);
+      rule.appendChild(chip);
     }
 
     // `/usage` 只在快照新鲜时带账号级余额：workbuddy 把这个读数挪到了
@@ -3287,7 +3398,8 @@ window.__ModuleLoader__.load({
 
     // 主题切走后把已经贴上的胶囊/高亮摘干净：光停掉新写入会留下上一主题的残影。
     function clearThemeHacks() {
-      var selectors = ['.dcc-mtag', '.dcc-ltag', '.dcc-gcredits', '.dsh-claude-model-name[data-dcc-kw]'];
+      var selectors = ['.dcc-mtag', '.dcc-ltag', '.dcc-gcredits',
+        '.dsh-claude-model-name[data-dcc-kw]', '[data-provider-id][data-dcc-kw]'];
       for (var index = 0; index < selectors.length; index += 1) {
         var nodes = document.querySelectorAll(selectors[index]);
         for (var nodeIndex = 0; nodeIndex < nodes.length; nodeIndex += 1) {
@@ -3318,11 +3430,6 @@ window.__ModuleLoader__.load({
         var strip = document.querySelector('.dcc-imgstrip[data-dsh-plugin="dsh-connect-credits"]');
         if (strip) {
           strip.style.right = claudeActive ? '' : 'var(--dcc-strip-right,0px)';
-        }
-        // 主题启用时有像素蟹那块横带，不需要顶开；切回默认主题由 render 重新量。
-        if (claudeActive) {
-          var spaced = document.querySelector('[data-composer-card="true"][data-dcc-strip-space="true"]');
-          if (spaced) { spaced.removeAttribute('data-dcc-strip-space'); spaced.style.removeProperty('--dcc-strip-space'); }
         }
       } catch (error) { /* ignore */ }
       if (claudeActive === wasClaude) return false;
@@ -3556,13 +3663,6 @@ window.__ModuleLoader__.load({
 
       function detach() {
         if (strip && strip.parentNode) strip.parentNode.removeChild(strip);
-        // 卸载时收回顶开空白，别让卡片留下一段多余 margin。
-        var spaced = document.querySelectorAll('[data-composer-card="true"][data-dcc-strip-space="true"]');
-        for (var di = 0; di < spaced.length; di += 1) {
-          spaced[di].removeAttribute('data-dcc-strip-space');
-          spaced[di].style.removeProperty('--dcc-strip-space');
-        }
-        lastSpace = -1;
         strip = null;
         renderedKey = '';
         // 新条子是空白的，位移得重算一遍（否则会沿用上一根条子的 --dcc-strip-lift）。
@@ -3593,9 +3693,11 @@ window.__ModuleLoader__.load({
       // 蟹的 stack 锚点 → 蟹的 panel 锚点 → 向上找 _composerStack 祖先 → 退化到卡片。
       function stripHost() {
         var card = document.querySelector('[data-composer-card="true"]');
-        // 蟹锚点是 claude-style 专属。没启用主题时直接把卡片当宿主，
-        // 图条仍浮在卡片上沿之外；上方的空白由 applyStripSpace 用 margin-top 顶出来。
-        if (!claudeActive) return card;
+        // 蟹锚点是 claude-style 专属。没启用主题时挂进 timeline-dock（进度条容器），
+        // 作为第一个子节点排在进度条上方；找不到 dock 才退化到卡片。
+        if (!claudeActive) {
+          return document.querySelector('.timeline-dock') || card;
+        }
         var anchor = document.querySelector('[data-dsh-claude-crab-anchor="stack"]')
           || document.querySelector('[data-dsh-claude-crab-anchor="panel"]');
         if (anchor) return anchor;
@@ -3604,6 +3706,30 @@ window.__ModuleLoader__.load({
           if (up) return up;
         }
         return card;
+      }
+
+      // 图条对齐的基准盒子：默认主题取进度条本体（.timeline-dock-bar），
+      // 拿不到才退回 composer 卡片。图条与它左右对齐、底部留同样宽的间距，
+      // 看起来就像进度条自己多出一行。
+      function stripAlignBox(host) {
+        var bar = document.querySelector('.timeline-dock-bar');
+        if (bar && host.contains(bar)) {
+          var box = bar.getBoundingClientRect();
+          if (box.width > 0) return box;
+        }
+        var card = document.querySelector('[data-composer-card="true"]');
+        return card ? card.getBoundingClientRect() : null;
+      }
+
+      // 图条与进度条的间距，取「进度条卡片底部 → 输入框顶部」那段间距（实测 6px）。
+      // 量不到或数值离谱时退回 6px，和宿主默认间距一致。
+      var DEFAULT_STRIP_GAP = 6;
+      function stripGap() {
+        var bar = document.querySelector('.timeline-dock-bar');
+        var card = document.querySelector('[data-composer-card="true"]');
+        if (!bar || !card) return DEFAULT_STRIP_GAP;
+        var gap = Math.round(card.getBoundingClientRect().top - bar.getBoundingClientRect().bottom);
+        return gap >= 0 && gap <= 40 ? gap : DEFAULT_STRIP_GAP;
       }
 
       function ensureStrip() {
@@ -3624,21 +3750,21 @@ window.__ModuleLoader__.load({
         // 条子左端会跑到卡片左沿之外、缩略图被屏幕边裁掉。这里每轮用实测 rect 写两个
         // 偏移变量，宿主就是卡片时两值都是 0，等价于原来的 left:0 / right:112px。
         try {
-          var card = document.querySelector('[data-composer-card="true"]');
-          if (card) {
-            var hb = host.getBoundingClientRect();
-            var cb = card.getBoundingClientRect();
-            strip.style.setProperty('--dcc-strip-left', Math.max(0, Math.round(cb.left - hb.left)) + 'px');
-            strip.style.setProperty('--dcc-strip-right', Math.max(0, Math.round(hb.right - cb.right)) + 'px');
+          var hb = host.getBoundingClientRect();
+          var ab = stripAlignBox(host);
+          if (ab) {
+            strip.style.setProperty('--dcc-strip-left', Math.max(0, Math.round(ab.left - hb.left)) + 'px');
+            strip.style.setProperty('--dcc-strip-right', Math.max(0, Math.round(hb.right - ab.right)) + 'px');
           }
         } catch (error) { /* ignore */ }
-        // 浮在宿主上沿之外，所以宿主必须是定位祖先：composerStack 因为挂了蟹本来就是
-        // relative，但换皮肤/换宿主版本可能变，这里补一手（值是 relative 就不动，避免每次重排）。
+        // 只有浮层变体需要宿主当定位祖先；card 变体在 timeline-dock 里走正常流，
+        // 不该给 dock 强加 relative，避免改变宿主自身布局。
         try {
-          if (window.getComputedStyle(host).position === 'static') host.style.position = 'relative';
+          if (claudeActive && window.getComputedStyle(host).position === 'static') host.style.position = 'relative';
         } catch (error) { /* ignore */ }
-        // 两种主题都浮出；无主题时靠 applyStripSpace 顶开上方内容。
-        strip.setAttribute('data-dcc-strip-layout', 'float');
+        // 主题启用走浮层，无主题在 timeline-dock 里走卡片内正常流。
+        strip.setAttribute('data-dcc-strip-layout', claudeActive ? 'float' : 'card');
+        if (!claudeActive) strip.style.setProperty('--dcc-strip-gap', stripGap() + 'px');
         if (strip.parentNode !== host || host.firstChild !== strip) host.insertBefore(strip, host.firstChild);
         return strip;
       }
@@ -3682,30 +3808,6 @@ window.__ModuleLoader__.load({
         node.style.setProperty('--dcc-strip-lift', lift + 'px');
       }
 
-      // 无主题时图条浮在卡片上沿之外，会压住上方的会话/任务行。量出图条高度，
-      // 给卡片加同高的 margin-top，把上方内容顶下去——图条占的是这段空白。
-      // 只在无主题时做：主题启用时上方那块横带本来就是像素蟹的，不用顶。
-      var lastSpace = -1;
-      var spaceCard = null;
-      function applyStripSpace(card, node) {
-        if (claudeActive || !card) {
-          if (card && card.hasAttribute('data-dcc-strip-space')) {
-            card.removeAttribute('data-dcc-strip-space');
-            card.style.removeProperty('--dcc-strip-space');
-          }
-          spaceCard = null;
-          lastSpace = -1;
-          return;
-        }
-        var h = Math.round(node.getBoundingClientRect().height);
-        // 切会话会重建 card 节点：即使高度一样，新卡也必须重新写一次属性，
-        // 否则 margin-top 没挂上，图条就压住进度条。缓存要连带记住是哪张卡。
-        if (h <= 0 || (spaceCard === card && h === lastSpace)) return;
-        spaceCard = card;
-        lastSpace = h;
-        card.setAttribute('data-dcc-strip-space', 'true');
-        card.style.setProperty('--dcc-strip-space', h + 'px');
-      }
 
       // 页面内看图：一层全屏遮罩 + 原图，点遮罩 / 按 Esc / 点关闭按钮收起。
       // 用 document.body 上的单例节点，切换会话、卡片重建都不会留下孤儿。
@@ -3725,7 +3827,17 @@ window.__ModuleLoader__.load({
       var viewerSwiped = false;
 
       function closeViewer() {
-        if (!viewer) return;
+        // 先把 DOM 里的残留层全清掉：热更新会把模块变量重置成 null，
+        // 那时旧层就成了孤儿，只看 viewer 变量会漏掉、新层叠在旧层上。
+        var stray = document.querySelectorAll('.dcc-imgview[data-dsh-plugin="dsh-connect-credits"]');
+        for (var vi = 0; vi < stray.length; vi += 1) {
+          if (stray[vi].parentNode) stray[vi].parentNode.removeChild(stray[vi]);
+        }
+        if (!viewer) {
+          closeImageMenu();
+          document.removeEventListener('keydown', onViewerKey, true);
+          return;
+        }
         closeImageMenu();
         if (viewer.parentNode) viewer.parentNode.removeChild(viewer);
         viewer = null;
@@ -4149,12 +4261,17 @@ window.__ModuleLoader__.load({
         var layer = document.createElement('div');
         layer.className = 'dcc-imgview';
         layer.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
+        // 主图和「插入输入框」按钮同在一个纵向 stage 里：按钮自然落在图片下方，
+        // 图片多大、占多高都由它自己决定，不用绝对定位去猜落点。
+        var stage = document.createElement('div');
+        stage.className = 'dcc-imgview-stage';
+        layer.appendChild(stage);
         var full = document.createElement('img');
         full.alt = '会话图片';
         // 解码完成才让它现身；加载失败就留一个空遮罩，别挂个破图在那儿。
         full.addEventListener('load', function () { full.setAttribute('data-ready', 'true'); });
         full.addEventListener('error', function () { full.removeAttribute('data-ready'); });
-        layer.appendChild(full);
+        stage.appendChild(full);
         var count = document.createElement('div');
         count.className = 'dcc-imgview-count';
         layer.appendChild(count);
@@ -4205,18 +4322,22 @@ window.__ModuleLoader__.load({
         next.setAttribute('aria-label', '下一张');
         next.textContent = '›';
         layer.appendChild(next);
-        var close = document.createElement('button');
-        close.type = 'button';
-        close.className = 'dcc-imgview-close';
-        close.setAttribute('aria-label', '关闭');
-        close.textContent = '×';
-        layer.appendChild(close);
+        // 两个操作并排放在图片下方：插入是主操作（主题色），关闭低调跟在右边。
+        var actions = document.createElement('div');
+        actions.className = 'dcc-imgview-actions';
+        stage.appendChild(actions);
         // 把当前这张塞进输入框：当成用户拖进来的文件交给 composer（详见 insertIntoComposer）。
         var insert = document.createElement('button');
         insert.type = 'button';
         insert.className = 'dcc-imgview-insert';
         insert.textContent = '插入输入框';
-        layer.appendChild(insert);
+        actions.appendChild(insert);
+        var close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'dcc-imgview-close';
+        close.setAttribute('aria-label', '关闭');
+        close.textContent = '关闭';
+        actions.appendChild(close);
 
         close.addEventListener('click', function (event) {
           if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
@@ -4391,12 +4512,6 @@ window.__ModuleLoader__.load({
         var refs = lastGoodRefs.length ? lastGoodRefs : cachedRefs;
         if (refs.length === 0) {
           if (strip) { strip.style.display = 'none'; strip.textContent = ''; }
-          // 图没了就收回顶开的空白，别留一段空 margin。
-          if (card.hasAttribute('data-dcc-strip-space')) {
-            card.removeAttribute('data-dcc-strip-space');
-            card.style.removeProperty('--dcc-strip-space');
-            lastSpace = -1;
-          }
           renderedKey = '';
           return;
         }
@@ -4409,8 +4524,6 @@ window.__ModuleLoader__.load({
           repaint(node, refs, paintSession);
         }
         node.style.display = 'flex';
-        // 无主题时把图条高度顶成卡片的 margin-top，不遮挡上方内容。
-        applyStripSpace(card, node);
         // 任务清单可能刚刚展开/收起，也可能换了高度：每次重画顺带把抬升量对齐一次。
         applyStripLift(card, node);
       }
@@ -4674,8 +4787,8 @@ window.__ModuleLoader__.load({
             for (var index = 0; index < added.length; index += 1) {
               var node = added[index];
               if (node.nodeType !== 1) continue;
-              if (node.matches('[data-dsh-claude-provider], .dsh-claude-model-popover')) return true;
-              if (node.querySelector('[data-dsh-claude-provider], .dsh-claude-model-popover')) return true;
+              if (node.matches('[data-dsh-claude-provider], .dsh-claude-model-popover, [data-model-menu], [data-provider-id]')) return true;
+              if (node.querySelector('[data-dsh-claude-provider], .dsh-claude-model-popover, [data-model-menu], [data-provider-id]')) return true;
             }
             return false;
           }
