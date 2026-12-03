@@ -197,6 +197,9 @@ test('样式：浮在卡片上沿外、横向滚动、靠左并排、缩略图�
   // bottom 用 calc(100% - Npx) 允许往下探一点，贴住卡片上沿（用户要求「再下一点」）。
   assert.match(source, /\.dcc-imgstrip\{display:none;position:absolute;left:var\(--dcc-strip-left,0px\);right:calc\(var\(--dcc-strip-right,0px\) \+ 112px\);bottom:calc\(100% - \d+px\);/)
   assert.match(source, /\.dcc-imgstrip\{[^}]*overflow-x:auto/)
+  // 图条横向可滚但不要画出滚动条：细条占高度、在暗色底上也很抢眼。
+  assert.match(source, /\.dcc-imgstrip::-webkit-scrollbar\{display:none\}/)
+  assert.match(source, /\.dcc-imgstrip\{[^}]*scrollbar-width:none/)
   // 缩略图按原图比例：高度定死、宽度自适应，不裁成方块。
   assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*object-fit:contain/)
   assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*height:40px;width:auto/)

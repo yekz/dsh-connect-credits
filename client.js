@@ -279,9 +279,9 @@ window.__ModuleLoader__.load({
       // 横向位置用两个实测偏移变量：--dcc-strip-left / --dcc-strip-right 由 ensureStrip
       // 按 card 与宿主的 rect 差写入（宿主比卡片宽一圈时把条子夹回卡片内沿），
       // 右侧再让出蟹的宽度（112px，手机 96px）。
-      '.dcc-imgstrip{display:none;position:absolute;left:var(--dcc-strip-left,0px);right:calc(var(--dcc-strip-right,0px) + 112px);bottom:calc(100% - 1px);z-index:1;align-items:flex-end;justify-content:flex-start;gap:6px;padding:0 0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;pointer-events:none;transform:translateY(calc(-1 * var(--dcc-strip-lift, 0px)));transition:transform .16s ease-out}',
-      '.dcc-imgstrip::-webkit-scrollbar{height:4px}',
-      '.dcc-imgstrip::-webkit-scrollbar-thumb{background:var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:2px}',
+      '.dcc-imgstrip{display:none;position:absolute;left:var(--dcc-strip-left,0px);right:calc(var(--dcc-strip-right,0px) + 112px);bottom:calc(100% - 1px);z-index:1;align-items:flex-end;justify-content:flex-start;gap:6px;padding:0 0 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;pointer-events:none;transform:translateY(calc(-1 * var(--dcc-strip-lift, 0px)));transition:transform .16s ease-out}',
+      // 横向还能滚（手指/滚轮），但不画滚动条：那条细条占高度、在暗底上很抢眼。
+      '.dcc-imgstrip::-webkit-scrollbar{display:none}',
       // data-ready 之前整张透明：src 赋值到解码完成之间浏览器会先画一帧破图，
       // 40px 的小方块上那一下特别显眼。
       // 缩略图按原图比例显示：高度统一 40px，宽度跟着走（不再裁成方块）。
