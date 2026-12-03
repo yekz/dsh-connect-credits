@@ -282,11 +282,10 @@ window.__ModuleLoader__.load({
       '.dcc-imgstrip-thumb[data-ready="true"]{opacity:1;cursor:zoom-in}',
       '.dcc-imgstrip-thumb:hover{border-color:var(--dsw-alias-brand-primary, #d97757)}',
       '@media (max-width:767px){.dcc-imgstrip-thumb{width:34px;height:34px}.dcc-imgstrip{right:calc(var(--dcc-strip-right,0px) + 96px);gap:5px}}',
-      // 无 dsh-claude-style 时宿主退回 composer 卡片内层，图条不能再浮出：
-      // 卡片上沿之外那条横带是像素蟹专用，默认主题没有蟹、composerStack 顶边也低，
-      // 浮出去就会压住上方的会话/任务行（默认主题实测）。改成卡片内正常流，
-      // 图条占一行、不遮挡；整块吃事件（没有列表要穿透），也不再需要任务清单抬升。
-      '.dcc-imgstrip[data-dcc-strip-layout="card"]{position:static;left:auto;right:auto;bottom:auto;transform:none;pointer-events:auto;overflow-x:auto;padding:6px 0 2px;gap:6px}',
+      // 无 dsh-claude-style 时图条仍浮在卡片上沿之外（方案 B），但把上方内容顶下去：
+      // 图条高度量出来写进 --dcc-strip-space，给卡片加同高的 margin-top，
+      // 图条占的正是这段空白，不再压住上方的会话/任务行。主题启用时不加（有蟹）。
+      '[data-composer-card="true"][data-dcc-strip-space="true"]{margin-top:var(--dcc-strip-space,0px)}',
 
       // 点缩略图在页面内看大图。不用 window.open：Electron 里那个新窗口没有插件样式、
       // 还会把焦点从对话上抢走（用户反馈「点了没反应」多半是窗口开在别处/被拦了）。
@@ -3319,8 +3318,11 @@ window.__ModuleLoader__.load({
         var strip = document.querySelector('.dcc-imgstrip[data-dsh-plugin="dsh-connect-credits"]');
         if (strip) {
           strip.style.right = claudeActive ? '' : 'var(--dcc-strip-right,0px)';
-          // 主题切换后布局变体要立刻跟上：无主题改卡片内、不浮出，别等 1.5s tick。
-          strip.setAttribute('data-dcc-strip-layout', claudeActive ? 'float' : 'card');
+        }
+        // 主题启用时有像素蟹那块横带，不需要顶开；切回默认主题由 render 重新量。
+        if (claudeActive) {
+          var spaced = document.querySelector('[data-composer-card="true"][data-dcc-strip-space="true"]');
+          if (spaced) { spaced.removeAttribute('data-dcc-strip-space'); spaced.style.removeProperty('--dcc-strip-space'); }
         }
       } catch (error) { /* ignore */ }
       if (claudeActive === wasClaude) return false;
@@ -3554,6 +3556,13 @@ window.__ModuleLoader__.load({
 
       function detach() {
         if (strip && strip.parentNode) strip.parentNode.removeChild(strip);
+        // 卸载时收回顶开空白，别让卡片留下一段多余 margin。
+        var spaced = document.querySelectorAll('[data-composer-card="true"][data-dcc-strip-space="true"]');
+        for (var di = 0; di < spaced.length; di += 1) {
+          spaced[di].removeAttribute('data-dcc-strip-space');
+          spaced[di].style.removeProperty('--dcc-strip-space');
+        }
+        lastSpace = -1;
         strip = null;
         renderedKey = '';
         // 新条子是空白的，位移得重算一遍（否则会沿用上一根条子的 --dcc-strip-lift）。
@@ -3584,9 +3593,8 @@ window.__ModuleLoader__.load({
       // 蟹的 stack 锚点 → 蟹的 panel 锚点 → 向上找 _composerStack 祖先 → 退化到卡片。
       function stripHost() {
         var card = document.querySelector('[data-composer-card="true"]');
-        // 蟹锚点是 claude-style 专属。没启用主题时浮在宿主上沿之外会压住上方
-        // 会话/任务行（默认主题下 composerStack 的顶边低于卡片顶边），所以直接
-        // 退回卡片内布局，走 CSS 的 card 变体，不浮出。
+        // 蟹锚点是 claude-style 专属。没启用主题时直接把卡片当宿主，
+        // 图条仍浮在卡片上沿之外；上方的空白由 applyStripSpace 用 margin-top 顶出来。
         if (!claudeActive) return card;
         var anchor = document.querySelector('[data-dsh-claude-crab-anchor="stack"]')
           || document.querySelector('[data-dsh-claude-crab-anchor="panel"]');
@@ -3629,9 +3637,8 @@ window.__ModuleLoader__.load({
         try {
           if (window.getComputedStyle(host).position === 'static') host.style.position = 'relative';
         } catch (error) { /* ignore */ }
-        // 无主题时挂在卡片内、不浮出；主题启用时沿用浮层 + 蟹锚点。
-        // 每次重挂都写一遍：主题切换会改 claudeActive，节点可能是上一轮建的。
-        strip.setAttribute('data-dcc-strip-layout', claudeActive ? 'float' : 'card');
+        // 两种主题都浮出；无主题时靠 applyStripSpace 顶开上方内容。
+        strip.setAttribute('data-dcc-strip-layout', 'float');
         if (strip.parentNode !== host || host.firstChild !== strip) host.insertBefore(strip, host.firstChild);
         return strip;
       }
@@ -3673,6 +3680,26 @@ window.__ModuleLoader__.load({
         if (lift === lastLift) return;
         lastLift = lift;
         node.style.setProperty('--dcc-strip-lift', lift + 'px');
+      }
+
+      // 无主题时图条浮在卡片上沿之外，会压住上方的会话/任务行。量出图条高度，
+      // 给卡片加同高的 margin-top，把上方内容顶下去——图条占的是这段空白。
+      // 只在无主题时做：主题启用时上方那块横带本来就是像素蟹的，不用顶。
+      var lastSpace = -1;
+      function applyStripSpace(card, node) {
+        if (claudeActive || !card) {
+          if (card && card.hasAttribute('data-dcc-strip-space')) {
+            card.removeAttribute('data-dcc-strip-space');
+            card.style.removeProperty('--dcc-strip-space');
+            lastSpace = -1;
+          }
+          return;
+        }
+        var h = Math.round(node.getBoundingClientRect().height);
+        if (h <= 0 || h === lastSpace) return;
+        lastSpace = h;
+        card.setAttribute('data-dcc-strip-space', 'true');
+        card.style.setProperty('--dcc-strip-space', h + 'px');
       }
 
       // 页面内看图：一层全屏遮罩 + 原图，点遮罩 / 按 Esc / 点关闭按钮收起。
@@ -4359,6 +4386,12 @@ window.__ModuleLoader__.load({
         var refs = lastGoodRefs.length ? lastGoodRefs : cachedRefs;
         if (refs.length === 0) {
           if (strip) { strip.style.display = 'none'; strip.textContent = ''; }
+          // 图没了就收回顶开的空白，别留一段空 margin。
+          if (card.hasAttribute('data-dcc-strip-space')) {
+            card.removeAttribute('data-dcc-strip-space');
+            card.style.removeProperty('--dcc-strip-space');
+            lastSpace = -1;
+          }
           renderedKey = '';
           return;
         }
@@ -4371,6 +4404,8 @@ window.__ModuleLoader__.load({
           repaint(node, refs, paintSession);
         }
         node.style.display = 'flex';
+        // 无主题时把图条高度顶成卡片的 margin-top，不遮挡上方内容。
+        applyStripSpace(card, node);
         // 任务清单可能刚刚展开/收起，也可能换了高度：每次重画顺带把抬升量对齐一次。
         applyStripLift(card, node);
       }
