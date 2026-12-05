@@ -4,6 +4,7 @@
 </h1>
 
 <p align="center">
+  <a href="https://github.com/yekz/dsh-connect-credits/actions/workflows/ci.yml"><img src="https://github.com/yekz/dsh-connect-credits/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/v/dsh-connect-credits" alt="npm version"></a>
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/dm/dsh-connect-credits" alt="npm downloads"></a>
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/l/dsh-connect-credits" alt="license"></a>
