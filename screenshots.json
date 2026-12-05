@@ -1,10 +1,10 @@
 [
-  "docs/assets/screenshots/mobile-credits-panel.jpg",
   "docs/assets/screenshots/desktop-credits-panel.webp",
+  "docs/assets/screenshots/desktop-model-list.webp",
+  "docs/assets/screenshots/desktop-image-strip.webp",
+  "docs/assets/screenshots/mobile-credits-panel.jpg",
   "docs/assets/screenshots/mobile-task-tree.webp",
   "docs/assets/screenshots/mobile-diff.webp",
   "docs/assets/screenshots/mobile-unread.webp",
-  "docs/assets/screenshots/mobile-theme-colors.webp",
-  "docs/assets/screenshots/mobile-model-picker.webp",
-  "docs/assets/screenshots/mobile-workspaces.webp"
+  "docs/assets/screenshots/mobile-theme-colors.webp"
 ]

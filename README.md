@@ -41,14 +41,32 @@
 
 7️⃣ **顺手收拾界面** ✨
 
-输入框胶囊去外框、窄屏工具条精简、手机端隐藏词数、模型名关键词高亮、可拖动积分面板。模型列表的促销胶囊、服务商分组头积分、模型名关键词高亮在默认主题和 `dsh-claude-style` 下都生效：认 Claude 主题的 `data-dsh-claude-*` 属性，也认默认主题的 `data-provider-id` / `data-model-id`。Claude 主题的绑定属性由补丁在升级后自愈。
+输入框胶囊去外框、窄屏工具条精简、手机端隐藏词数、可拖动积分面板。模型列表那一屏也收拾了：服务商分组头直接挂该组积分，模型行尾挂促销胶囊（`限时免费`、`夜间折扣`、`Free now`），当前选中行整行高亮，模型名关键词按自己的词表高亮。这几项在默认主题和 `dsh-claude-style` 下都生效：认 Claude 主题的 `data-dsh-claude-*` 属性，也认默认主题的 `data-provider-id` / `data-model-id`。Claude 主题的绑定属性由补丁在升级后自愈。
 
 ## 截图
 
-**桌面端 · 侧栏积分总览**
+**① 积分汇总栏 · 渠道与账号一处看全**
+
+侧栏底部一块可折叠面板：合计积分、临期积分，按渠道 → 账号分组，每个账号一行积分与即将过期。面板收起时只留一行药丸。
 
 <p align="center">
-  <img src="docs/assets/screenshots/desktop-credits-panel.webp" alt="桌面侧栏积分总览" width="100%">
+  <img src="docs/assets/screenshots/desktop-credits-panel.webp" alt="桌面侧栏积分汇总栏：合计、临期与分渠道分账号明细" width="100%">
+</p>
+
+**② 模型列表 · 分组积分、促销胶囊与当前行高亮**
+
+服务商分组头右侧是该组积分合计；模型行尾按上游促销挂胶囊，当前选中的一行整行高亮，一眼看出哪些是免费或打折的档。
+
+<p align="center">
+  <img src="docs/assets/screenshots/desktop-model-list.webp" alt="模型列表：WorkBuddy 分组积分、限时免费与夜间折扣胶囊、当前行高亮" width="320">
+</p>
+
+**③ 图片条与预览 · 输入框上方直接看大图**
+
+会话产出的图贴在输入框上方，一排缩略图；点开在页面内看大图、左右翻页，`插入输入框` 一键塞回输入框，`关闭` 退出。没有图时整条不占位。
+
+<p align="center">
+  <img src="docs/assets/screenshots/desktop-image-strip.webp" alt="图片条与预览：输入框上方缩略图、页面内大图预览与插入输入框按钮" width="100%">
 </p>
 
 **手机端 · 右栏积分区**
