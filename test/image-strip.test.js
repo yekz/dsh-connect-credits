@@ -138,6 +138,19 @@ test('无 dsh-claude-style 时图条挂进 conversation.input.dock slot，排在
   assert.doesNotMatch(source, /function applyStripSpace/)
 })
 
+test('右侧抽屉开合时图条对齐要跟着重算（ResizeObserver）', () => {
+  // 右侧设计台抽屉开合只改列宽，不改窗口尺寸、不改会话 revision、不删节点；
+  // resize 和现有 MutationObserver 都碰不到。--dcc-dock-left/right 是每轮按实测
+  // rect 写的 px 偏移，不重算就留在抽屉打开前的位置，图条看着没跟着左移。
+  assert.match(source, /typeof ResizeObserver === .function./)
+  assert.match(source, /dockResizeObserver = new ResizeObserver/)
+  assert.match(source, /dockResizeObserver\.observe\(document\.documentElement\)/)
+  assert.match(source, /\.timeline-dock, \[data-goal-bar\], \.timeline-dock-bar/)
+  assert.match(source, /if \(!disposed\) schedule\(\)/)
+  // 卸载时必须断开，别把 observer 留在页面里。
+  assert.match(source, /dockResizeObserver\.disconnect\(\)/)
+})
+
 test('大图预览：插入按钮在图片下方、用主题色，缩略图按真实比例', () => {
   // 按钮从右下角绝对定位改成跟着图片走：图片和按钮同在一个纵向 stage 里。
   assert.match(source, /\.dcc-imgview-stage\{/)

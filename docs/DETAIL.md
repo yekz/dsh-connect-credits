@@ -556,6 +556,10 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
     .timeline-dock-bar`）的实测 rect 写 `--dcc-dock-left/right`，dock 变体用
     `margin:0 var(--dcc-dock-right,0px) 0 var(--dcc-dock-left,0px)` 夹进同一列 ——
     slot 容器自身是全宽，不夹的话图条会铺到左右屏幕边、和目标条对不齐。
+    右侧抽屉（设计台）开合只改列宽，不改窗口尺寸、不改会话 revision、不删节点，
+    `resize` / `MutationObserver` 都碰不到；偏移是写死的 px，不重算就留在旧位置。
+    所以 `mountSessionImages` 用 `ResizeObserver` 盯 `document.documentElement` 与
+    目标条 / 进度条锚点，宽度一变就 `schedule()` 重算对齐；卸载时断开 observer。
    老宿主没有这个 `data-slot` 钩子时退回 `.timeline-dock` 并沿用 `card` 变体。
 - **横向对齐卡片内沿**：宿主 `composerStack` 比 card 左右各宽一圈
   （`--dsh-composer-side-clearance`，实测 16px）。裸用 `left:0` 会让条子左端跑到卡片
@@ -736,11 +740,3 @@ GET /plugins/dsh-connect-credits/quota
 `theme` 返回主题补丁在启动时的结果（`during`）与此刻的复检结果（`now.state`，
 取值 `missing|unreadable|patched|patchable|unrecognized|error`）。用来确认
 「促销标签 / 关键词高亮依赖的那两个行属性还在不在」，主题升级把它抹掉时
-这里会立刻变成 `patchable`，下次启动自动重打。
-
-排查期的 `POST .../report`、`GET .../state` 两条上报通道与
-`~/.dsh/dsh-connect-credits.log` 日志文件已全部删除。
-
-## 移除
-
-在插件管理里禁用 `dsh-connect-credits` 即可；不影响三个连接器插件本身。

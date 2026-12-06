@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.7';
+    var BUILD = '1.12.8';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -4728,6 +4728,23 @@ window.__ModuleLoader__.load({
         window.addEventListener('resize', onViewportChange);
         window.addEventListener('orientationchange', onViewportChange);
       } catch (error) { /* ignore */ }
+      // 右侧抽屉（设计台）打开/关闭只改输入区所在列的宽度，不改窗口尺寸、不改
+      // 事件窗口 revision，也不会删节点 —— resize / 当前 MutationObserver 都碰不到。
+      // 图条和目标条/进度条虽然一起左移，但 --dcc-dock-left/right 是每轮按实测 rect
+      // 写死的 px 值，不重算就留在抽屉打开前的位置，看着就是「图片没跟着往左移」。
+      // 用 ResizeObserver 盯住文档根与目标条/进度条：右侧抽屉一开合，根宽度和锚点
+      // 都会变，立刻重排对齐（slot 容器自身可能 display:contents，量不到尺寸）。
+      var dockResizeObserver = null;
+      if (typeof ResizeObserver === 'function') {
+        dockResizeObserver = new ResizeObserver(function () {
+          if (!disposed) schedule();
+        });
+        try {
+          if (document.documentElement) dockResizeObserver.observe(document.documentElement);
+          var anchors = document.querySelectorAll('.timeline-dock, [data-goal-bar], .timeline-dock-bar');
+          for (var ai = 0; ai < anchors.length; ai += 1) dockResizeObserver.observe(anchors[ai]);
+        } catch (error) { /* ignore */ }
+      }
       // 会话事件窗口一变（新图落盘、切换会话）就立刻重画，别等下一次 tick；
       // 订阅跟着会话走，换会话时由 render() 里的 bindSource 换绑。
       bindSource(currentSessionId(ctx) || '');
@@ -4755,6 +4772,7 @@ window.__ModuleLoader__.load({
           window.removeEventListener('orientationchange', onViewportChange);
         } catch (error) { /* ignore */ }
         if (observer) observer.disconnect();
+        if (dockResizeObserver) dockResizeObserver.disconnect();
         if (typeof unsubscribe === 'function') {
           try { unsubscribe(); } catch (error) { /* ignore */ }
         }
