@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.15';
+    var BUILD = '1.12.16';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -341,10 +341,12 @@ window.__ModuleLoader__.load({
       '.dcc-imgview-close:hover{background:rgba(255,255,255,.10);color:rgba(255,255,255,.92)}',
       // 「插入输入框」：坐在胶片条右端、和缩略图同一条水平线上，拇指/鼠标都够得着，
       // 也不像贴左上角时那样压住大图。
-      // 主按钮前景必须跟底色成对取：暗色主题下 brand-primary 会变近白，写死白字就成了白块。
-      '.dcc-imgview-insert{position:static;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 18px;border:0;border-radius:17px;background:var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary, #5686fe));color:var(--dsw-alias-label-primary-foreground, #fff);font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.32);transition:filter .12s ease}',
-      '.dcc-imgview-insert:hover{filter:brightness(1.12)}',
-      '.dcc-imgview-insert[disabled]{opacity:.55;cursor:default}',
+      // 不用实色背景突出：遮罩是固定深色（rgba(0,0,0,.72)，不随主题翻色），改由文字色
+      // （全亮白）+ 加粗来强调，和旁边降亮度的「关闭」形成层级。别用 --dsw-alias-brand-primary
+      // 当文字色——它在浅色主题是深色，落在深色遮罩上会看不清。
+      '.dcc-imgview-insert{position:static;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 18px;border:0;border-radius:17px;background:transparent;color:#fff;font-family:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;transition:opacity .12s ease}',
+      '.dcc-imgview-insert:hover{opacity:.8}',
+      '.dcc-imgview-insert[disabled]{opacity:.4;cursor:default}',
       // 左右翻页：贴边的竖条按钮，手机上留出拇指够得着的宽度。
       '.dcc-imgview-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:64px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}',
       '.dcc-imgview-nav:hover{background:rgba(255,255,255,.26)}',
