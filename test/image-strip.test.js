@@ -151,14 +151,17 @@ test('右侧抽屉开合时图条对齐要跟着重算（ResizeObserver）', () 
   assert.match(source, /dockResizeObserver\.disconnect\(\)/)
 })
 
-test('图条用自身 rect 增量自校正对齐目标条左沿（红线位置）', () => {
-  // slot 是 display:contents，rect 全 0，不能用「锚点 left - 容器 left」
-  // 当偏移（会把绝对 left 写进 margin、推到最右）。用图条自身 rect 与目标条
-  // rect 的差做增量：当前 margin 已算在 rect 里，差多少补多少，天然收敛。
+test('图条和会话区同宽，左右都不超出：每轮清偏移后按自然位置重算', () => {
+  // 图条要和目标条 / 进度条那一列同宽、左右都不超出。slot 是
+  // display:contents（rect 全 0），不能拿它当基准；每轮先清掉上次的
+  // margin，读图条自然宽度（占满 slot 全宽），再用会话区 rect 算左右
+  // 各收多少 —— 一轮到位，不累积、不漂移。
   assert.match(source, /function alignDockStrip\(node\)/)
-  assert.match(source, /var nodeBox = node\.getBoundingClientRect\(\)/)
-  assert.match(source, /curLeft \+ alignBox\.left - nodeBox\.left/)
-  assert.match(source, /curRight \+ nodeBox\.right - alignBox\.right/)
+  assert.match(source, /node\.style\.removeProperty\('--dcc-dock-left'\)/)
+  assert.match(source, /node\.style\.removeProperty\('--dcc-dock-right'\)/)
+  assert.match(source, /var naturalBox = node\.getBoundingClientRect\(\)/)
+  assert.match(source, /alignBox\.left - naturalBox\.left/)
+  assert.match(source, /naturalBox\.right - alignBox\.right/)
   assert.match(source, /querySelector\('\[data-goal-bar\], \.timeline-dock, \.timeline-dock-bar'\)/)
   assert.doesNotMatch(source, /alignBox\.left - hostBox\.left/)
 })

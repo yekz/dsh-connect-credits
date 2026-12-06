@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.11';
+    var BUILD = '1.12.12';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -3974,20 +3974,20 @@ window.__ModuleLoader__.load({
       // 必须在 node.style.display = 'flex' 之后调用，否则 rect 为 0。
       function alignDockStrip(node) {
         if (claudeActive) return;
-        // 用图条自身 rect 与目标条 / 进度条 rect 的差做增量自校正：
-        // 当前 margin 已经算在 nodeBox 里，差多少补多少，天然收敛。
-        // 绝不能用 slot 容器的 rect 当基准（它是 display:contents，全 0，
-        // 会把锚点的绝对 left 当偏移写进去，把图条推到最右）。
+        // 图条要和会话区（目标条 / 进度条那一列）同宽、左右都不超出。
+        // 槽位容器是 display:contents，rect 全 0，不能拿它的 left 当基准。
+        // 每轮先清掉上次的偏移，读图条"自然"位置（此时它占满 slot 全宽），
+        // 再用会话区 rect 算出左右该收多少 —— 一轮到位、不累积、不漂移。
+        node.style.removeProperty('--dcc-dock-left');
+        node.style.removeProperty('--dcc-dock-right');
         var alignEl = document.querySelector('[data-goal-bar], .timeline-dock, .timeline-dock-bar');
         var alignBox = alignEl && alignEl.getBoundingClientRect();
-        var nodeBox = node.getBoundingClientRect();
-        if (!alignBox || alignBox.width <= 0 || nodeBox.width <= 0) return;
-        var curLeft = parseFloat(node.style.getPropertyValue('--dcc-dock-left')) || 0;
-        var curRight = parseFloat(node.style.getPropertyValue('--dcc-dock-right')) || 0;
-        var nextLeft = Math.max(0, Math.round(curLeft + alignBox.left - nodeBox.left));
-        var nextRight = Math.max(0, Math.round(curRight + nodeBox.right - alignBox.right));
-        node.style.setProperty('--dcc-dock-left', nextLeft + 'px');
-        node.style.setProperty('--dcc-dock-right', nextRight + 'px');
+        var naturalBox = node.getBoundingClientRect();
+        if (!alignBox || alignBox.width <= 0 || naturalBox.width <= 0) return;
+        var left = Math.max(0, Math.round(alignBox.left - naturalBox.left));
+        var right = Math.max(0, Math.round(naturalBox.right - alignBox.right));
+        node.style.setProperty('--dcc-dock-left', left + 'px');
+        node.style.setProperty('--dcc-dock-right', right + 'px');
       }
 
 
