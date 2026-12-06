@@ -13,7 +13,7 @@
 
 > 鸡蛋领多了，最气的不是没领到，是太多账号渠道领了，过期了都不知道 🧺
 >
-> 一个独立的 DSH 插件。把 WorkBuddy、Trae、Qoder、豆包等连接器账号的积分与临期积分，以及 dsh-opencode-go 的 5 小时 / 每周 / 每月三窗口额度，汇总到侧栏，一处看全。
+> 一个独立的 DSH 插件。把 WorkBuddy、Trae、Qoder、豆包、千问办公等连接器账号的积分与临期积分，以及 dsh-opencode-go 的 5 小时 / 每周 / 每月三窗口额度，汇总到侧栏，一处看全。
 
 ## 功能亮点
 
@@ -81,7 +81,7 @@
 
 装一个包，侧栏底部就多一块可折叠的积分面板（收起时呈一行药丸）。点开按渠道 → 账号 → 积分 / 即将过期分组显示。
 
-- **数据来源**：WorkBuddy、Trae、Qoder、豆包的积分路由、`channel-pack` 的渠道池余额，以及 `dsh-opencode-go` 的三窗口额度（`rolling` / `weekly` / `monthly`）。
+- **数据来源**：WorkBuddy、Trae、Qoder、豆包、千问办公的积分路由、`channel-pack` 的渠道池余额，以及 `dsh-opencode-go` 的三窗口额度（`rolling` / `weekly` / `monthly`）。
 - **额度字段**：`GET /plugins/dsh-connect-credits/quota` 给 App 提供只读额度；`window.__DCC_CREDITS__.goQuota` 同步同形状数据。读不到时整个字段缺失，消费方隐藏该节，不画假 0。
 - **配置权威**：关键词高亮配置在 `$DSH_HOME/dsh-connect-credits/keywords.json`，各客户端共用一份。localStorage 降级为本机缓存。
 - **会话图片栏**：读会话事件里的图片块，经宿主的 `session.attachment` 取字节，不自己开 HTTP 路由。按 `attachmentId` 去重，上限 30 张；任务清单与图条撞位时自动抬升避让。图条只吃缩略图上的点击，其余区域触摸穿透到底下的会话列表。
@@ -102,6 +102,7 @@
 | `dsh-connect-trae` | 账号积分 | `GET /plugins/dsh-connect-trae/usage`（`region=cn` 或 `ai`），国际版按订阅制、积分列显示 `—` |
 | `dsh-connect-qoder` | 账号积分 | `GET /plugins/dsh-connect-qoder/usage`（`region=cn` 或 `global`） |
 | `dsh-connect-doubao` | 单账号额度 | `GET /plugins/dsh-connect-doubao/quota`，`available` 当积分，`resetsAt` 进重置提示 |
+| `dsh-qwenwork-connect` | 国内/国际双站点积分 | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`，`remaining` 当积分，`nickname`/`account` 作账号名 |
 | `dsh-opencode-go` | 三窗口循环额度 | 只读 `rolling` / `weekly` / `monthly`，与积分池不相加；缺一个窗口整块不画 |
 | `our-free-model` | 免费模型渠道 | 经 `channel-pack` RPC 读渠道池余额，按 `ofm:<id>` 分组 |
 

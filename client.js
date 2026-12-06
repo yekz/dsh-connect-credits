@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.5';
+    var BUILD = '1.12.7';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -22,6 +22,7 @@ window.__ModuleLoader__.load({
       'dsh-connect-trae': 'Trae 连接器',
       'dsh-connect-qoder': 'Qoder 连接器',
       'dsh-connect-doubao': '豆包连接器',
+      'dsh-qwenwork-connect': '千问办公连接器',
       'our-free-model': '免费模型渠道包'
     };
 
@@ -67,6 +68,15 @@ window.__ModuleLoader__.load({
       { id: 'gemini', name: 'Gemini', org: 'Google' },
       { id: 'opencode', name: 'OpenCode', org: 'opencode.ai' }
     ];
+
+    // dsh-qwenwork-connect：千问办公国内版（.cn）与国际版（.ai）是两个独立账号池。
+    // 数据面是插件自己的只读 /status 路由（宿主已从官方网关取好额度），
+    // 这里和豆包一样单独归一化，不碰凭据、不记日志、不新增免认证端点。
+    var QWENWORK_SITES = [
+      { site: 'cn', label: '千问办公', provider: 'qwenwork' },
+      { site: 'intl', label: '千问办公国际版', provider: 'qwenwork-intl' }
+    ];
+    var QWENWORK_STATUS_URL = '/plugins/dsh-qwenwork-connect/status';
 
     // 视觉跟随宿主主题：优先用 claude 主题插件暴露的 --dsh-claude-* 令牌，
     // 没有该主题时自然回落到标准的 --dsw-alias-* 令牌。
@@ -290,12 +300,15 @@ window.__ModuleLoader__.load({
       '.dcc-imgstrip-thumb[data-ready="true"]{opacity:1;cursor:zoom-in}',
       '.dcc-imgstrip-thumb:hover{border-color:var(--dsw-alias-brand-primary, #d97757)}',
       '@media (max-width:767px){.dcc-imgstrip-thumb{height:34px;width:auto;min-width:20px;max-width:100px}.dcc-imgstrip{right:calc(var(--dcc-strip-right,0px) + 96px);gap:5px}}',
-      // 无 dsh-claude-style 时图条挂进 timeline-dock（进度条容器），排在进度条上方：
-      // card 变体取消浮出、走正常流并撑满整行，占多少高度就把进度条往下推多少，
-      // 不再用 margin-top 顶 composer 卡片，也不再压住上方内容。
-      // dock 比进度条左右各宽一圈：用实测的 --dcc-strip-left / --dcc-strip-right
-      // 把条子夹到进度条内沿，底部按 --dcc-strip-gap 留出与「进度条↔输入框」同样的间距。
-      // 下内边距必须为 0，否则会在 margin-bottom 之外再撑出一截，视觉间距就比右边大了。
+      // 无 dsh-claude-style 时图条挂进宿主的 conversation.input.dock slot
+      // （[data-slot="conversation.input.dock"]，即目标条 / 进度条那一列），
+      // 作为第一项排在目标条上方。之前挂在 timeline-dock 里、夹在进度条和输入工具条
+      // 中间；现在与进度条同槽，位置由宿主统一排，不浮出、不顶卡片、不抬升。
+      // 只写自有前缀的类，不依赖宿主哈希类名；claude-style 的浮层变体走上面的默认规则。
+      '.dcc-imgstrip[data-dcc-strip-layout="dock"]{position:static;left:auto;right:auto;bottom:auto;transform:none;pointer-events:auto;overflow-x:auto;overflow-y:hidden;box-sizing:border-box;margin:0 var(--dcc-dock-right,0px) 0 var(--dcc-dock-left,0px)!important;padding:0;gap:6px;align-items:center;justify-content:flex-start;scrollbar-width:none;-ms-overflow-style:none;flex:0 1 auto;min-width:0;max-width:none}',
+      '.dcc-imgstrip[data-dcc-strip-layout="dock"]::-webkit-scrollbar{display:none}',
+      // 老宿主没有 [data-composer-dock] 时退回 timeline-dock，仍用原来的 card 变体：
+      // 正常流撑满整行、按实测偏移夹回进度条内沿、底部留 --dcc-strip-gap 间距。
       '.dcc-imgstrip[data-dcc-strip-layout="card"]{position:static;left:auto;right:auto;bottom:auto;transform:none;pointer-events:auto;overflow-x:auto;box-sizing:border-box;margin-left:var(--dcc-strip-left,0px);margin-right:var(--dcc-strip-right,0px);margin-bottom:var(--dcc-strip-gap,6px);padding:4px 0 0;gap:6px}',
 
       // 点缩略图在页面内看大图。不用 window.open：Electron 里那个新窗口没有插件样式、
@@ -931,10 +944,27 @@ window.__ModuleLoader__.load({
       var remote = clientService(ctxRef, 'remote');
       var usage = remote && remote.opencodeGoUsage;
       if (!usage || typeof usage.read !== 'function') return null;
+      // 这条远程 RPC 不能无限等：它一挂，refresh() 就永远停在 await quotaPromise，
+      // refreshing 一直是 true，后面的轮询和手动刷新全被守卫吃掉 —— 面板从此
+      // 不再更新（新账号、新渠道都不出现）。到时就让额度卡静默隐藏。
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
       try {
-        return goQuotaFromResult(await usage.read(), Date.now());
+        var result = await Promise.race([
+          usage.read(),
+          new Promise(function (_, reject) {
+            if (controller) controller.signal.addEventListener('abort', function () {
+              var error = new Error('额度读取超时');
+              error.name = 'AbortError';
+              reject(error);
+            }, { once: true });
+          })
+        ]);
+        return goQuotaFromResult(result, Date.now());
       } catch (error) {
         return null;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
 
@@ -1726,6 +1756,31 @@ window.__ModuleLoader__.load({
           title: providerCreditTitle(doubaoGroup.label || '豆包', doubaoTotal)
         };
       }
+      // 千问办公：每个站点一个分组，provider id 直接来自插件的状态响应。
+      // 读不到积分就整组不画，绝不画假 0。
+      for (index = 0; index < groups.length; index += 1) {
+        var qw = groups[index];
+        if (!qw || !qw.qwenwork || !qw.provider) continue;
+        var qwTotal = { credits: 0, expiringSoon: 0, accounts: [], known: 0 };
+        var qwOk = false;
+        for (var qwBlockIndex = 0; qwBlockIndex < (qw.blocks || []).length; qwBlockIndex += 1) {
+          var qwBlock = qw.blocks[qwBlockIndex];
+          if (!qwBlock || !qwBlock.ok) continue;
+          qwOk = true;
+          var qwPart = poolTotal(qwBlock);
+          qwTotal.credits += qwPart.credits;
+          qwTotal.expiringSoon += qwPart.expiringSoon;
+          qwTotal.known += qwPart.known;
+          qwTotal.accounts = qwTotal.accounts.concat(qwPart.accounts);
+        }
+        if (!qwOk || !creditsKnown(qwTotal)) continue;
+        out[qw.provider] = {
+          credits: qwTotal.credits,
+          expiringSoon: qwTotal.expiringSoon,
+          accounts: qwTotal.accounts.length,
+          title: providerCreditTitle(qw.label || '千问办公', qwTotal)
+        };
+      }
       // our-free-model 的渠道：分组 key 是 `ofm:<渠道>`，渠道 id 就是 provider id。
       // 直连渠道已经给过数的 id 不覆盖（同一个 id 时以直连账号池为准）。
       for (index = 0; index < groups.length; index += 1) {
@@ -2108,6 +2163,87 @@ window.__ModuleLoader__.load({
       return { ok: true, groups: groups, counts: counts };
     }
 
+    // ── 千问办公连接器 ────────────────────────────────────────────────────────
+    // dsh-qwenwork-connect 的两个站点各有自己的账号与积分，宿主把官方网关的
+    // 余额算好后放在 GET /plugins/dsh-qwenwork-connect/status?site=cn|intl 里。
+    // 这里只读这个状态路由，把每个站点归一化成一个 group（provider id 取插件
+    // 暴露的值，模型分组头才能挂上积分徽标），缺插件时静默隐藏。
+    function qwenWorkAccountName(data) {
+      var name = data && (data.nickname || data.account);
+      if (typeof name === 'string' && name.trim() !== '') return name.trim();
+      return '当前账号';
+    }
+
+    async function readQwenWorkSite(site) {
+      var failure = function (reason, missing) {
+        return {
+          key: 'qwenwork:' + site.site,
+          label: site.label,
+          qwenwork: true,
+          missingPlugin: missing === true,
+          blocks: [{ ok: false, reason: reason, accounts: [] }]
+        };
+      };
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
+      try {
+        var response = await fetch(QWENWORK_STATUS_URL + '?site=' + encodeURIComponent(site.site), {
+          headers: { accept: 'application/json' },
+          signal: controller ? controller.signal : undefined
+        });
+        // 404 = 插件没装或该站点被禁用：只提示安装，不当成积分读取失败。
+        if (response.status === 404) {
+          return failure('未安装千问办公连接器（dsh-qwenwork-connect）', true);
+        }
+        if (!response.ok) return failure('HTTP ' + response.status);
+        var data = await response.json();
+        if (!data || typeof data !== 'object') return failure('状态不可用');
+        if (data.error || data.status === 'signed-out') {
+          return failure((data.error && data.error.message) || '未登录');
+        }
+        // remaining 是剩余积分；degraded 时读数可能过期，但仍然是插件给出的值，
+        // 不在这里猜 0 —— 读不到（非数字）才整组不画。
+        var credits = numberOrNull(data.remaining);
+        if (credits === null) return failure('积分不可用');
+        var tip = '';
+        if (data.degraded === true) tip = '积分读数可能不是最新的';
+        if (typeof data.tierName === 'string' && data.tierName !== '') {
+          tip += (tip ? ' · ' : '') + data.tierName;
+        }
+        return {
+          key: 'qwenwork:' + site.site,
+          label: site.label,
+          tag: typeof data.tierName === 'string' ? data.tierName : '',
+          qwenwork: true,
+          provider: site.provider,
+          blocks: [{
+            ok: true,
+            regionLabel: '',
+            accounts: [{
+              name: qwenWorkAccountName(data),
+              credits: credits,
+              expiringSoon: 0,
+              current: true,
+              regionLabel: '',
+              member: true,
+              limit: null,
+              tipExtra: tip,
+              probeModelId: null
+            }]
+          }]
+        };
+      } catch (error) {
+        var timeout = error && error.name === 'AbortError';
+        return failure(timeout ? '读取超时' : '无法读取');
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    async function readQwenWork() {
+      return Promise.all(QWENWORK_SITES.map(function (site) { return readQwenWorkSite(site); }));
+    }
+
     // ── 豆包连接器 ───────────────────────────────────────────────────────────
     // dsh-connect-doubao 走的是和三个 usage 连接器完全不同的数据面：单账号、
     // 没有区域、额度是「可用额度 + 滚动重置」，由 /quota 直接给出。
@@ -2313,6 +2449,7 @@ window.__ModuleLoader__.load({
         var traeCatalog = await readTraeCatalog(force === true);
         var freeModel = await readFreeModel();
         var doubao = await readDoubao();
+        var qwenWork = await readQwenWork();
         // 依赖插件没装：外层就把这一路摘掉，只记一条安装提示；不要把它当成
         // 「读取失败」，也不要让缺失的渠道在面板上显示成 0 或报错。
         var missing = [];
@@ -2323,8 +2460,13 @@ window.__ModuleLoader__.load({
         }
         if (freeModel.missingPlugin) addMissingPlugin(missing, 'our-free-model');
         if (doubao.missingPlugin) addMissingPlugin(missing, 'dsh-connect-doubao');
+        for (var qwIndex = 0; qwIndex < qwenWork.length; qwIndex += 1) {
+          if (qwenWork[qwIndex] && qwenWork[qwIndex].missingPlugin) {
+            addMissingPlugin(missing, 'dsh-qwenwork-connect');
+          }
+        }
         var extras = [];
-        var extraGroups = freeModel.groups.concat([doubao]);
+        var extraGroups = freeModel.groups.concat([doubao], qwenWork);
         for (var extraIndex = 0; extraIndex < extraGroups.length; extraIndex += 1) {
           var extra = extraGroups[extraIndex];
           if (extra && !extra.missingPlugin) extras.push(extra);
@@ -3694,12 +3836,22 @@ window.__ModuleLoader__.load({
       // card 里，底边只到 card 顶，正好横跨 card 顶部的任务行/附件区 —— 视觉上就成了
       // 「图片压住任务列表」。同一宿主才有同一个高度带，所以宿主按优先级取：
       // 蟹的 stack 锚点 → 蟹的 panel 锚点 → 向上找 _composerStack 祖先 → 退化到卡片。
+      // claude 主题以上面这套为准，一行都不改。
+      // 默认主题（!claudeActive）改挂宿主的 composer dock slot：
+      // [data-composer-dock] 是 conversation.composer.dock 的固定容器，就在输入卡片下方，
+      // 活动/用量胶囊那一排。之前挂 .timeline-dock（进度条容器）会夹在进度条和输入
+      // 工具条中间，看着像图标列被挤歪；放到这个 slot 里就是宿主预留的周边控件区。
+      // 找不到 slot 时才退回卡片（老宿主兜底）。
       function stripHost() {
         var card = document.querySelector('[data-composer-card="true"]');
-        // 蟹锚点是 claude-style 专属。没启用主题时挂进 timeline-dock（进度条容器），
-        // 作为第一个子节点排在进度条上方；找不到 dock 才退化到卡片。
-        if (!claudeActive) {
-          return document.querySelector('.timeline-dock') || card;
+      // 默认主题：挂进宿主的 conversation.input.dock slot（目标条 + 进度条那一列），
+      // 排在它们最前面 —— 图片条就落在红框那两块的上方。这个 slot 的稳定钩子是
+      // [data-slot="conversation.input.dock"]（宿主渲染在 slot 容器上）。
+      // 老宿主没有这个钩子时退回 timeline-dock / 卡片。
+      if (!claudeActive) {
+          return document.querySelector('[data-slot="conversation.input.dock"]')
+            || document.querySelector('.timeline-dock')
+            || card;
         }
         var anchor = document.querySelector('[data-dsh-claude-crab-anchor="stack"]')
           || document.querySelector('[data-dsh-claude-crab-anchor="panel"]');
@@ -3760,14 +3912,34 @@ window.__ModuleLoader__.load({
             strip.style.setProperty('--dcc-strip-right', Math.max(0, Math.round(hb.right - ab.right)) + 'px');
           }
         } catch (error) { /* ignore */ }
-        // 只有浮层变体需要宿主当定位祖先；card 变体在 timeline-dock 里走正常流，
-        // 不该给 dock 强加 relative，避免改变宿主自身布局。
+        // dock 变体要和「目标条 / 进度条」同一列：slot 容器是全宽（280..1273），
+        // 而那条内容列是 312..1241。每轮按进度条本体的实测 rect 写左右 margin，
+        // 缩略图就从左沿 312 起、和下面的条子对齐；拿不到进度条时两值 0，不夹。
+        try {
+          if (!claudeActive) {
+            var hostBox = host.getBoundingClientRect();
+            var alignBar = document.querySelector('.timeline-dock-bar');
+            if (alignBar && alignBar.getBoundingClientRect().width > 0) {
+              var alignBox = alignBar.getBoundingClientRect();
+              strip.style.setProperty('--dcc-dock-left', Math.max(0, Math.round(alignBox.left - hostBox.left)) + 'px');
+              strip.style.setProperty('--dcc-dock-right', Math.max(0, Math.round(hostBox.right - alignBox.right)) + 'px');
+            } else {
+              strip.style.removeProperty('--dcc-dock-left');
+              strip.style.removeProperty('--dcc-dock-right');
+            }
+          }
+        } catch (error) { /* ignore */ }
+        // 只有浮层变体（claude-style）需要宿主当定位祖先；默认主题的 dock/card 变体
+        // 走正常流，不该给宿主强加 relative，避免改变它自己的布局。
         try {
           if (claudeActive && window.getComputedStyle(host).position === 'static') host.style.position = 'relative';
         } catch (error) { /* ignore */ }
-        // 主题启用走浮层，无主题在 timeline-dock 里走卡片内正常流。
-        strip.setAttribute('data-dcc-strip-layout', claudeActive ? 'float' : 'card');
-        if (!claudeActive) strip.style.setProperty('--dcc-strip-gap', stripGap() + 'px');
+        // claude 主题走浮层（照旧）。默认主题：conversation.input.dock slot 走 dock，
+        // 老宿主找不到 slot 退回 timeline-dock 时仍走 card 变体。
+        var docked = !claudeActive && !!host.closest('[data-slot="conversation.input.dock"]');
+        strip.setAttribute('data-dcc-strip-layout', claudeActive ? 'float' : (docked ? 'dock' : 'card'));
+        if (!claudeActive && !docked) strip.style.setProperty('--dcc-strip-gap', stripGap() + 'px');
+        else strip.style.removeProperty('--dcc-strip-gap');
         if (strip.parentNode !== host || host.firstChild !== strip) host.insertBefore(strip, host.firstChild);
         return strip;
       }

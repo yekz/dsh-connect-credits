@@ -14,6 +14,7 @@ Web 半边的状态路由（Host 侧已缓存并计算好）：
 | Trae | `GET /plugins/dsh-connect-trae/usage?region=cn|ai` |
 | Qoder | `GET /plugins/dsh-connect-qoder/usage?region=cn|global` |
 | 豆包 | `GET /plugins/dsh-connect-doubao/quota` |
+| 千问办公 | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl` |
 
 逐账号的权威字段是 `pool.accounts[]`：
 
@@ -44,6 +45,25 @@ Trae 的有效区域是 `cn` 与 `ai`（国际版）；`region=global` 返回 `u
 复用面板渲染与合计。豆包不是按次限流的免费模型渠道，所以重置信息只进
 tooltip，不挂 `account.limit`——否则顶部合计会凭空多出「限流」计数。
 
+### 千问办公（国内 / 国际双站点）
+
+`dsh-qwenwork-connect` 的国内版（`.cn`）与国际版（`.ai`）是两个独立账号池，
+各自有自己的登录与剩余积分。宿主把官方网关余额算好后放在只读状态路由
+`GET /plugins/dsh-qwenwork-connect/status?site=cn|intl` 中（Host 侧缓存并取数，
+浏览器侧不碰凭据、不记日志、不新增免认证端点）：
+
+- `remaining`：剩余积分，作为面板的积分数。非数字就整组不画，不画假 0。
+- `nickname` / `account`：优先 nickname，退回 account，都没有写「当前账号」。
+- `tierName`：套餐名，作分组标签与账号行 tooltip。
+- `status = 'signed-out'` 或 `error`：未登录，整组不画。
+- `degraded = true`：读数可能过期，保留插件给出的数值，同时在 tooltip 提示。
+
+数据由 `readQwenWorkSite()` 归一化成两个 group（`qwenwork:cn` / `qwenwork:intl`），
+复用面板与合计；`provider` 取插件暴露的 `qwenwork` / `qwenwork-intl`，模型分组头
+按这两个 id 挂积分徽标。404（插件没装或站点未启用）只提示安装，不当成读取失败；
+HTTP 失败 / 超时 / 字段异常都返回 `ok:false` 的 block，静默隐藏。回归用例：
+`test/qwenwork-credits.test.js`。
+
 ### dsh-opencode-go（三窗口循环额度）
 
 `dsh-opencode-go` 不是积分渠道。它的额度来自官方网关的三个循环窗口
@@ -60,6 +80,10 @@ tooltip，不挂 `account.limit`——否则顶部合计会凭空多出「限流
 - 插件没装、远程不可用、读取失败或字段非法时一律返回 null，整卡静默隐藏。
   不记入 `missingPlugins`，也不把额度画成积分 0。
 - 读数只放在内存 state，不进积分缓存，也不进 `totals`；刷新时和积分源并发读取。
+- 那路远程 RPC 必须带超时：它一挂，整次 `refresh()` 会停在 `await quotaPromise`，
+  `refreshing` 守卫从此吃掉所有轮询和手动刷新，面板就永久停在旧数据（账号、
+  opencode 卡、qwenwork 都不再出现）。超时按读失败降级为 null，额度卡静默隐藏。
+  回归用例：`test/refresh-timeout.test.js`。
 - 渲染用自有 `dcc-go-*` 类名，颜色取宿主语义 token，避免主题升级冲掉样式。
 #### 给 App 的只读额度字段
 
@@ -104,12 +128,13 @@ App（dsh-pocket）右侧栏不读 DOM，读下面两个结构化入口：
 所有依赖第三方插件的功能点都在外围先判断依赖在不在，缺依赖是**降级**而不是
 **报错**：
 
-- 三个 `usage` 连接器与豆包 `/quota`：路由返回 404 判为「插件没装」，不重试、
-  不计入 `failures`、不显示成 0；`dsh-connect-qoder` 等区域插件没装时同样处理。
+- 三个 `usage` 连接器、豆包 `/quota` 与千问办公 `/status`：路由返回 404 判为
+  「插件没装」，不重试、不计入 `failures`、不显示成 0；`dsh-connect-qoder` 等
+  区域插件没装时同样处理。
 - `our-free-model`：连接服务没有 `channel-pack` RPC（或调用明确报方法不存在）时
   判为渠道包没装。
 - 面板底部（收起态与手机一行态也会）给一条弱提示：`需安装插件：豆包连接器…`，
-  tooltip 里列出对应包名（`dsh-connect-doubao` 等）。两个区域共用一个连接器时
+  tooltip 里列出对应包名（`dsh-connect-doubao`、`dsh-qwenwork-connect` 等）。两个区域共用一个连接器时
   按 `entry` 去重，只提示一次。
 
 样式 / DOM hack 也按依赖存在与否开关，不碰别人的界面：
@@ -520,13 +545,14 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
   `bottom:100%` 只到卡片顶边，条子横向跨进卡片顶部的任务行/附件区 —— 真机上看起来
   就是「图片压住任务列表」。挂 `composerStack` 才和蟹一样，底边落在 stack 顶
   （实测两者底边只差 1px），任务行在卡片内部、碰不到条子。
-- **无主题时顶开上方内容**：上面「和蟹同一宿主」只在 `dsh-claude-style` 启用时成立。默认主题没有蟹，
-   图条依然浮在 `[data-composer-card]` 上沿之外（`bottom:100%`），但不再压住上方会话/任务行：
-   `applyStripSpace(card, node)` 量出图条实际高度，写进卡片的 `--dcc-strip-space`，
-   并给卡片挂 `data-dcc-strip-space="true"`；基础样式里这条规则给卡片加同高的
-   `margin-top`，把上方内容顶下去——图条占的正是这段留出来的空白。值没变就不写，
-   无图 / 卸载 / 切回 Claude 主题时清掉这个属性和变量，不留空 margin。
-   判据是「主题关掉后图条仍浮出，但上方内容完整可见、不被压住」。
+- **无主题时进固定 slot**：上面「和蟹同一宿主」只在 `dsh-claude-style` 启用时成立；claude 那条线完全不动。
+   默认主题没有蟹：图条挂进宿主的固定槽位 `[data-slot="conversation.input.dock"]`
+   （`conversation.input.dock`，也就是目标条 / 进度条同一列），作为第一个子节点排在
+   目标条**上方**，样式标记 `data-dcc-strip-layout="dock"`：正常 flex 流、不浮出、
+   不抬升、不给宿主加 `relative`。之前挂 `.timeline-dock`（进度条容器）里会夹在
+   「进度条」和「输入工具条」中间，看着像图标列被挤歪；改到 slot 后位置由宿主统一排。
+   实测顺序：图条 top=551 → 目标条 599 → 进度条 641 → 输入框 683。
+   老宿主没有这个 `data-slot` 钩子时退回 `.timeline-dock` 并沿用 `card` 变体。
 - **横向对齐卡片内沿**：宿主 `composerStack` 比 card 左右各宽一圈
   （`--dsh-composer-side-clearance`，实测 16px）。裸用 `left:0` 会让条子左端跑到卡片
   左沿之外、缩略图被屏幕边裁掉（真机实测过）。所以 `ensureStrip` 每轮用实测 rect 写

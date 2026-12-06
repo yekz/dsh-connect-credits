@@ -119,28 +119,21 @@ test('图片条挂在 composerStack 上（和蟹同一宿主），不塞进 comp
   assert.doesNotMatch(source, /card\.insertBefore\(strip, card\.firstChild\)/)
 })
 
-test('无 dsh-claude-style 时图条挂到 timeline-dock，排在进度条上方', () => {
-  // 默认主题没有像素蟹。图条不再浮在卡片上方、也不用 margin-top 顶卡片，
-  // 而是作为 timeline-dock 的第一个子节点，排在 timeline-dock-bar（进度条）之上。
-  // 进度条被自然往下推，图条和进度条同属一个容器，切会话不会错位。
-  assert.match(source, /stripHost\(\)[\s\S]{0,400}claudeActive[\s\S]{0,200}querySelector\('\.timeline-dock'\)/)
-  // 无主题时在 dock 内用卡片内正常流，撑满整行
-  assert.match(source, /strip\.setAttribute\('data-dcc-strip-layout', claudeActive \? 'float' : 'card'\)/)
+test('无 dsh-claude-style 时图条挂进 conversation.input.dock slot，排在目标条上方', () => {
+  // 默认主题没有像素蟹。图条改挂宿主固定槽位 [data-slot="conversation.input.dock"]
+  // （目标条 + 进度条那一列），作为第一个子节点排在目标条上方；
+  // 之前挂 .timeline-dock 里、夹在进度条和输入工具条中间，位置不对。
+  // claude-style 那条线（浮层/蟹锚点）完全不动。
+  assert.match(source, /stripHost\(\)[\s\S]{0,400}claudeActive[\s\S]{0,300}querySelector\('\[data-slot="conversation\.input\.dock"\]'\)/)
+  assert.match(source, /claudeActive \? 'float' : \(docked \? 'dock' : 'card'\)/)
+  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="dock"\][\s\S]{0,260}position:static/)
+  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="dock"\][\s\S]{0,400}margin:0 var\(--dcc-dock-right,0px\) 0 var\(--dcc-dock-left,0px\)!important/)
+  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="dock"\][\s\S]{0,400}flex:0 1 auto;min-width:0;max-width:none/)
+  assert.match(source, /--dcc-dock-left.*--dcc-dock-right|[\s\S]{0,200}--dcc-dock-right/)
+  assert.match(source, /querySelector\('\.timeline-dock'\)/)
   assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][\s\S]{0,200}position:static/)
-  // dock 比卡片宽，撑满会跑到卡片左外侧；用实测偏移把条子夹回卡片内沿。
-  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][\s\S]{0,300}margin-left:var\(--dcc-strip-left,0px\)/)
-  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][\s\S]{0,300}margin-right:var\(--dcc-strip-right,0px\)/)
-  assert.doesNotMatch(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][^}]*width:100%/)
-  // 对齐基准取进度条本体（timeline-dock-bar），拿不到才退回卡片。
-  assert.match(source, /function stripAlignBox\(host\)/)
-  assert.match(source, /querySelector\('\.timeline-dock-bar'\)/)
-  // 图条与进度条的间距，取「进度条卡片底部 → 输入框顶部」那段间距。
-  assert.match(source, /--dcc-strip-gap/)
-  assert.match(source, /function stripGap\(\)/)
-  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][\s\S]{0,300}margin-bottom:var\(--dcc-strip-gap,/)
-  // 下内边距会额外撑出间距，必须为 0。
-  assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="card"\][^}]*padding:4px 0 0[;}]/)
-  // 不再用 margin-top 顶卡片、不再量高度写变量
+  assert.match(source, /\[data-dsh-claude-crab-anchor="stack"\]/)
+  assert.match(source, /if \(claudeActive && window\.getComputedStyle\(host\)\.position === 'static'\) host\.style\.position = 'relative'/)
   assert.doesNotMatch(source, /data-dcc-strip-space/)
   assert.doesNotMatch(source, /function applyStripSpace/)
 })
