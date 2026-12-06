@@ -3912,15 +3912,15 @@ window.__ModuleLoader__.load({
             strip.style.setProperty('--dcc-strip-right', Math.max(0, Math.round(hb.right - ab.right)) + 'px');
           }
         } catch (error) { /* ignore */ }
-        // dock 变体要和「目标条 / 进度条」同一列：slot 容器是全宽（280..1273），
-        // 而那条内容列是 312..1241。每轮按进度条本体的实测 rect 写左右 margin，
-        // 缩略图就从左沿 312 起、和下面的条子对齐；拿不到进度条时两值 0，不夹。
+        // dock 变体要和「目标条 / 进度条」同一列：slot 容器是全宽，而那条内容列
+        // 由目标条 / 进度条卡片界定。优先按进度条卡片 .timeline-dock（目标条也在
+        // 同一列），其次内部 .timeline-dock-bar；拿不到时退回 composer 卡片。
         try {
           if (!claudeActive) {
             var hostBox = host.getBoundingClientRect();
-            var alignBar = document.querySelector('.timeline-dock-bar');
-            if (alignBar && alignBar.getBoundingClientRect().width > 0) {
-              var alignBox = alignBar.getBoundingClientRect();
+            var alignEl = document.querySelector('.timeline-dock, [data-goal-bar], .timeline-dock-bar');
+            var alignBox = alignEl && alignEl.getBoundingClientRect();
+            if (alignBox && alignBox.width > 0) {
               strip.style.setProperty('--dcc-dock-left', Math.max(0, Math.round(alignBox.left - hostBox.left)) + 'px');
               strip.style.setProperty('--dcc-dock-right', Math.max(0, Math.round(hostBox.right - alignBox.right)) + 'px');
             } else {
