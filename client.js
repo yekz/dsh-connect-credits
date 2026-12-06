@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.13';
+    var BUILD = '1.12.14';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -3974,8 +3974,21 @@ window.__ModuleLoader__.load({
       // 必须在 node.style.display = 'flex' 之后调用，否则 rect 为 0。
       function alignDockStrip(node) {
         if (claudeActive) return;
-        var alignEl = document.querySelector('[data-goal-bar], .timeline-dock, .timeline-dock-bar');
+        // 锚点必须取「可见的卡片本体」，不能取外层全宽容器：
+        // .timeline-dock 是通栏容器，真正画出来的进度卡是内部的 .timeline-dock-bar，
+        // 它左右各内缩一圈（实测 312..1241 vs 437..1117）。若对齐外层容器，
+        // 图条就会比进度卡更宽、左沿更靠左 —— 正是用户反馈的「比它宽/靠左」。
+        // querySelector 按文档顺序返回，不能靠选择器书写顺序表达优先级，所以逐个试。
+        // 两个卡都没有时（新会话、还没开始任务）退到输入框卡片：
+        // 否则图条会保持 slot 全宽，比输入框更宽、左右都超出去。
+        var alignEl = document.querySelector('[data-goal-bar]')
+          || document.querySelector('.timeline-dock-bar')
+          || document.querySelector('.timeline-dock');
         var alignBox = alignEl && alignEl.getBoundingClientRect();
+        if (!alignBox || alignBox.width <= 0) {
+          var cardEl = document.querySelector('[data-composer-card="true"]');
+          alignBox = cardEl ? cardEl.getBoundingClientRect() : null;
+        }
         if (!alignBox || alignBox.width <= 0) return;
         // 用 slot 的可见祖先（composerStack）当容器基准：它是真实块级元素，
         // rect 可靠。图条 margin 用「会话区 left - 容器 left」这种绝对差，

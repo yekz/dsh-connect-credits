@@ -151,16 +151,15 @@ test('右侧抽屉开合时图条对齐要跟着重算（ResizeObserver）', () 
   assert.match(source, /dockResizeObserver\.disconnect\(\)/)
 })
 
-test('图条和会话区同宽：用 slot 的可见祖先当容器基准算绝对边距', () => {
-  // slot 容器是 display:contents（rect 全 0），不能拿它当基准；图条自身
-  // rect 又受上次 margin 影响，容易一轮校正不到位。用 slot 向上找到的第一个
-  // 有宽度的祖先（composerStack）当容器，按「会话区 left - 容器 left」
-  // 直接算绝对 margin，每轮覆盖写，不累加、不依赖图条当前 rect。
-  assert.match(source, /function alignDockStrip\(node\)/)
+test('图条对齐可见卡片：目标条 > 进度卡 > 进度容器 > 输入框卡片', () => {
+  // 锚点必须取可见卡片本体，不能取外层通栏容器（.timeline-dock 是通栏，
+  // 真正画出来的进度卡是内部 .timeline-dock-bar，左右各内缩一圈）。
+  // querySelector 按文档顺序返回，不能靠选择器书写顺序表达优先级，必须逐个试。
+  assert.match(source, /document\.querySelector\('\[data-goal-bar\]'\)\s*\|\|\s*document\.querySelector\('\.timeline-dock-bar'\)/)
+  // 两个卡都没有时退回输入框卡片，否则图条保持 slot 全宽、比输入框更宽。
+  assert.match(source, /var cardEl = document\.querySelector\('\[data-composer-card="true"\]'\)/)
   assert.match(source, /while \(container && container\.getBoundingClientRect\(\)\.width <= 0\) container = container\.parentElement/)
-  assert.match(source, /var containerBox = container\.getBoundingClientRect\(\)/)
   assert.match(source, /alignBox\.left - containerBox\.left/)
-  assert.match(source, /containerBox\.right - alignBox\.right/)
   assert.doesNotMatch(source, /alignBox\.left - hostBox\.left/)
 })
 
