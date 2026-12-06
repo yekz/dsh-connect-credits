@@ -566,6 +566,10 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
     锚点 rect 的增量自校正（差多少补多少、已有偏移算在 rect 里，天然收敛），
     且在 `display:flex` 之后调用，保证 rect 有效。
    老宿主没有这个 `data-slot` 钩子时退回 `.timeline-dock` 并沿用 `card` 变体。
+    最终方案更直接：图条不再挂全宽的 slot 容器，而是挂到目标条 / 进度条的外层
+    `[data-slot-item]`（它们的 `parentElement`），作为兄弟节点排在前面 —— 共用
+    同一个宿主节点，左右天然对齐，无需任何 px 偏移，抽屉开合整列一起移动。
+    `alignDockStrip()` 只负责清掉旧算法写下的 `--dcc-dock-left/right`。
 - **横向对齐卡片内沿**：宿主 `composerStack` 比 card 左右各宽一圈
   （`--dsh-composer-side-clearance`，实测 16px）。裸用 `left:0` 会让条子左端跑到卡片
   左沿之外、缩略图被屏幕边裁掉（真机实测过）。所以 `ensureStrip` 每轮用实测 rect 写
@@ -727,11 +731,3 @@ POST 给 Host，本机照旧先写 localStorage，所以 Host 不在/路由缺�
   2. 拖动期间位移只写 `transform: translate3d()`，不写 `left/top`。后者是布局
      属性，每帧改都要重排整块面板；前者只在合成层平移。
   3. `pointermove` 用 `requestAnimationFrame` 合并，一次手势可能来 2～3 个事件才
-     有一帧，直接写样式是白做多余重绘。松手时把位移结算成真实 `left/top` 再存。
-- 拖动期间面板带 `data-dragging="true"`：`touch-action:none` 让浏览器不再把手势
-  判成滚动（否则会发 `pointercancel` 把拖拽打断），`transition:none` 让位移动画
-  不拖泥带水，`will-change:transform` 提前升合成层。
-- 桌面端不受影响：`isMobileLayout()` 为假时拖拽逻辑直接返回。
-
-## 状态查询
-
