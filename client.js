@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.8';
+    var BUILD = '1.12.9';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -3912,23 +3912,6 @@ window.__ModuleLoader__.load({
             strip.style.setProperty('--dcc-strip-right', Math.max(0, Math.round(hb.right - ab.right)) + 'px');
           }
         } catch (error) { /* ignore */ }
-        // dock 变体要和「目标条 / 进度条」同一列：slot 容器是全宽，而那条内容列
-        // 由目标条 / 进度条卡片界定。优先按进度条卡片 .timeline-dock（目标条也在
-        // 同一列），其次内部 .timeline-dock-bar；拿不到时退回 composer 卡片。
-        try {
-          if (!claudeActive) {
-            var hostBox = host.getBoundingClientRect();
-            var alignEl = document.querySelector('.timeline-dock, [data-goal-bar], .timeline-dock-bar');
-            var alignBox = alignEl && alignEl.getBoundingClientRect();
-            if (alignBox && alignBox.width > 0) {
-              strip.style.setProperty('--dcc-dock-left', Math.max(0, Math.round(alignBox.left - hostBox.left)) + 'px');
-              strip.style.setProperty('--dcc-dock-right', Math.max(0, Math.round(hostBox.right - alignBox.right)) + 'px');
-            } else {
-              strip.style.removeProperty('--dcc-dock-left');
-              strip.style.removeProperty('--dcc-dock-right');
-            }
-          }
-        } catch (error) { /* ignore */ }
         // 只有浮层变体（claude-style）需要宿主当定位祖先；默认主题的 dock/card 变体
         // 走正常流，不该给宿主强加 relative，避免改变它自己的布局。
         try {
@@ -3981,6 +3964,26 @@ window.__ModuleLoader__.load({
         if (lift === lastLift) return;
         lastLift = lift;
         node.style.setProperty('--dcc-strip-lift', lift + 'px');
+      }
+
+      // dock 变体：把图条夹到目标条 / 进度条同一列。
+      // 关键：不能拿 slot 容器当基准 —— 它是 display:contents，rect 全 0，
+      // 会把锚点的绝对 left（实测 312px）当成左边距写进去，图条被推到最右。
+      // 改用图条自身 rect 与锚点 rect 的增量自校正：当前偏移已经算在 rect 里，
+      // 差多少补多少，天然收敛；抽屉开合 / 窗口缩放后下一轮自动跟上。
+      // 必须在 node.style.display = 'flex' 之后调用，否则 rect 为 0。
+      function alignDockStrip(node) {
+        if (claudeActive) return;
+        var alignEl = document.querySelector('.timeline-dock, [data-goal-bar], .timeline-dock-bar');
+        var alignBox = alignEl && alignEl.getBoundingClientRect();
+        var nodeBox = node.getBoundingClientRect();
+        if (!alignBox || alignBox.width <= 0 || nodeBox.width <= 0) return;
+        var curLeft = parseFloat(node.style.getPropertyValue('--dcc-dock-left')) || 0;
+        var curRight = parseFloat(node.style.getPropertyValue('--dcc-dock-right')) || 0;
+        var nextLeft = Math.max(0, Math.round(curLeft + alignBox.left - nodeBox.left));
+        var nextRight = Math.max(0, Math.round(curRight + nodeBox.right - alignBox.right));
+        node.style.setProperty('--dcc-dock-left', nextLeft + 'px');
+        node.style.setProperty('--dcc-dock-right', nextRight + 'px');
       }
 
 
@@ -4699,6 +4702,8 @@ window.__ModuleLoader__.load({
           repaint(node, refs, paintSession);
         }
         node.style.display = 'flex';
+        // dock 变体在布局落定后按目标条 / 进度条实测位置夹到同一列。
+        alignDockStrip(node);
         // 任务清单可能刚刚展开/收起，也可能换了高度：每次重画顺带把抬升量对齐一次。
         applyStripLift(card, node);
       }

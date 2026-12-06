@@ -151,6 +151,20 @@ test('右侧抽屉开合时图条对齐要跟着重算（ResizeObserver）', () 
   assert.match(source, /dockResizeObserver\.disconnect\(\)/)
 })
 
+test('图条对齐不能用 display:contents 容器的 0 rect 当基准（会把图条推到最右）', () => {
+  // [data-slot="conversation.input.dock"] 容器是 display:contents，rect 全 0。
+  // 旧写法用 alignBox.left - hostBox.left 当左边距，等于把锚点绝对 left（312px）
+  // 写进 margin，图条被推到最右、缩成一小条；必须改用图条自身 rect 的增量自校正。
+  assert.match(source, /function alignDockStrip\(node\)/)
+  assert.match(source, /var nodeBox = node\.getBoundingClientRect\(\)/)
+  assert.match(source, /curLeft \+ alignBox\.left - nodeBox\.left/)
+  assert.match(source, /curRight \+ nodeBox\.right - alignBox\.right/)
+  // 必须在 display:flex 之后调用，否则 rect 为 0。
+  assert.match(source, /node\.style\.display = .flex.;[\s\S]{0,80}alignDockStrip\(node\)/)
+  // 不再用 hostBox 当基准。
+  assert.doesNotMatch(source, /alignBox\.left - hostBox\.left/)
+})
+
 test('大图预览：插入按钮在图片下方、用主题色，缩略图按真实比例', () => {
   // 按钮从右下角绝对定位改成跟着图片走：图片和按钮同在一个纵向 stage 里。
   assert.match(source, /\.dcc-imgview-stage\{/)

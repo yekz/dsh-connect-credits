@@ -560,6 +560,11 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
     `resize` / `MutationObserver` 都碰不到；偏移是写死的 px，不重算就留在旧位置。
     所以 `mountSessionImages` 用 `ResizeObserver` 盯 `document.documentElement` 与
     目标条 / 进度条锚点，宽度一变就 `schedule()` 重算对齐；卸载时断开 observer。
+    对齐基准也有坑：slot 容器是 `display:contents`（`getBoundingClientRect()` 全 0），
+    不能拿它的 left 当基准 —— 那等于把锚点的绝对 left（实测 312px）写进 margin，
+    图条会被推到最右、缩成一小条。`alignDockStrip(node)` 改成用图条自身 rect 与
+    锚点 rect 的增量自校正（差多少补多少、已有偏移算在 rect 里，天然收敛），
+    且在 `display:flex` 之后调用，保证 rect 有效。
    老宿主没有这个 `data-slot` 钩子时退回 `.timeline-dock` 并沿用 `card` 变体。
 - **横向对齐卡片内沿**：宿主 `composerStack` 比 card 左右各宽一圈
   （`--dsh-composer-side-clearance`，实测 16px）。裸用 `left:0` 会让条子左端跑到卡片
@@ -730,13 +735,3 @@ POST 给 Host，本机照旧先写 localStorage，所以 Host 不在/路由缺�
 
 ## 状态查询
 
-Host 半边（`index.js`）挂了两条只读路由：
-
-```
-GET /plugins/dsh-connect-credits/theme
-GET /plugins/dsh-connect-credits/quota
-```
-
-`theme` 返回主题补丁在启动时的结果（`during`）与此刻的复检结果（`now.state`，
-取值 `missing|unreadable|patched|patchable|unrecognized|error`）。用来确认
-「促销标签 / 关键词高亮依赖的那两个行属性还在不在」，主题升级把它抹掉时
