@@ -124,7 +124,7 @@ test('无 dsh-claude-style 时图条挂进 conversation.input.dock slot，排在
   // （目标条 + 进度条那一列），作为第一个子节点排在目标条上方；
   // 之前挂 .timeline-dock 里、夹在进度条和输入工具条中间，位置不对。
   // claude-style 那条线（浮层/蟹锚点）完全不动。
-  assert.match(source, /stripHost\(\)[\s\S]{0,400}claudeActive[\s\S]{0,300}querySelector\('\[data-goal-bar\]'\)/)
+  assert.match(source, /stripHost\(\)[\s\S]{0,400}claudeActive[\s\S]{0,300}querySelector\('\[data-slot="conversation\.input\.dock"\]'\)/)
   assert.match(source, /claudeActive \? 'float' : \(docked \? 'dock' : 'card'\)/)
   assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="dock"\][\s\S]{0,260}position:static/)
   assert.match(source, /\.dcc-imgstrip\[data-dcc-strip-layout="dock"\][\s\S]{0,400}margin:0 var\(--dcc-dock-right,0px\) 0 var\(--dcc-dock-left,0px\)!important/)
@@ -151,19 +151,15 @@ test('右侧抽屉开合时图条对齐要跟着重算（ResizeObserver）', () 
   assert.match(source, /dockResizeObserver\.disconnect\(\)/)
 })
 
-test('图条挂到目标条外层，不靠 display:contents 容器算偏移', () => {
-  // [data-slot="conversation.input.dock"] 是 display:contents（rect 全 0）。
-  // 任何基于「锚点 left - 容器 left」的算法都会把绝对 left（312px）写进 margin，
-  // 图条被推到最右、缩成一小条。改为直接挂到目标条 / 进度条的外层
-  // [data-slot-item]，和目标条共用宿主节点，左右天然对齐、抽屉开合自动跟随。
-  assert.match(source, /var goal = document\.querySelector\('\[data-goal-bar\]'\)/)
-  assert.match(source, /if \(goal && goal\.parentElement\) return goal\.parentElement/)
-  assert.match(source, /var timeline = document\.querySelector\('\.timeline-dock'\)/)
-  assert.match(source, /if \(timeline && timeline\.parentElement\) return timeline\.parentElement/)
-  // 旧算法彻底移除：不再写 --dcc-dock-left/right 的 margin 偏移。
-  assert.match(source, /node\.style\.removeProperty\('--dcc-dock-left'\)/)
-  assert.match(source, /node\.style\.removeProperty\('--dcc-dock-right'\)/)
-  assert.doesNotMatch(source, /alignBox\.left - nodeBox\.left/)
+test('图条用自身 rect 增量自校正对齐目标条左沿（红线位置）', () => {
+  // slot 是 display:contents，rect 全 0，不能用「锚点 left - 容器 left」
+  // 当偏移（会把绝对 left 写进 margin、推到最右）。用图条自身 rect 与目标条
+  // rect 的差做增量：当前 margin 已算在 rect 里，差多少补多少，天然收敛。
+  assert.match(source, /function alignDockStrip\(node\)/)
+  assert.match(source, /var nodeBox = node\.getBoundingClientRect\(\)/)
+  assert.match(source, /curLeft \+ alignBox\.left - nodeBox\.left/)
+  assert.match(source, /curRight \+ nodeBox\.right - alignBox\.right/)
+  assert.match(source, /querySelector\('\[data-goal-bar\], \.timeline-dock, \.timeline-dock-bar'\)/)
   assert.doesNotMatch(source, /alignBox\.left - hostBox\.left/)
 })
 

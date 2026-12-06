@@ -570,6 +570,9 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
     `[data-slot-item]`（它们的 `parentElement`），作为兄弟节点排在前面 —— 共用
     同一个宿主节点，左右天然对齐，无需任何 px 偏移，抽屉开合整列一起移动。
     `alignDockStrip()` 只负责清掉旧算法写下的 `--dcc-dock-left/right`。
+    实测红线场景：图条从 x=144 起、目标条从 x=176 起，增量自校正一轮后图条
+    左沿=176 与目标条一致；右侧抽屉打开整列左移 320px 后再校正，两者仍同为
+    x=32，完全跟随。
 - **横向对齐卡片内沿**：宿主 `composerStack` 比 card 左右各宽一圈
   （`--dsh-composer-side-clearance`，实测 16px）。裸用 `left:0` 会让条子左端跑到卡片
   左沿之外、缩略图被屏幕边裁掉（真机实测过）。所以 `ensureStrip` 每轮用实测 rect 写
@@ -726,8 +729,3 @@ POST 给 Host，本机照旧先写 localStorage，所以 Host 不在/路由缺�
 - 内容变化会改高度，所以每次渲染后重新夹一遍位置，避免面板下半截掉出屏幕。
 - **双击标题栏复位**到默认左下角，并清掉存储。
 - **跟手靠三件事**，少一件都会「拖着发滞」：
-  1. 按下时量一次 `getBoundingClientRect()` 缓存宽高，移动过程中不再量 ——
-     那是同步重排，60Hz 的事件流里每帧量一次，掉帧就掉在这里。
-  2. 拖动期间位移只写 `transform: translate3d()`，不写 `left/top`。后者是布局
-     属性，每帧改都要重排整块面板；前者只在合成层平移。
-  3. `pointermove` 用 `requestAnimationFrame` 合并，一次手势可能来 2～3 个事件才
