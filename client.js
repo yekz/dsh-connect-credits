@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.3';
+    var BUILD = '1.12.5';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -1834,7 +1834,8 @@ window.__ModuleLoader__.load({
     // `/account-credits`（那个路由会真的去上游逐个账号读一次），快照过期后
     // `/usage` 里的 credits 就是 null —— 面板会显示「——」，分组合计会变成 0。
     // 这里只在「读到 null」时补一次，并把结果压 10 分钟（与快照的有效期同长），
-    // 不因为一次轮询把上游账号读满。
+    // 不因为一次轮询把上游账号读满。手动刷新（面板右上角按钮）传 force=true，
+    // 连这一层也一起绕过：插件里换了账号后，旧账号的余额不能再顶 10 分钟。
     var ACCOUNT_CREDITS_TTL_MS = 10 * 60 * 1000;
     var accountCreditsReads = {};
 
@@ -1857,10 +1858,10 @@ window.__ModuleLoader__.load({
       return out;
     }
 
-    async function readAccountCredits(source) {
+    async function readAccountCredits(source, force) {
       var key = source.entry + '|' + source.region;
       var cached = accountCreditsReads[key];
-      if (cached && Date.now() - cached.at < ACCOUNT_CREDITS_TTL_MS) return cached.byName;
+      if (!force && cached && Date.now() - cached.at < ACCOUNT_CREDITS_TTL_MS) return cached.byName;
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
       try {
@@ -1880,14 +1881,14 @@ window.__ModuleLoader__.load({
       }
     }
 
-    async function fillKnownCredits(source, accounts) {
+    async function fillKnownCredits(source, accounts, force) {
       var missing = false;
       var index;
       for (index = 0; index < accounts.length; index += 1) {
         if (accounts[index].credits === null) { missing = true; break; }
       }
       if (!missing) return accounts;
-      var byName = await readAccountCredits(source);
+      var byName = await readAccountCredits(source, force);
       if (!byName) return accounts;
       for (index = 0; index < accounts.length; index += 1) {
         var account = accounts[index];
@@ -1898,7 +1899,7 @@ window.__ModuleLoader__.load({
       return accounts;
     }
 
-    async function readSource(source) {
+    async function readSource(source, force) {
       var url = '/plugins/' + source.entry + '/usage?region=' + encodeURIComponent(source.region);
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
@@ -1922,7 +1923,7 @@ window.__ModuleLoader__.load({
           return { ok: false, missing: true, reason: data.error };
         }
         var accounts = readAccounts(source, data);
-        await fillKnownCredits(source, accounts);
+        await fillKnownCredits(source, accounts, force);
         return {
           ok: true,
           accounts: accounts,
@@ -2306,7 +2307,9 @@ window.__ModuleLoader__.load({
       try {
         // 额度走 opencode-go 自己的只读远程，和积分源并发读取；它失败只影响额度卡。
         var quotaPromise = readGoQuota();
-        var results = await Promise.all(SOURCES.map(readSource));
+        // 手动刷新把 force 传到底：模型目录与逐账号余额都绕过各自的缓存，
+        // 账号刚更新完立刻能在面板上看到新数字。
+        var results = await Promise.all(SOURCES.map(function (source) { return readSource(source, force === true); }));
         var traeCatalog = await readTraeCatalog(force === true);
         var freeModel = await readFreeModel();
         var doubao = await readDoubao();
