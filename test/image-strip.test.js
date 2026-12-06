@@ -151,18 +151,16 @@ test('右侧抽屉开合时图条对齐要跟着重算（ResizeObserver）', () 
   assert.match(source, /dockResizeObserver\.disconnect\(\)/)
 })
 
-test('图条和会话区同宽，左右都不超出：每轮清偏移后按自然位置重算', () => {
-  // 图条要和目标条 / 进度条那一列同宽、左右都不超出。slot 是
-  // display:contents（rect 全 0），不能拿它当基准；每轮先清掉上次的
-  // margin，读图条自然宽度（占满 slot 全宽），再用会话区 rect 算左右
-  // 各收多少 —— 一轮到位，不累积、不漂移。
+test('图条和会话区同宽：用 slot 的可见祖先当容器基准算绝对边距', () => {
+  // slot 容器是 display:contents（rect 全 0），不能拿它当基准；图条自身
+  // rect 又受上次 margin 影响，容易一轮校正不到位。用 slot 向上找到的第一个
+  // 有宽度的祖先（composerStack）当容器，按「会话区 left - 容器 left」
+  // 直接算绝对 margin，每轮覆盖写，不累加、不依赖图条当前 rect。
   assert.match(source, /function alignDockStrip\(node\)/)
-  assert.match(source, /node\.style\.removeProperty\('--dcc-dock-left'\)/)
-  assert.match(source, /node\.style\.removeProperty\('--dcc-dock-right'\)/)
-  assert.match(source, /var naturalBox = node\.getBoundingClientRect\(\)/)
-  assert.match(source, /alignBox\.left - naturalBox\.left/)
-  assert.match(source, /naturalBox\.right - alignBox\.right/)
-  assert.match(source, /querySelector\('\[data-goal-bar\], \.timeline-dock, \.timeline-dock-bar'\)/)
+  assert.match(source, /while \(container && container\.getBoundingClientRect\(\)\.width <= 0\) container = container\.parentElement/)
+  assert.match(source, /var containerBox = container\.getBoundingClientRect\(\)/)
+  assert.match(source, /alignBox\.left - containerBox\.left/)
+  assert.match(source, /containerBox\.right - alignBox\.right/)
   assert.doesNotMatch(source, /alignBox\.left - hostBox\.left/)
 })
 

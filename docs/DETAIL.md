@@ -576,6 +576,11 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
     最终要求是与会话区**同宽、左右都不超出**：每轮先清掉上次的 margin，读图条
     自然宽度（占满 slot 全宽 993），再按目标条 rect（929）算左右各收 32px，
     一轮到位、不累积。实测对齐后图条 176..1105，与目标条完全同宽同位置。
+    更稳的基准：slot 是 display:contents（rect 全 0），图条自身 rect 又受上次
+    margin 影响，一轮校正可能不到位。改为从 slot 向上找第一个有宽度的祖先
+    （composerStack，实测 993px），用「会话区 left - 容器 left」直接算绝对
+    margin，每轮覆盖写、不累加。实测图条 176..1105 与目标条同宽，抽屉打开后
+    整列左移到 32..961 仍完全跟随。
 - **横向对齐卡片内沿**：宿主 `composerStack` 比 card 左右各宽一圈
   （`--dsh-composer-side-clearance`，实测 16px）。裸用 `left:0` 会让条子左端跑到卡片
   左沿之外、缩略图被屏幕边裁掉（真机实测过）。所以 `ensureStrip` 每轮用实测 rect 写
@@ -725,7 +730,3 @@ POST 给 Host，本机照旧先写 localStorage，所以 Host 不在/路由缺�
   `innerWidth/innerHeight` 都会变，像素值会跑到屏幕外，比例不会。
   存储键 `dsh-connect-credits:position`。
 - **夹取边界与拖拽算法必须一致**（都是 `innerWidth - width`、贴边不留白）。早期版本
-  存位置时按留 8px 白边夹、拖拽时按贴边夹，两者差 8px，导致存下的位置换算回来后
-  又被夹一次，面板自己往左跳几个像素。
-- 面板每 3 秒重定位一次（跟随侧边栏变化）。拖动时有个 `dragging` 标志让定时器让位，
-  否则手指和定时器会互相抢位置。

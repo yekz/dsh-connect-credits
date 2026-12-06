@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.12';
+    var BUILD = '1.12.13';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -3974,18 +3974,18 @@ window.__ModuleLoader__.load({
       // 必须在 node.style.display = 'flex' 之后调用，否则 rect 为 0。
       function alignDockStrip(node) {
         if (claudeActive) return;
-        // 图条要和会话区（目标条 / 进度条那一列）同宽、左右都不超出。
-        // 槽位容器是 display:contents，rect 全 0，不能拿它的 left 当基准。
-        // 每轮先清掉上次的偏移，读图条"自然"位置（此时它占满 slot 全宽），
-        // 再用会话区 rect 算出左右该收多少 —— 一轮到位、不累积、不漂移。
-        node.style.removeProperty('--dcc-dock-left');
-        node.style.removeProperty('--dcc-dock-right');
         var alignEl = document.querySelector('[data-goal-bar], .timeline-dock, .timeline-dock-bar');
         var alignBox = alignEl && alignEl.getBoundingClientRect();
-        var naturalBox = node.getBoundingClientRect();
-        if (!alignBox || alignBox.width <= 0 || naturalBox.width <= 0) return;
-        var left = Math.max(0, Math.round(alignBox.left - naturalBox.left));
-        var right = Math.max(0, Math.round(naturalBox.right - alignBox.right));
+        if (!alignBox || alignBox.width <= 0) return;
+        // 用 slot 的可见祖先（composerStack）当容器基准：它是真实块级元素，
+        // rect 可靠。图条 margin 用「会话区 left - 容器 left」这种绝对差，
+        // 每轮直接覆盖写，不累加、不依赖图条自身当前 rect。
+        var container = document.querySelector('[data-slot="conversation.input.dock"]');
+        while (container && container.getBoundingClientRect().width <= 0) container = container.parentElement;
+        if (!container) return;
+        var containerBox = container.getBoundingClientRect();
+        var left = Math.max(0, Math.round(alignBox.left - containerBox.left));
+        var right = Math.max(0, Math.round(containerBox.right - alignBox.right));
         node.style.setProperty('--dcc-dock-left', left + 'px');
         node.style.setProperty('--dcc-dock-right', right + 'px');
       }
