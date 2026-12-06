@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.14';
+    var BUILD = '1.12.15';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -341,7 +341,8 @@ window.__ModuleLoader__.load({
       '.dcc-imgview-close:hover{background:rgba(255,255,255,.10);color:rgba(255,255,255,.92)}',
       // 「插入输入框」：坐在胶片条右端、和缩略图同一条水平线上，拇指/鼠标都够得着，
       // 也不像贴左上角时那样压住大图。
-      '.dcc-imgview-insert{position:static;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 18px;border:0;border-radius:17px;background:var(--dsw-alias-brand-primary, #5686fe);color:#fff;font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.32);transition:filter .12s ease}',
+      // 主按钮前景必须跟底色成对取：暗色主题下 brand-primary 会变近白，写死白字就成了白块。
+      '.dcc-imgview-insert{position:static;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 18px;border:0;border-radius:17px;background:var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary, #5686fe));color:var(--dsw-alias-label-primary-foreground, #fff);font-family:inherit;font-size:13px;font-weight:600;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.32);transition:filter .12s ease}',
       '.dcc-imgview-insert:hover{filter:brightness(1.12)}',
       '.dcc-imgview-insert[disabled]{opacity:.55;cursor:default}',
       // 左右翻页：贴边的竖条按钮，手机上留出拇指够得着的宽度。

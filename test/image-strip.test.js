@@ -176,8 +176,10 @@ test('大图预览：插入按钮在图片下方、用主题色，缩略图按�
   assert.match(source, /\.dcc-imgview-close\{[^}]*color:rgba\(255,255,255,\.[0-9]+\)/)
   // 按钮不再是 absolute，改为 stage 内的普通流。
   assert.match(source, /\.dcc-imgview-insert\{position:static;/)
-  // 用 DSH 品牌色高亮。
-  assert.match(source, /\.dcc-imgview-insert\{[^}]*background:var\(--dsw-alias-brand-primary/)
+  // 底色与前景成对取宿主令牌：夜间主题下 brand-primary 变近白时不能写死白字。
+  assert.match(source, /\.dcc-imgview-insert\{[^}]*background:var\(--dsw-alias-button-primary-fill/)
+  assert.match(source, /\.dcc-imgview-insert\{[^}]*color:var\(--dsw-alias-label-primary-foreground/)
+  assert.doesNotMatch(source, /\.dcc-imgview-insert\{[^}]*color:#fff(;|\})/)
   // 图条缩略图不再裁成正方形：高度定死，宽度按原图比例。
   assert.doesNotMatch(source, /\.dcc-imgstrip-thumb\{[^}]*object-fit:cover/)
   assert.match(source, /\.dcc-imgstrip-thumb\{[^}]*height:40px;width:auto/)

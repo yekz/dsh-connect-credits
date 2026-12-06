@@ -630,6 +630,9 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
   —— 大图是 `blob:` 地址，默认菜单里「复制图片」常是灰的。复制前非 PNG 先过 canvas
   转 PNG（剪贴板只稳定收 PNG）；下载用 `<a download>`。Esc 先收菜单，再按才关大图。
 - 插入输入框：右下角按钮（坐在胶片条右端，不再压大图）把当前这张塞进 composer。
+  配色和设置窗口主按钮同源：底色 `--dsw-alias-button-primary-fill`（回落
+  `--dsw-alias-brand-primary`），前景 `--dsw-alias-label-primary-foreground`。
+  曾写死 `color:#fff`，夜间主题下 `brand-primary` 是近白色，按钮就成了白块。
   做法是**冒充一次用户拖放**：宿主在 `document` 上装了 `installDocumentDropEvents`，
   只要 `dataTransfer.types` 含 `"Files"` 就在 `onDrop` 里 `preventDefault()` 并把
   `dataTransfer.files` 交给 `intakeFiles(files, directories)`，后者做图片类型/大小
