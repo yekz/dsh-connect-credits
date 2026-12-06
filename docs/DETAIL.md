@@ -552,6 +552,10 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
    不抬升、不给宿主加 `relative`。之前挂 `.timeline-dock`（进度条容器）里会夹在
    「进度条」和「输入工具条」中间，看着像图标列被挤歪；改到 slot 后位置由宿主统一排。
    实测顺序：图条 top=551 → 目标条 599 → 进度条 641 → 输入框 683。
+    左右对齐：`ensureStrip` 每轮按目标条 / 进度条卡片（`.timeline-dock, [data-goal-bar],
+    .timeline-dock-bar`）的实测 rect 写 `--dcc-dock-left/right`，dock 变体用
+    `margin:0 var(--dcc-dock-right,0px) 0 var(--dcc-dock-left,0px)` 夹进同一列 ——
+    slot 容器自身是全宽，不夹的话图条会铺到左右屏幕边、和目标条对不齐。
    老宿主没有这个 `data-slot` 钩子时退回 `.timeline-dock` 并沿用 `card` 变体。
 - **横向对齐卡片内沿**：宿主 `composerStack` 比 card 左右各宽一圈
   （`--dsh-composer-side-clearance`，实测 16px）。裸用 `left:0` 会让条子左端跑到卡片
