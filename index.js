@@ -223,9 +223,18 @@ export function apply(ctx) {
           if (rejection !== undefined) return reject(res, rejection)
           if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' })
           try {
+            let result = null
             const gateway = typeof ctx.get === 'function' ? ctx.get('typertGateway') : null
-            if (!gateway || typeof gateway.invoke !== 'function') return json(res, 200, { ok: false })
-            const result = await gateway.invoke({ namespace: 'opencodeGoUsage', method: 'read', args: {} })
+            if (gateway && typeof gateway.invoke === 'function') {
+              result = await gateway.invoke({ namespace: 'opencodeGoUsage', method: 'read', args: {} })
+            } else {
+              // 有些宿主不暴露 typertGateway，但浏览器侧同款 remote.opencodeGoUsage
+              // 已经注册成功。宿主路由走这条只读远程，三窗口数据与面板完全一致。
+              const remote = typeof ctx.get === 'function' ? ctx.get('remote') : null
+              const usage = remote && remote.opencodeGoUsage
+              if (!usage || typeof usage.read !== 'function') return json(res, 200, { ok: false })
+              result = await usage.read()
+            }
             return json(res, 200, quotaResponse(result, Date.now()))
           } catch (error) {
             return json(res, 200, { ok: false })

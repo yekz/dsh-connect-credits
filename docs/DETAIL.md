@@ -89,9 +89,10 @@ HTTP 失败 / 超时 / 字段异常都返回 `ok:false` 的 block，静默隐藏
 
 App（dsh-pocket）右侧栏不读 DOM，读下面两个结构化入口：
 
-- `GET /plugins/dsh-connect-credits/quota`：Host 用
-  `ctx.get('typertGateway').invoke({namespace:'opencodeGoUsage', method:'read', args:{}})`
-  调同一个只读远程。成功回 `200 {ok:true, windows, monthlyHigh}`；服务缺失、
+- `GET /plugins/dsh-connect-credits/quota`：Host 先试
+  `ctx.get('typertGateway').invoke({namespace:'opencodeGoUsage', method:'read', args:{}})`；
+  宿主没提供 typertGateway 时回退到浏览器侧同款只读远程
+  `ctx.get('remote').opencodeGoUsage.read()`。成功回 `200 {ok:true, windows, monthlyHigh}`；服务缺失、
   调用抛错、返回 `ok:false` 或字段不全都回 `200 {ok:false}`。和另外两条 Host
   路由一样走宿主准入（见下），响应里没有凭据，也不写日志。
 - `window.__DCC_CREDITS__.goQuota`：`publishCredits()` 把 state 里同形状的
