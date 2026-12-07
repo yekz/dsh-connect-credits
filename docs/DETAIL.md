@@ -91,7 +91,8 @@ App（dsh-pocket）右侧栏不读 DOM，读下面两个结构化入口：
 
 - `GET /plugins/dsh-connect-credits/quota`：Host 先试
   `ctx.get('typertGateway').invoke({namespace:'opencodeGoUsage', method:'read', args:{}})`；
-  宿主没提供 typertGateway 时回退到浏览器侧同款只读远程
+  宿主网关回的是 `{result:{ok,value}}` 信封，解析时统一拆开。宿主没提供
+  typertGateway 时回退到浏览器侧同款只读远程
   `ctx.get('remote').opencodeGoUsage.read()`。成功回 `200 {ok:true, windows, monthlyHigh}`；服务缺失、
   调用抛错、返回 `ok:false` 或字段不全都回 `200 {ok:false}`。和另外两条 Host
   路由一样走宿主准入（见下），响应里没有凭据，也不写日志。

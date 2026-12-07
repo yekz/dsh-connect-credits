@@ -60,6 +60,17 @@ test('宿主只提供 remote.opencodeGoUsage 时，额度路由返回三窗口�
   } finally { Date.now = real }
 })
 
+test('网关 {result:{ok:true,value}} 信封能解析成三窗口额度', async () => {
+  services = { typertGateway: { invoke: async () => ({ result: { ok: true, value: usage() } }) } }
+  const real = Date.now
+  Date.now = () => NOW
+  try {
+    const result = await call()
+    assert.equal(result.json.ok, true, '网关 result 信封必须被拆开，不能吞掉三圆环')
+    assert.equal(result.json.windows.length, 3)
+  } finally { Date.now = real }
+})
+
 test('没有 typertGateway 也没有 remote 时仍 {ok:false}', async () => {
   services = {}
   assert.deepEqual((await call()).json, { ok: false })
