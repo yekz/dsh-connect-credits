@@ -33,9 +33,31 @@
 6. **产物与版本随代码走。** 改完升 `package.json` 的 version 与 BUILD 号；测试与文档随代码一起提交。
 7. **Git 协作。** 改前 `git pull`（merge 非 rebase）。提交用明确路径，禁裸全量暂存。收口时 `git status` 核对 → 跑绿报读数 → `git add <明确路径>` → `git commit` → `git pull` → `git push github main` 与 `git push origin main`（Gitee）。
 
-## 版本
+## 版本与发版
 
 本仓自己管版本，写在 `package.json`。两处远端：GitHub `github`，Gitee `origin`。
+
+**「发版」默认含 npm 发布。** 本仓是发到 npm 的包（DSH Hub 从 npm 取包），所以用户说
+「发版」时，默认动作不只是推 Git，而是把新版本发布到 Hub 取包用的那个 npm 源：
+`package.json` 里 `publishConfig.registry` 指定的地址（本仓是 `https://registry.npmjs.org/`）。
+本机 `~/.npmrc` 的默认 registry 是镜像（`https://registry.npmmirror.com/`），只影响安装、
+不影响发布；`npm publish` 按 `publishConfig` 走，别被本地镜像带偏，也别为了发布去改
+本机 npm 配置。
+
+发版顺序：
+
+1. `npm whoami --registry=<publishConfig.registry>` 确认有发布权限；
+2. 升 `package.json` 的 version 与 `client.js` 的 BUILD，跑绿 `node --check client.js`
+   与 `npm test`；
+3. 按铁律 7 提交并推 Git；
+4. `npm publish --registry=<publishConfig.registry>`，access 按 `publishConfig`；
+5. 验证 `npm view <name> version --registry=<publishConfig.registry> --prefer-online`
+   等于新版本，且 `dist.tarball` 能下载、`tar -tzf` 能解包。
+
+`npm publish` 返回 `202` 只代表进入 staged：版本元数据与 tarball 有传播延迟，
+短时间内 `npm view` 可能仍是旧值、tarball 可能 404。等一会儿再查；重复 publish
+会撞 `E409 Cannot publish over previously staged version`，不要靠重发去「修」延迟。
+CDN 边缘节点也可能缓存旧的 404，加随机查询参数绕过缓存再验 tarball。
 
 ## License
 
