@@ -29,6 +29,19 @@ test('读到的 goQuota 原样发布到 window', () => {
   assert.equal(win.__DCC_CREDITS__.goQuota.monthlyHigh, true)
 })
 
+test('publishCredits 每次都写 Host 快照文件，积分数据一变就落盘', () => {
+  const calls = [];
+  const harnessWithFetch = new Function('window', 'fetch',
+    source.slice(startAt, endAt) + 'return { publishCredits };');
+  const posted = harnessWithFetch({}, async (url, opts) => { calls.push({ url, opts }); });
+  posted.publishCredits({ status: 'ready', totals: { credits: 7 }, groups: [], goQuota });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, '/plugins/dsh-connect-credits/snapshot');
+  assert.equal(calls[0].opts.method, 'POST');
+  const body = JSON.parse(calls[0].opts.body);
+  assert.equal(body.credits.totals.credits, 7);
+  assert.deepEqual(body.credits.goQuota, goQuota);
+});
 test('读不到时 goQuota 字段缺失，不写空对象或假 0', () => {
   publishCredits({ status: 'ready', totals: {}, groups: [], goQuota: null })
   assert.equal(Object.hasOwn(win.__DCC_CREDITS__, 'goQuota'), false)
