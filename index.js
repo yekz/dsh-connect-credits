@@ -25,6 +25,24 @@ import { quotaResponse } from './lib/go-quota.mjs'
 const THEME_PATH = '/plugins/dsh-connect-credits/theme'
 const KEYWORDS_PATH = '/plugins/dsh-connect-credits/keywords'
 const QUOTA_PATH = '/plugins/dsh-connect-credits/quota'
+const SNAPSHOT_PATH = '/plugins/dsh-connect-credits/snapshot'
+/** 全量积分快照文件：浏览器侧写完，dsh-pocket 的 Node 侧直读，不走鉴权。 */
+function snapshotFile() {
+  const home = process.env.DSH_HOME || join(homedir(), '.dsh')
+  return join(home, 'dsh-connect-credits', 'snapshot.json')
+}
+function writeSnapshot(payload) {
+  if (!payload || typeof payload !== 'object') return null
+  const file = snapshotFile()
+  mkdirSync(dirname(file), { recursive: true })
+  const body = { at: Date.now(), status: payload.status || 'ready', totals: payload.totals || {}, groups: Array.isArray(payload.groups) ? payload.groups : [] }
+  if (payload.goQuota && Array.isArray(payload.goQuota.windows) && payload.goQuota.windows.length === 3) body.goQuota = payload.goQuota
+  const temp = `${file}.${process.pid}.tmp`
+  writeFileSync(temp, `${JSON.stringify(body, null, 2)}\n`, 'utf8')
+  renameSync(temp, file)
+  return body.at
+}
+
 const KEYWORD_GROUPS = 4
 const MAX_KEYWORD_BODY = 64 * 1024
 
@@ -242,6 +260,25 @@ export function apply(ctx) {
         }
       })
 
+      // 全量积分快照：浏览器侧 publishCredits 后写文件，pocket Node 侧直读。
+      // 走宿主准入（与 keywords 同源），只收展示数据，不回显凭据。
+      const disposeSnapshot = scoped.webServer.register({
+        kind: 'exact', path: SNAPSHOT_PATH, auth: 'required',
+        handler: async (req, res) => {
+          const rejection = admissionRejection(req)
+          if (rejection !== undefined) return reject(res, rejection)
+          if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'method not allowed' })
+          try {
+            const body = await readJsonBody(req)
+            const at = writeSnapshot(body && body.credits ? body.credits : body)
+            if (!at) return json(res, 400, { ok: false, error: 'bad payload' })
+            return json(res, 200, { ok: true, at })
+          } catch (error) {
+            return json(res, 400, { ok: false, error: error?.message ?? 'bad request' })
+          }
+        },
+      })
+
       // 关键词配置：GET 读权威副本（没有则 404，客户端退回本机缓存），
       // POST 覆盖写入。高亮只是渲染提示，但仍走宿主准入，不接受匿名写入。
       const disposeKeywords = scoped.webServer.register({
@@ -268,6 +305,7 @@ export function apply(ctx) {
       })
 
       return () => {
+        disposeSnapshot()
         disposeKeywords()
         disposeQuota()
         disposeTheme()

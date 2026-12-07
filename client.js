@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.18';
+    var BUILD = '1.12.19';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -2728,6 +2728,14 @@ window.__ModuleLoader__.load({
           published.goQuota = quota;
         }
         window.__DCC_CREDITS__ = published;
+        // 写 Host 文件：dsh-pocket 的 Node 侧直读，不再逐个读 HTTP 路由。
+        // 每次 render 都推，失败静默；文件里只有展示数据，没有凭据。
+        try {
+          fetch('/plugins/dsh-connect-credits/snapshot', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ credits: published })
+          }).catch(function () {});
+        } catch (error) {}
       } catch (e) {}
     }
 
