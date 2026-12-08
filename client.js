@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.19';
+    var BUILD = '1.12.20';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -944,26 +944,28 @@ window.__ModuleLoader__.load({
     }
 
     async function readGoQuota() {
-      var remote = clientService(ctxRef, 'remote');
-      var usage = remote && remote.opencodeGoUsage;
-      if (!usage || typeof usage.read !== 'function') return null;
-      // 这条远程 RPC 不能无限等：它一挂，refresh() 就永远停在 await quotaPromise，
-      // refreshing 一直是 true，后面的轮询和手动刷新全被守卫吃掉 —— 面板从此
-      // 不再更新（新账号、新渠道都不出现）。到时就让额度卡静默隐藏。
+      // remote.opencodeGoUsage.read() 经代理层发出的 method 与网关 descriptor 不匹配，
+      // 宿主网关恒回 bad-request，面板一直没有三圆环。这里按已验证的 wire 格式直调：
+      // POST /api/opencodeGoUsage/read，method 必须是 opencodeGoUsage/read（斜杠），
+      // payload 只放一个 args 字段。同源 fetch 自带会话 cookie。
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
       try {
-        var result = await Promise.race([
-          usage.read(),
-          new Promise(function (_, reject) {
-            if (controller) controller.signal.addEventListener('abort', function () {
-              var error = new Error('额度读取超时');
-              error.name = 'AbortError';
-              reject(error);
-            }, { once: true });
-          })
-        ]);
-        return goQuotaFromResult(result, Date.now());
+        var resp = await fetch('/api/opencodeGoUsage/read', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            type: 'client-request',
+            rpcId: 'dcc-goquota-' + Date.now(),
+            method: 'opencodeGoUsage/read',
+            payload: { args: {} }
+          }),
+          signal: controller ? controller.signal : undefined
+        });
+        if (!resp.ok) return null;
+        var env = await resp.json();
+        if (!env || !env.result || env.result.ok !== true) return null;
+        return goQuotaFromResult({ value: env.result.value }, Date.now());
       } catch (error) {
         return null;
       } finally {
