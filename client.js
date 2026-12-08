@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.20';
+    var BUILD = '1.12.21';
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
@@ -2479,6 +2479,8 @@ window.__ModuleLoader__.load({
         var built = buildGroups(results, extras);
         var goQuota = await quotaPromise;
         if (!alive) return;
+        // 额度偶尔读失败就沿用上次读数，不能把三圆环清掉；只有真正没安装才隐藏。
+        if (!goQuota && store.get().goQuota) goQuota = store.get().goQuota;
         modelTags = buildModelTags(results, [{ provider: 'trae', models: traeCatalog }]);
         modelLimits = buildModelLimits(results, Date.now());
         applyModelTags();
