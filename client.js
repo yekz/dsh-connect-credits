@@ -261,70 +261,6 @@ window.__ModuleLoader__.load({
       // ── 关键词设置窗口 ────────────────────────────────────────────────────
       // 默认主题下和 DSH 原生菜单用同一套表面令牌：半透明 fill + 40px 背景模糊，
       // 既跟宿主底色一致，又靠模糊和阴影浮起来。claude 主题仍用它的 card 令牌。
-      '.dcc-settings{position:fixed;z-index:121;box-sizing:border-box;display:flex;flex-direction:column;--dcc-surface:var(--dsh-claude-card, var(--dsw-specific-menu, var(--dsw-alias-bg-overlay)));background:var(--dcc-surface);color:var(--dsw-alias-label-primary);border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l4));border-radius:10px;font-size:11.5px;line-height:1.5;text-align:left;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.28);backdrop-filter:var(--dsw-menu-backdrop-filter, blur(40px) saturate(150%))}',
-      '.dcc-settings-head{display:flex;align-items:center;gap:2px;padding:7px 8px 7px 10px;border-bottom:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
-      '.dcc-settings-title{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:500;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));letter-spacing:0.06em}',
-      '.dcc-settings-body{padding:9px 10px;overflow:auto;display:flex;flex-direction:column;gap:8px}',
-      '.dcc-settings-hint{color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:1.55}',
-      '.dcc-settings-hint code{font-family:inherit;padding:0 3px;border-radius:3px;background:var(--dsw-alias-interactive-bg-hover-solid, rgba(0,0,0,.06))}',
-      // ── DSH 设置窗口「积分总览」页 · Müller-Brockmann 瑞士网格 ─────────────
-      '.dcc-set-page{display:flex;flex-direction:column;gap:0;max-width:720px;padding:4px 2px 24px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.6}',
-      '.dcc-set-masthead{display:grid;grid-template-columns:96px 1fr;gap:24px;border-top:3px solid var(--dsw-alias-label-primary);padding-top:16px}',
-      '.dcc-set-mast-index{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dsw-alias-brand-primary, #5686fe);padding-top:6px}',
-      '.dcc-set-mast-title{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.02em;margin:0}',
-      '.dcc-set-intro{max-width:58ch;font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary);margin:12px 0 0}',
-      '.dcc-set-intro strong{color:var(--dsw-alias-label-primary);font-weight:600}',
-      '.dcc-set-pocket{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 45%, transparent);border-left:3px solid var(--dsw-alias-brand-primary, #5686fe);border-radius:6px;text-decoration:none;color:var(--dsw-alias-label-secondary);background:color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 10%, transparent);transition:background .16s ease}',
-      '.dcc-set-pocket:hover{background:color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 16%, transparent);text-decoration:none}',
-      '.dcc-set-pocket-icon{flex:0 0 auto;width:20px;height:20px;display:block}',
-      '.dcc-set-pocket-icon svg{display:block;width:20px;height:20px}',
-      '.dcc-set-pocket-text{flex:1 1 auto;min-width:0;font-size:12px;line-height:1.5}',
-      '.dcc-set-pocket-text strong{color:var(--dsw-alias-label-primary);font-weight:600}',
-      '.dcc-set-pocket-arrow{flex:0 0 auto;font-size:14px;color:var(--dsw-alias-brand-primary, #5686fe)}',
-      '.dcc-set-section{margin-top:40px}',
-      '.dcc-set-section-head{display:grid;grid-template-columns:96px 1fr;gap:24px;align-items:baseline;border-bottom:1px solid var(--dsw-alias-label-primary);padding-bottom:8px}',
-      '.dcc-set-section-no{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dsw-alias-brand-primary, #5686fe)}',
-      '.dcc-set-section-title{font-size:18px;font-weight:700;letter-spacing:.02em;margin:0}',
-      '.dcc-set-section-body{padding-left:120px;padding-top:8px}',
-      '.dcc-set-row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:52px;border-bottom:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
-      '.dcc-set-row-main{flex:1 1 auto;min-width:0}',
-      '.dcc-set-row-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}',
-      '.dcc-set-row-desc{font-size:12px;color:var(--dsw-alias-label-secondary);margin-top:2px}',
-      '.dcc-set-switch{position:relative;display:inline-flex;align-items:center;flex:0 0 36px;width:36px;height:20px;cursor:pointer}',
-      '.dcc-set-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}',
-      '.dcc-set-switch-track{display:block;width:36px;height:20px;border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-label-primary, #16181d) 26%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary, #16181d) 18%, transparent);transition:background .18s ease,box-shadow .18s ease}',
-      '.dcc-set-switch input:checked + .dcc-set-switch-track{background:var(--dsw-alias-brand-primary, #5686fe);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 70%, transparent)}',
-      '.dcc-set-switch-thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .18s ease}',
-      '.dcc-set-switch input:checked + .dcc-set-switch-track + .dcc-set-switch-thumb{transform:translateX(16px)}',
-      '.dcc-set-switch input:focus-visible + .dcc-set-switch-track{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
-      '.dcc-set-kwsubs{position:relative;margin:0 0 0 6px;padding:4px 0 4px 20px;border-left:1px solid var(--dsw-alias-border-l2, var(--dsh-claude-divider))}',
-      '.dcc-set-kwsubs::before{content:"";position:absolute;top:0;left:0;width:20px;height:1px;background:var(--dsw-alias-border-l2, var(--dsh-claude-divider))}',
-      '.dcc-set-hint{max-width:62ch;font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary);margin:4px 0 16px}',
-      '.dcc-set-guide{display:inline-block;margin:0 0 12px;font-size:12px;color:var(--dsw-alias-brand-primary, #5686fe);text-decoration:none}',
-      '.dcc-set-guide:hover{text-decoration:underline}',
-      '.dcc-set-kwgroup{display:grid;grid-template-columns:12px 56px 44px 1fr 48px;gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
-      '.dcc-set-kwgroup-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;margin-top:6px}',
-      '.dcc-set-kwgroup-name{font-size:12px;font-weight:600;line-height:32px;color:var(--dsw-alias-label-primary)}',
-      '.dcc-set-kw-on{display:flex;align-items:center;gap:4px;height:32px;font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer;user-select:none}',
-      '.dcc-set-kw-on input{width:12px;height:12px;margin:0;accent-color:var(--dsw-alias-brand-primary, #5686fe);cursor:pointer;position:relative}',
-      '.dcc-set-kw-on input::before{content:"";position:absolute;top:50%;left:50%;width:24px;height:24px;transform:translate(-50%,-50%)}',
-      '.dcc-set-kwinput{width:100%;box-sizing:border-box;height:26px;padding:3px 8px;border:1px solid var(--dsw-alias-border-l2, var(--dsh-claude-divider));border-radius:4px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.5;resize:none;outline:none}',
-      '.dcc-set-kwinput:focus{border-color:var(--dsw-alias-brand-primary)}',
-      '.dcc-set-kwcount{text-align:right;font-size:12px;line-height:32px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-variant-numeric:tabular-nums}',
-      '.dcc-set-plugins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}',
-      '.dcc-set-plugin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:9px 0;border-bottom:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
-      '.dcc-set-plugin-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--dsw-alias-state-success-primary, #009273)}',
-      '.dcc-set-plugin[data-on="false"] .dcc-set-plugin-dot{background:var(--dsw-alias-state-warn-primary, #e08a00)}',
-      '.dcc-set-plugin[data-on="unknown"] .dcc-set-plugin-dot{background:var(--dsw-alias-label-tertiary, #6b7280)}',
-      '.dcc-set-plugin-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}',
-      '.dcc-set-plugin-name{display:block;font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.dcc-set-plugin-id{display:block;font-size:11px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.dcc-set-plugin-state{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;color:var(--dsw-alias-label-secondary)}',
-      '.dcc-set-plugin[data-on="false"] .dcc-set-plugin-state{color:var(--dsw-alias-state-warn-primary, #e08a00)}',
-      '.dcc-set-footnote{margin-top:32px;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));padding-top:8px;font-size:12px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}',
-      '.dcc-slot-mini{width:100%;box-sizing:border-box}',
-      '.dcc-foot-link{margin-right:auto;font-size:10px;color:var(--dsw-alias-brand-primary, #5686fe);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}',
-      '.dcc-foot-link:hover{text-decoration:underline}',
       '.dcc-kwgroup{display:flex;flex-direction:column;gap:4px}',
       '.dcc-kwgroup-head{display:flex;align-items:center;gap:5px}',
       '.dcc-kwgroup-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}',
@@ -335,7 +271,6 @@ window.__ModuleLoader__.load({
       '.dcc-kwgroup-tools{display:flex;align-items:center;gap:6px}',
       '.dcc-check{display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--dsw-alias-label-secondary);font-size:10.5px;flex:0 0 auto}',
       '.dcc-check input{margin:0;width:12px;height:12px;cursor:pointer;accent-color:var(--dsw-alias-brand-primary, #5686fe)}',
-      '.dcc-settings-foot{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
       '.dcc-btn{flex:0 0 auto;padding:0 10px;height:24px;border-radius:7px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font-family:inherit;font-size:11.5px;line-height:1;cursor:pointer;white-space:nowrap}',
       '.dcc-btn:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-2))}',
       // 前景必须跟按钮底色成对取：暗色主题下 brand-primary 是近白色，写死 #fff 会变成白块。
@@ -3394,157 +3329,6 @@ window.__ModuleLoader__.load({
       }
     }
 
-    // ── 关键词高亮：设置窗口 ──────────────────────────────────────────────────
-    // 和面板同一个几何：贴着面板摆、宽度跟侧边栏一致，桌面上开在面板上方，
-    // 空间不够就往旁边让。窗口里只有四组「开关 + 词表」，写完即时生效。
-    var settingsNode = null;
-
-    function settingsSize(mobile) {
-      if (mobile) {
-        return { width: Math.max(200, Math.min(360, window.innerWidth - 16)), maxHeight: Math.max(220, window.innerHeight - 32) };
-      }
-      var row = avatarRowRect();
-      var viewWidth = window.innerWidth;
-      var width = row ? Math.round(row.column) - 16 : 268;
-      width = Math.max(240, Math.min(380, Math.min(width, viewWidth - 16)));
-      var room = row ? Math.round(row.top - 24) : Math.round(window.innerHeight - 96);
-      return { width: width, maxHeight: Math.max(220, room) };
-    }
-
-    function positionSettings() {
-      var node = settingsNode;
-      if (!node) return;
-      var mobile = isMobileLayout();
-      node.setAttribute('data-mobile', mobile ? 'true' : 'false');
-      var size = settingsSize(mobile);
-      node.style.width = size.width + 'px';
-      node.style.maxHeight = size.maxHeight + 'px';
-      var viewWidth = window.innerWidth;
-      var viewHeight = window.innerHeight;
-      node.style.left = Math.max(8, Math.min(Math.round((viewWidth - size.width) / 2), viewWidth - 8 - size.width)) + 'px';
-      node.style.top = Math.max(8, Math.min(Math.round((viewHeight - Math.min(size.maxHeight, node.offsetHeight || 320)) / 2), viewHeight - 8 - 240)) + 'px';
-      node.style.bottom = 'auto';
-    }
-
-    function renderSettings(node) {
-      while (node.firstChild) node.removeChild(node.firstChild);
-
-      var head = make('div', 'dcc-settings-head');
-      head.appendChild(make('span', 'dcc-settings-title', '模型名关键词高亮'));
-      head.appendChild(makeButton('dcc-iconbtn', ICONS.close, '关闭', function () {
-        closeSettings();
-      }));
-      node.appendChild(head);
-
-      var body = make('div', 'dcc-settings-body');
-      var hint = make('div', 'dcc-settings-hint');
-      hint.innerHTML = '词表用<code>逗号</code>、<code>换行</code>或<code>顿号</code>分隔，不区分大小写；命中片段会在模型列表的模型名里着色。设置保存在本机 DSH，手机（dsh-pocket）上也用同一份。';
-      body.appendChild(hint);
-
-      for (var index = 0; index < GROUP_COLORS.length; index += 1) {
-        body.appendChild(keywordGroupNode(index));
-      }
-      node.appendChild(body);
-
-      var foot = make('div', 'dcc-settings-foot');
-      var saved = make('span', 'dcc-saved', '已保存');
-      var resetButton = make('button', 'dcc-btn', '清空');
-      resetButton.type = 'button';
-      resetButton.addEventListener('click', function () {
-        keywordConfig = defaultKeywordGroups();
-        writeKeywordConfig(keywordConfig);
-        applyKeywordHighlight();
-        renderSettings(node);
-      });
-      var doneButton = make('button', 'dcc-btn', '完成');
-      doneButton.type = 'button';
-      doneButton.setAttribute('data-primary', 'true');
-      doneButton.addEventListener('click', function () {
-        closeSettings();
-      });
-      foot.appendChild(saved);
-      foot.appendChild(make('span', 'dcc-spacer'));
-      foot.appendChild(resetButton);
-      foot.appendChild(doneButton);
-      node.appendChild(foot);
-    }
-
-    function keywordGroupNode(index) {
-      var config = keywordConfig.groups[index] || { on: true, words: '' };
-      var wrap = make('div', 'dcc-kwgroup');
-
-      var head = make('div', 'dcc-kwgroup-head');
-      var dot = make('span', 'dcc-kwgroup-dot');
-      dot.style.background = GROUP_COLORS[index];
-      head.appendChild(dot);
-      head.appendChild(make('span', 'dcc-kwgroup-name', '第 ' + (index + 1) + ' 组'));
-
-      var toggle = make('label', 'dcc-check');
-      var checkbox = make('input');
-      checkbox.type = 'checkbox';
-      checkbox.checked = config.on !== false;
-      checkbox.addEventListener('change', function () {
-        keywordConfig.groups[index] = { on: checkbox.checked, words: (keywordConfig.groups[index] || {}).words || '' };
-        writeKeywordConfig(keywordConfig);
-        applyKeywordHighlight();
-      });
-      toggle.appendChild(checkbox);
-      toggle.appendChild(make('span', null, '启用'));
-      head.appendChild(toggle);
-      wrap.appendChild(head);
-
-      var input = make('textarea', 'dcc-kwinput');
-      input.rows = 2;
-      input.spellcheck = false;
-      input.placeholder = '例如：flash, pro, 免费';
-      input.value = config.words || '';
-      var count = make('span', 'dcc-kwgroup-name', splitWords(config.words).length + ' 个词');
-      var save = function () {
-        var next = { on: (keywordConfig.groups[index] || {}).on !== false, words: input.value };
-        keywordConfig.groups[index] = next;
-        writeKeywordConfig(keywordConfig);
-        count.textContent = splitWords(input.value).length + ' 个词';
-        applyKeywordHighlight();
-      };
-      input.addEventListener('input', save);
-      input.addEventListener('blur', save);
-      wrap.appendChild(input);
-
-      var tools = make('div', 'dcc-kwgroup-tools');
-      tools.appendChild(count);
-      wrap.appendChild(tools);
-      return wrap;
-    }
-
-    function closeSettings() {
-      if (settingsNode && settingsNode.parentNode) settingsNode.parentNode.removeChild(settingsNode);
-      settingsNode = null;
-      document.removeEventListener('mousedown', onSettingsOutside, true);
-      window.removeEventListener('resize', positionSettings);
-    }
-
-    function onSettingsOutside(event) {
-      if (!settingsNode) return;
-      if (settingsNode.contains(event.target)) return;
-      if (event.target && event.target.closest && event.target.closest('.dcc-panel')) return;
-      closeSettings();
-    }
-
-    function toggleSettings() {
-      if (settingsNode) { closeSettings(); return; }
-      var node = document.createElement('div');
-      node.className = 'dcc-settings';
-      node.setAttribute('role', 'dialog');
-      node.setAttribute('aria-label', '模型名关键词高亮设置');
-      document.body.appendChild(node);
-      settingsNode = node;
-      keywordConfig = readKeywordConfig();
-      renderSettings(node);
-      positionSettings();
-      document.addEventListener('mousedown', onSettingsOutside, true);
-      window.addEventListener('resize', positionSettings);
-    }
-
     function mountPanel() {
       removeStalePanels(null);
       claimOwnership();
@@ -3566,8 +3350,6 @@ window.__ModuleLoader__.load({
         var target = event.target;
         if (target && target instanceof Node) {
           if (node.contains(target)) return;
-          var settings = document.querySelector('.dcc-settings');
-          if (settings && settings.contains(target)) return;
         }
         patch({ shown: false });
         writeShownFlag(false);
@@ -4988,6 +4770,45 @@ window.__ModuleLoader__.load({
       }, label);
     }
 
+    // 设置导航里本插件的图标（蛋壳 + 积分币，与 icon.svg 同几何）。
+    function creditsSectionIcon() {
+      if (!React || !React.createElement) return null;
+      var h = React.createElement;
+      return function CreditsIcon(props) {
+        var size = (props && props.size) || 16;
+        return h('svg', { width: size, height: size, viewBox: '0 0 36 36', 'aria-hidden': 'true', style: { display: 'block' } },
+          h('path', { d: 'M17.6 3.6c4.7 0 10.2 7.9 10.2 16.3 0 6.9-4.6 11.4-10.2 11.4S7.4 26.8 7.4 19.9C7.4 11.5 12.9 3.6 17.6 3.6Z', fill: '#FBEBCB', stroke: '#D7B97F', strokeWidth: 1.3 }),
+          h('circle', { cx: 27.4, cy: 26.8, r: 6.6, fill: '#E08635', stroke: '#C9762A', strokeWidth: 1.2 }),
+          h('circle', { cx: 27.4, cy: 26.8, r: 3.9, fill: 'none', stroke: '#FFF0D6', strokeWidth: 1.1, opacity: 0.85 })
+        );
+      };
+    }
+
+    // 侧栏底部槽位迷你卡：直接复用 buildMiniCard，样式与浮动版完全一致。
+    function creditsFooterCard() {
+      if (!React || !React.createElement) return null;
+      var h = React.createElement;
+      var useRef = React.useRef;
+      var useEffect = React.useEffect;
+      return function CreditsFooterCard() {
+        var ref = useRef(null);
+        useEffect(function () {
+          function paint() {
+            var el = ref.current;
+            if (!el) return;
+            var state = store.get();
+            if (state.shown) { el.style.display = 'none'; return; }
+            el.style.display = '';
+            while (el.firstChild) el.removeChild(el.firstChild);
+            el.appendChild(buildMiniCard(state));
+          }
+          paint();
+          return store.subscribe(paint);
+        }, []);
+        return h('div', { ref: ref, className: 'dcc-slot-mini' });
+      };
+    }
+
     // ── DSH 设置窗口「积分总览」页（瑞士网格）─────────────────────────────────
     function creditsSettingsSection() {
       if (!React || !React.createElement) return null;
@@ -5173,11 +4994,58 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: [],
+      // inject 是 cordis 服务名（不是包名）：写包名会让 boot 等一个不存在的服务。
+      inject: ['slots', 'connection', 'layout', 'locale'],
       apply: function (ctx) {
         try {
         alive = true;
         ctxRef = ctx;
+        // DSH 设置窗口：注册「积分总览」页签 + 侧栏底部迷你卡。
+        // ctx.slots 是 cordis 代理属性，未声明 inject 时直接抛；用 ctx.get 兜底取服务。
+        var slots = null;
+        try { slots = ctx.slots; } catch (slotError) {
+          try { slots = typeof ctx.get === 'function' ? ctx.get('slots') : null; } catch (slotError2) { slots = null; }
+        }
+        if (slots && typeof slots.inject === 'function' && typeof slots.register === 'function') {
+          // 侧栏底部迷你卡（复用 buildMiniCard，样式与浮动版一致）
+          var FooterCard = creditsFooterCard();
+          if (FooterCard) {
+            try {
+              slots.inject('sidebar.footer.action', function () {
+                var disposeFooter = slots.register({ name: 'sidebar.footer.action', id: 'credits-summary', order: -1 }, FooterCard);
+                footerCardActive = true;
+                return disposeFooter;
+              });
+            } catch (footerError) { /* 槽位不可用则退回浮动收起态 */ }
+          }
+          var CreditsSettings = creditsSettingsSection();
+          if (CreditsSettings) {
+            var CreditsIcon = creditsSectionIcon();
+            if (CreditsIcon) {
+              try {
+                slots.inject('settings.section.icon', function () {
+                  return slots.register({ name: 'settings.section.icon', id: 'credits-overview' }, CreditsIcon);
+                });
+              } catch (iconError) { /* 图标失败不影响页面 */ }
+            }
+            slots.inject('settings.section', function () {
+              return slots.register({
+                name: 'settings.section',
+                id: 'credits-overview',
+                order: 15,
+                label: function () { return '积分总览'; }
+              }, CreditsSettings);
+            });
+            try {
+              slots.inject('settings.notice', function () {
+                return slots.register({ name: 'settings.notice' }, function SettingsNoticeBridge(props) {
+                  openDshSettings = props.openSettings || null;
+                  return null;
+                });
+              });
+            } catch (noticeError) { /* 桥接失败只影响齿轮直达 */ }
+          }
+        }
         safeEffect(ctx, function () { return requireStyles(); }, 'dsh-connect-credits: styles');
         // 依赖主题的样式与邻居插件 hack：没装/没启用就整段不注入。
         safeEffect(ctx, function () { return installOptionalStyles(ctx); }, 'dsh-connect-credits: optional styles');
@@ -5215,7 +5083,6 @@ window.__ModuleLoader__.load({
           window.addEventListener('resize', onResize);
           return function () {
             window.removeEventListener('resize', onResize);
-            closeSettings();
             unmount();
           };
         }, 'dsh-connect-credits: panel');
