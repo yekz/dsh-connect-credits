@@ -3,7 +3,11 @@
 // 回归背景：
 // 2026-12-02 两仓 icon.svg 曾逐字相同，插件管理器里两个插件显示同一枚图标。
 // 2026-12-03 图标改为鸡蛋主题：鸡蛋 + 积分币，替代原来的蓝色积分卡。
+// 2026-12-09 市场索引的 icon 指向 docs/assets/app-icon.png，但该文件曾是
+// dsh-pocket/app/app-icon.png 的逐字副本，市场卡片因此显示 pocket 的几何 P。
+// 现从本仓 icon.svg 渲染生成，必须与 pocket 的 PNG 区分。
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
@@ -28,4 +32,20 @@ test('manifest 仍导出图标并把它打进包', () => {
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.exports['./icon'], './icon.svg', '导出 ./icon');
   assert.ok(pkg.files.includes('icon.svg'), 'files 含 icon.svg');
+})
+
+test('市场索引使用的 app-icon.png 是本插件的鸡蛋图标', () => {
+  const png = readFileSync(new URL('../docs/assets/app-icon.png', import.meta.url));
+  // PNG IHDR：1024×1024 RGBA。
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', '是合法 PNG');
+  assert.equal(png.readUInt32BE(16), 1024, '宽度 1024');
+  assert.equal(png.readUInt32BE(20), 1024, '高度 1024');
+  assert.equal(png.subarray(25, 29).toString('hex'), '06000000', 'RGBA 色彩类型 6');
+  // 不再与 dsh-pocket 的 app-icon.png 逐字相同（历史副本 sha256）。
+  const hash = crypto.createHash('sha256').update(png).digest('hex');
+  assert.notEqual(
+    hash,
+    '0a610aa534827fa593c651a1955a8d1b197cfbd78af762e9898caa3feaad3e11',
+    '不能是 dsh-pocket 的 app-icon.png 副本',
+  );
 })
