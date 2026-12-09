@@ -3138,10 +3138,13 @@ window.__ModuleLoader__.load({
       left = Math.max(8, Math.min(left, viewWidth - 8 - width));
       var bottom = row ? Math.round(window.innerHeight - row.top + 8) : 72;
       var room = row ? Math.round(row.top - 12) : Math.round(window.innerHeight - 80);
+      // 头像行量偏时（row.top 很小）不要把面板压成一条：至少给 60% 视口。
+      var maxByViewport = Math.round(window.innerHeight * 0.8);
+      if (room < Math.round(window.innerHeight * 0.6)) room = maxByViewport;
       node.style.width = width + 'px';
       node.style.left = left + 'px';
       node.style.bottom = bottom + 'px';
-      node.style.maxHeight = Math.max(160, Math.min(room, Math.round(window.innerHeight * 0.8))) + 'px';
+      node.style.maxHeight = Math.max(200, Math.min(room, maxByViewport)) + 'px';
     }
 
     // 拖拽后记住的位置（视口比例）。存在内存里，positionPanel 每 3 秒跑一次
