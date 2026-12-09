@@ -3201,6 +3201,9 @@ window.__ModuleLoader__.load({
       // 侧栏收起：胶囊固定在输入框上方、与输入框左沿对齐（不跟拖动位置）。
       if (rail && !mobileOnly) {
         node.style.removeProperty('display');
+        // 每次定位前保证内容是最新的（收起后要显示迷你卡，不能留空壳）。
+        try { renderPanel(node, store.get()); } catch (error) { /* ignore */ }
+        node.style.removeProperty('display');
         node.style.removeProperty('top');
         node.style.removeProperty('transform');
         node.style.width = 'auto';
