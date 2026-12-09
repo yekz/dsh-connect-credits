@@ -3248,7 +3248,8 @@ window.__ModuleLoader__.load({
       } catch (error) { /* ignore */ }
       var anchorTop = avatarLine !== null ? avatarLine : (row ? row.top : window.innerHeight - 72);
       var bottom = Math.round(window.innerHeight - anchorTop + 8);
-      var room = row ? Math.round(row.top - 12) : Math.round(window.innerHeight - 80);
+      // room 也必须用头像行实测位置：展开/收起侧栏后 row.top 会滞后，把面板压矮。
+      var room = Math.round(anchorTop - 12);
       // 头像行量偏时（row.top 很小）不要把面板压成一条：至少给 60% 视口。
       var maxByViewport = Math.round(window.innerHeight * 0.8);
       if (room < Math.round(window.innerHeight * 0.6)) room = maxByViewport;
