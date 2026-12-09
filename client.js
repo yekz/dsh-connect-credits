@@ -3413,11 +3413,22 @@ window.__ModuleLoader__.load({
     // 侧栏收成窄轨时和手机端共用胶囊模式：可拖动、贴边、不挡输入框。
     function isRailLayout() {
       try {
+        // 最可靠：宿主侧栏的折叠按钮，展开时叫「收起侧边栏」，收起时叫「展开侧边栏」。
+        var toggle = document.querySelector(
+          'button[aria-label="收起侧边栏"], button[aria-label="展开侧边栏"],' +
+          'button[title="收起侧边栏"], button[title="展开侧边栏"],' +
+          'button[aria-label*="侧边栏"], button[title*="侧边栏"]'
+        );
+        if (toggle) {
+          var label = (toggle.getAttribute('aria-label') || '') + (toggle.getAttribute('title') || '');
+          if (label.indexOf('展开') >= 0) return true;
+          if (label.indexOf('收起') >= 0) return false;
+        }
         var card = document.querySelector('[data-composer-card="true"]');
         if (!card) return false;
         var rect = card.getBoundingClientRect();
         if (rect.width < 320) return false;
-        return rect.left < 140;
+        return rect.left < 120;
       } catch (error) { return false; }
     }
 
