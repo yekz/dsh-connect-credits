@@ -4866,7 +4866,15 @@ window.__ModuleLoader__.load({
             el.appendChild(buildMiniCard(state));
           }
           paint();
-          return store.subscribe(paint);
+          var off = store.subscribe(paint);
+          // 窄轨/展开切换不一定伴随 store 更新：补一个尺寸监听与兜底轮询。
+          window.addEventListener('resize', paint);
+          var timer = setInterval(paint, 1000);
+          return function () {
+            off();
+            window.removeEventListener('resize', paint);
+            clearInterval(timer);
+          };
         }, []);
         return h('div', {
           ref: ref,
