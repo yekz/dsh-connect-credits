@@ -199,8 +199,11 @@ window.__ModuleLoader__.load({
       '.dcc-foot{justify-content:flex-end}',
       '.dcc-foot-link{margin-right:auto;font-size:10px;color:var(--dsw-alias-brand-primary, #5686fe);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}',
       '.dcc-foot-link:hover{text-decoration:underline}',
-      '.dcc-slot-mini{width:100%;box-sizing:border-box}',
-      '.dcc-slot-mini-wrap{width:100%;box-sizing:border-box;margin:0 0 6px;position:relative}',
+      // 侧栏底部迷你卡：一张普通卡片（边框 + 圆角 + 内边距），在槽位里正常占位。
+      '.dcc-slot-mini{width:100%;box-sizing:border-box;margin:0 0 8px;padding:6px 8px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:8px;background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font-size:11px;line-height:1.4;cursor:pointer;overflow:hidden}',
+      '.dcc-slot-mini:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-2))}',
+      '.dcc-slot-mini .dcc-mini{padding:1px 0}',
+      '.dcc-slot-mini .dcc-mini-empty{padding:1px 0}',
       '.dcc-foot span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       '.dcc-foot span:last-child{flex:0 0 auto}',
       // ── OpenCode Go 三窗口额度 ────────────────────────────────────────────
@@ -4840,40 +4843,33 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // 侧栏底部槽位迷你卡：单例 DOM，不随 React 重渲染重建（否则会重复堆叠）。
-    var slotMiniSingleton = null;
+    // 侧栏底部槽位迷你卡：纯槽位渲染，不做 DOM 搬运（搬运会挤动宿主布局并重复堆叠）。
     function creditsFooterCard() {
       if (!React || !React.createElement) return null;
       var h = React.createElement;
+      var useRef = React.useRef;
       var useEffect = React.useEffect;
       return function CreditsFooterCard() {
+        var ref = useRef(null);
         useEffect(function () {
           function paint() {
-            var wrap = slotMiniSingleton;
-            if (!wrap) return;
+            var el = ref.current;
+            if (!el) return;
             var state = store.get();
-            if (state.shown) { wrap.style.display = 'none'; return; }
-            wrap.style.display = '';
-            while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
-            wrap.appendChild(buildMiniCard(state));
-            wrap.title = '展开积分总览';
-            wrap.style.cursor = 'pointer';
-            wrap.onclick = function () {
-              patch({ shown: true });
-              writeShownFlag(true);
-            };
-            try {
-              var holder = findHolder();
-              var host = holder && holder.parentNode;
-              if (host && host !== document.body && wrap.parentNode !== host) {
-                host.insertBefore(wrap, holder);
-              }
-            } catch (error) { /* 找不到容器就保持在内存里 */ }
+            if (state.shown) { el.style.display = 'none'; return; }
+            el.style.display = '';
+            while (el.firstChild) el.removeChild(el.firstChild);
+            el.appendChild(buildMiniCard(state));
           }
           paint();
           return store.subscribe(paint);
         }, []);
-        return h('div', { className: 'dcc-slot-anchor', style: { display: 'none' } });
+        return h('div', {
+          ref: ref,
+          className: 'dcc-slot-mini',
+          title: '展开积分总览',
+          onClick: function () { patch({ shown: true }); writeShownFlag(true); }
+        });
       };
     }
 
@@ -5076,18 +5072,6 @@ window.__ModuleLoader__.load({
         }
         if (slots && typeof slots.inject === 'function' && typeof slots.register === 'function') {
           // 侧栏底部迷你卡（复用 buildMiniCard，样式与浮动版一致）
-          if (!slotMiniSingleton) {
-            // 热重载 / 旧实例会留下我手动插入的 wrapper，先全部清掉再建单例，
-            // 否则页面里会残留多份迷你卡。
-            try {
-              var staleWraps = document.querySelectorAll('.dcc-slot-mini-wrap');
-              for (var si = 0; si < staleWraps.length; si += 1) {
-                if (staleWraps[si].parentNode) staleWraps[si].parentNode.removeChild(staleWraps[si]);
-              }
-            } catch (error) { /* ignore */ }
-            slotMiniSingleton = document.createElement('div');
-            slotMiniSingleton.className = 'dcc-slot-mini-wrap';
-          }
           var FooterCard = creditsFooterCard();
           if (FooterCard) {
             try {
