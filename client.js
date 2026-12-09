@@ -268,6 +268,60 @@ window.__ModuleLoader__.load({
       // ── 关键词设置窗口 ────────────────────────────────────────────────────
       // 默认主题下和 DSH 原生菜单用同一套表面令牌：半透明 fill + 40px 背景模糊，
       // 既跟宿主底色一致，又靠模糊和阴影浮起来。claude 主题仍用它的 card 令牌。
+      // ── DSH 设置窗口「积分总览」页 · Müller-Brockmann 瑞士网格 ─────────────
+      '.dcc-set-page{display:flex;flex-direction:column;gap:0;max-width:720px;padding:4px 2px 24px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.6}',
+      '.dcc-set-masthead{display:grid;grid-template-columns:96px 1fr;gap:24px;border-top:3px solid var(--dsw-alias-label-primary);padding-top:16px}',
+      '.dcc-set-mast-index{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dsw-alias-brand-primary, #5686fe);padding-top:6px}',
+      '.dcc-set-mast-title{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.02em;margin:0}',
+      '.dcc-set-intro{max-width:58ch;font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary);margin:12px 0 0}',
+      '.dcc-set-intro strong{color:var(--dsw-alias-label-primary);font-weight:600}',
+      '.dcc-set-pocket{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 45%, transparent);border-left:3px solid var(--dsw-alias-brand-primary, #5686fe);border-radius:6px;text-decoration:none;color:var(--dsw-alias-label-secondary);background:color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 10%, transparent);transition:background .16s ease}',
+      '.dcc-set-pocket:hover{background:color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 16%, transparent);text-decoration:none}',
+      '.dcc-set-pocket-icon{flex:0 0 auto;width:20px;height:20px;display:block}',
+      '.dcc-set-pocket-icon svg{display:block;width:20px;height:20px}',
+      '.dcc-set-pocket-text{flex:1 1 auto;min-width:0;font-size:12px;line-height:1.5}',
+      '.dcc-set-pocket-text strong{color:var(--dsw-alias-label-primary);font-weight:600}',
+      '.dcc-set-pocket-arrow{flex:0 0 auto;font-size:14px;color:var(--dsw-alias-brand-primary, #5686fe)}',
+      '.dcc-set-section{margin-top:40px}',
+      '.dcc-set-section-head{display:grid;grid-template-columns:96px 1fr;gap:24px;align-items:baseline;border-bottom:1px solid var(--dsw-alias-label-primary);padding-bottom:8px}',
+      '.dcc-set-section-no{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dsw-alias-brand-primary, #5686fe)}',
+      '.dcc-set-section-title{font-size:18px;font-weight:700;letter-spacing:.02em;margin:0}',
+      '.dcc-set-section-body{padding-left:120px;padding-top:8px}',
+      '.dcc-set-row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:52px;border-bottom:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
+      '.dcc-set-row-main{flex:1 1 auto;min-width:0}',
+      '.dcc-set-row-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}',
+      '.dcc-set-row-desc{font-size:12px;color:var(--dsw-alias-label-secondary);margin-top:2px}',
+      '.dcc-set-switch{position:relative;display:inline-flex;align-items:center;flex:0 0 36px;width:36px;height:20px;cursor:pointer}',
+      '.dcc-set-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}',
+      '.dcc-set-switch-track{display:block;width:36px;height:20px;border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-label-primary, #16181d) 26%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary, #16181d) 18%, transparent);transition:background .18s ease,box-shadow .18s ease}',
+      '.dcc-set-switch input:checked + .dcc-set-switch-track{background:var(--dsw-alias-brand-primary, #5686fe);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 70%, transparent)}',
+      '.dcc-set-switch-thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .18s ease}',
+      '.dcc-set-switch input:checked + .dcc-set-switch-track + .dcc-set-switch-thumb{transform:translateX(16px)}',
+      '.dcc-set-switch input:focus-visible + .dcc-set-switch-track{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
+      '.dcc-set-kwsubs{position:relative;margin:0 0 0 6px;padding:4px 0 4px 20px;border-left:1px solid var(--dsw-alias-border-l2, var(--dsh-claude-divider))}',
+      '.dcc-set-kwsubs::before{content:"";position:absolute;top:0;left:0;width:20px;height:1px;background:var(--dsw-alias-border-l2, var(--dsh-claude-divider))}',
+      '.dcc-set-hint{max-width:62ch;font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary);margin:4px 0 16px}',
+      '.dcc-set-guide{display:inline-block;margin:0 0 12px;font-size:12px;color:var(--dsw-alias-brand-primary, #5686fe);text-decoration:none}',
+      '.dcc-set-guide:hover{text-decoration:underline}',
+      '.dcc-set-kwgroup{display:grid;grid-template-columns:12px 56px 44px 1fr 48px;gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
+      '.dcc-set-kwgroup-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;margin-top:6px}',
+      '.dcc-set-kwgroup-name{font-size:12px;font-weight:600;line-height:32px;color:var(--dsw-alias-label-primary)}',
+      '.dcc-set-kw-on{display:flex;align-items:center;gap:4px;height:32px;font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer;user-select:none}',
+      '.dcc-set-kw-on input{width:12px;height:12px;margin:0;accent-color:var(--dsw-alias-brand-primary, #5686fe);cursor:pointer;position:relative}',
+      '.dcc-set-kwinput{width:100%;box-sizing:border-box;height:26px;padding:3px 8px;border:1px solid var(--dsw-alias-border-l2, var(--dsh-claude-divider));border-radius:4px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.5;resize:none;outline:none}',
+      '.dcc-set-kwinput:focus{border-color:var(--dsw-alias-brand-primary)}',
+      '.dcc-set-kwcount{text-align:right;font-size:12px;line-height:32px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-variant-numeric:tabular-nums}',
+      '.dcc-set-plugins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}',
+      '.dcc-set-plugin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:9px 0;border-bottom:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
+      '.dcc-set-plugin-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--dsw-alias-state-success-primary, #009273)}',
+      '.dcc-set-plugin[data-on="false"] .dcc-set-plugin-dot{background:var(--dsw-alias-state-warn-primary, #e08a00)}',
+      '.dcc-set-plugin[data-on="unknown"] .dcc-set-plugin-dot{background:var(--dsw-alias-label-tertiary, #6b7280)}',
+      '.dcc-set-plugin-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}',
+      '.dcc-set-plugin-name{display:block;font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.dcc-set-plugin-id{display:block;font-size:11px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.dcc-set-plugin-state{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;color:var(--dsw-alias-label-secondary)}',
+      '.dcc-set-plugin[data-on="false"] .dcc-set-plugin-state{color:var(--dsw-alias-state-warn-primary, #e08a00)}',
+      '.dcc-set-footnote{margin-top:32px;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));padding-top:8px;font-size:12px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}',
       '.dcc-kwgroup{display:flex;flex-direction:column;gap:4px}',
       '.dcc-kwgroup-head{display:flex;align-items:center;gap:5px}',
       '.dcc-kwgroup-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}',
@@ -3111,6 +3165,12 @@ window.__ModuleLoader__.load({
       var rail = isRailLayout();
       var mobileOnly = isMobileLayout();
       var mobile = mobileOnly || rail;
+      // 侧栏收起/展开不伴随 store 更新：状态翻转时立刻重绘，避免停在旧形态。
+      if (rail !== lastRailMode) {
+        lastRailMode = rail;
+        try { renderPanel(node, store.get()); } catch (error) { /* ignore */ }
+        node.style.removeProperty('display');
+      }
       node.setAttribute('data-rail', rail ? 'true' : 'false');
       node.setAttribute('data-mobile', mobile ? 'true' : 'false');
       if (node.parentNode !== document.body) document.body.appendChild(node);
@@ -3148,6 +3208,8 @@ window.__ModuleLoader__.load({
     // 也不会把它抢回默认的角落。
     var dragPosition = null;
     var dragging = false;
+    // 上一次是否处于窄轨：用来判断要不要立刻重绘面板。
+    var lastRailMode = null;
 
     // 把比例换算成能落进视口的左上角像素。宽高在首次渲染前可能是 0，
     // 这时退回一个保守估计，下一次 positionPanel 会自己纠正。
