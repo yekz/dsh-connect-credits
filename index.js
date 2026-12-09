@@ -182,11 +182,17 @@ export function apply(ctx) {
 
   ctx.inject(['webServer', 'connection'], scoped => {
     scoped.effect(() => {
-      // 三条 Host 路由都过宿主准入。webServer 按 auth: required 做源与凭据检查，
-      // 这里再显式调用 connection.admit(req)，拒绝时 handler 不碰下游数据。
-      // 必须以方法形式调用（内部读 this.trustedHosts / this.authentication）；
-      // 拿不到 connection 时 fail closed，不给旧宿主留匿名入口。
-      const admissionRejection = req => {
+      // 四条 Host 路由都声明 auth: 'required'，准入由 webServer 自己完成：它先做
+      // Host/Origin 源校验与凭据校验，再把准入的 peer 作为第三个参数交给 handler。
+      // 这里只认这个 peer —— 拿到 peer 就说明宿主已经放行。
+      //
+      // 不能拿原始 req 再跑一遍 connection.admit()：桌面壳把页面请求从
+      // dsh-app://app 转发进来时，宿主自己的准入已经放行（peer 都在），这一步却
+      // 仍返回 403，于是桌面上每条 Host 路由都成了 forbidden（快照、关键词都写不
+      // 进文件）。只有宿主没交 peer 时（旧宿主或非标准挂载）才回退到 admit，仍
+      // 保持 fail closed：既拿不到 peer 又调不了 admit 时一律拒绝。
+      const admissionRejection = (req, peer) => {
+        if (peer) return undefined
         const connection = scoped.connection
         if (!connection || typeof connection.admit !== 'function') return 403
         try {
@@ -202,8 +208,8 @@ export function apply(ctx) {
         kind: 'exact',
         path: THEME_PATH,
         auth: 'required',
-        handler: async (req, res) => {
-          const rejection = admissionRejection(req)
+        handler: async (req, res, peer) => {
+          const rejection = admissionRejection(req, peer)
           if (rejection !== undefined) return reject(res, rejection)
           if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' })
           const entry = resolveThemeEntry(ctx)
@@ -236,8 +242,8 @@ export function apply(ctx) {
         kind: 'exact',
         path: QUOTA_PATH,
         auth: 'required',
-        handler: async (req, res) => {
-          const rejection = admissionRejection(req)
+        handler: async (req, res, peer) => {
+          const rejection = admissionRejection(req, peer)
           if (rejection !== undefined) return reject(res, rejection)
           if (req.method !== 'GET') return json(res, 405, { error: 'method not allowed' })
           try {
@@ -264,8 +270,8 @@ export function apply(ctx) {
       // 走宿主准入（与 keywords 同源），只收展示数据，不回显凭据。
       const disposeSnapshot = scoped.webServer.register({
         kind: 'exact', path: SNAPSHOT_PATH, auth: 'required',
-        handler: async (req, res) => {
-          const rejection = admissionRejection(req)
+        handler: async (req, res, peer) => {
+          const rejection = admissionRejection(req, peer)
           if (rejection !== undefined) return reject(res, rejection)
           if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'method not allowed' })
           try {
@@ -285,8 +291,8 @@ export function apply(ctx) {
         kind: 'exact',
         path: KEYWORDS_PATH,
         auth: 'required',
-        handler: async (req, res) => {
-          const rejection = admissionRejection(req)
+        handler: async (req, res, peer) => {
+          const rejection = admissionRejection(req, peer)
           if (rejection !== undefined) return reject(res, rejection)
           if (req.method === 'GET') {
             const saved = readKeywords()

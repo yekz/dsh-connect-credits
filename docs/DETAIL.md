@@ -256,15 +256,27 @@ node lib/theme-patch.js           # 立刻修补
 `patched` / `patchable` / `unrecognized`）。
 
 `quota` 返回 `{ok:true, windows, monthlyHigh}` 或 `{ok:false}`，字段契约见上文
-「dsh-opencode-go」一节。和另外两条 Host 路由一样走宿主准入；响应里没有凭据，也不写日志。
+「dsh-opencode-go」一节。和其它 Host 路由一样走宿主准入；响应里没有凭据，也不写日志。
 
 ## 宿主准入
 
-`theme` / `quota` / `keywords` 三条 Host 路由都声明 `auth: 'required'`，并在 handler
-入口调用 `connection.admit(req)`（方法形式，保留宿主服务的 `this`）。拒绝时按宿主
-给的状态码回 401 / 403 / 503，handler 不读下游数据；拿不到 `connection` 时 fail closed。
-`package.json` 的 `engines.dsh` 下限是 `0.2.3-0`，旧版宿主不会加载本插件，因此不会
-退回无准入的路由。App 经 dsh-pocket 代理访问这些路由时，也要带宿主的会话 Cookie。
+`theme` / `quota` / `keywords` / `snapshot` 四条 Host 路由都声明 `auth: 'required'`。
+准入由宿主 webServer 完成：它先做 Host/Origin 源校验与凭据校验，再把放行的 peer
+作为 handler 第三个参数交进来。**拿到 peer 就一律放行**，不再重跑
+`connection.admit(req)`。
+
+这条分叉是踩出来的：桌面壳把页面请求从 `dsh-app://app` 转发进 Host 时，宿主自己的
+准入已经放行（peer 都在），但 handler 里拿原始 `req` 再做一遍准入仍然得到 403 ——
+二次检查与宿主结论不一致，于是桌面上每条 Host 路由都成了 `403 forbidden`：全量积分
+快照写不进 `snapshot.json`、关键词也不再跨设备同步，界面只看到静默失败。结论是
+handler 不该自己再判一遍源，只认宿主交给它的 peer。
+
+宿主没交 peer 时（旧宿主或非标准挂载）才回退到 `connection.admit(req)`（方法形式，
+保留宿主服务的 `this`），拒绝时按宿主给的状态码回 401 / 403 / 503，handler 不读下游
+数据；既没有 peer 又调不了 `admit` 时 fail closed。`package.json` 的 `engines.dsh`
+下限是 `0.2.3-0`，旧版宿主不会加载本插件。App 经 dsh-pocket 代理访问这些路由时，
+也要带宿主的会话 Cookie。`test/route-admission.test.js` 覆盖了 peer 放行、peer 缺席
+回退与两者都缺三条路径。
 
 模型弹层每次打开、每次搜索都是整块重建，行节点全是新的，因此用
 `MutationObserver` 观察 body，只对「新增节点里含模型行」的变化补挂；「含模型行」
