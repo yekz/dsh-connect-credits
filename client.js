@@ -2960,6 +2960,9 @@ window.__ModuleLoader__.load({
       node.appendChild(head);
 
       if (collapsed) {
+        // 桌面展开侧栏时由槽位迷你卡接管；窄轨/手机仍用浮动层。
+        if (footerCardActive && !isMobileLayout() && !isRailLayout()) { node.style.display = 'none'; return; }
+        node.style.removeProperty('display');
         // 桌面端槽位迷你卡已接管收起态：整块浮动层隐藏，避免和内联卡重复/遮挡。
         if (footerCardActive && !isMobileLayout()) { node.style.display = 'none'; return; }
         node.style.removeProperty('display');
@@ -4856,7 +4859,8 @@ window.__ModuleLoader__.load({
             var el = ref.current;
             if (!el) return;
             var state = store.get();
-            if (state.shown) { el.style.display = 'none'; return; }
+            // 展开时由浮动面板显示；侧栏收成窄轨时槽位太窄，改用浮动胶囊。
+            if (state.shown || isRailLayout()) { el.style.display = 'none'; return; }
             el.style.display = '';
             while (el.firstChild) el.removeChild(el.firstChild);
             el.appendChild(buildMiniCard(state));
