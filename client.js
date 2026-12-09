@@ -4963,23 +4963,28 @@ window.__ModuleLoader__.load({
         var s = useState(store.get());
         var state = s[0];
         var setState = s[1];
+        var rs = useState(false);
+        var railState = rs[0];
+        var setRailState = rs[1];
         useEffect(function () {
           setState(store.get());
           var off = store.subscribe(function () { setState(store.get()); });
-          return off;
-        }, []);
-        var rail = false;
-        try { rail = isRailLayout(); } catch (error) { rail = false; }
-        try {
-          var dbgKey = String(state.shown) + '|' + String(rail) + '|' + String((state.groups || []).length) + '|' + String(state.status);
-          if (window.__dccSlotKey !== dbgKey) {
-            window.__dccSlotKey = dbgKey;
-            console.log('[dcc-slot] shown=', state.shown, 'rail=', rail,
-              'groups=', (state.groups || []).length, 'status=', state.status,
-              'totals=', state.totals && state.totals.credits);
+          // 侧栏收起/展开不改 store：定时检测窄轨，让卡片跟着重渲染。
+          function checkRail() {
+            var next = false;
+            try { next = isRailLayout(); } catch (error) { next = false; }
+            setRailState(next);
           }
-        } catch (debugError) { /* ignore */ }
-        if (state.shown || rail) return null;
+          checkRail();
+          var timer = setInterval(checkRail, 500);
+          window.addEventListener('resize', checkRail);
+          return function () {
+            off();
+            clearInterval(timer);
+            window.removeEventListener('resize', checkRail);
+          };
+        }, []);
+        if (state.shown || railState) return null;
         var rows = [];
         var groups = (state.groups || []).filter(function (group) {
           return group && (group.expiringSoon > 0 || group.limited > 0);
@@ -5010,12 +5015,8 @@ window.__ModuleLoader__.load({
         return h('div', {
           className: 'dcc-slot-mini',
           title: '展开积分总览',
-          'data-dcc-probe': 'slot-' + rows.length,
           onClick: function () { patch({ shown: true }); writeShownFlag(true); }
-        }, [
-          h('div', { key: 'probe', style: { fontSize: '11px', color: '#ff0000', padding: '2px 0' } }, '积分总览 · 点击展开'),
-          rows
-        ]);
+        }, rows);
       };
     }
 
