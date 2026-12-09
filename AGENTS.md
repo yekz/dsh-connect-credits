@@ -50,14 +50,9 @@
 2. 升 `package.json` 的 version 与 `client.js` 的 BUILD，跑绿 `node --check client.js`
    与 `npm test`；
 3. 按铁律 7 提交并推 Git；
-4. `npm publish --registry=<publishConfig.registry>`，access 按 `publishConfig`；
-5. 验证 `npm view <name> version --registry=<publishConfig.registry> --prefer-online`
-   等于新版本，且 `dist.tarball` 能下载、`tar -tzf` 能解包。
+4. `npm publish --registry=<publishConfig.registry>`，access 按 `publishConfig`；返回成功即视为发版完成，不核验传播。
 
-`npm publish` 返回 `202` 只代表进入 staged：版本元数据与 tarball 有传播延迟，
-短时间内 `npm view` 可能仍是旧值、tarball 可能 404。等一会儿再查；重复 publish
-会撞 `E409 Cannot publish over previously staged version`，不要靠重发去「修」延迟。
-CDN 边缘节点也可能缓存旧的 404，加随机查询参数绕过缓存再验 tarball。
+> 发版后不核验 npm 传播：`npm publish` 返回成功即视为完成，不要再跑 `npm view`、下载 `dist.tarball` 或反复查版本。npm 的 staged 发布有传播延迟，短时查到旧版本或 tarball 404 属正常；重复 publish 会撞 E409，禁止用重发去「修」延迟。
 
 ## License
 
