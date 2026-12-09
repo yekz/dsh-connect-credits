@@ -4969,6 +4969,15 @@ window.__ModuleLoader__.load({
         }, []);
         var rail = false;
         try { rail = isRailLayout(); } catch (error) { rail = false; }
+        try {
+          var dbgKey = String(state.shown) + '|' + String(rail) + '|' + String((state.groups || []).length) + '|' + String(state.status);
+          if (window.__dccSlotKey !== dbgKey) {
+            window.__dccSlotKey = dbgKey;
+            console.log('[dcc-slot] shown=', state.shown, 'rail=', rail,
+              'groups=', (state.groups || []).length, 'status=', state.status,
+              'totals=', state.totals && state.totals.credits);
+          }
+        } catch (debugError) { /* ignore */ }
         if (state.shown || rail) return null;
         var rows = [];
         var groups = (state.groups || []).filter(function (group) {
