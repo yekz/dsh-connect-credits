@@ -4952,42 +4952,56 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // 侧栏底部槽位迷你卡：纯槽位渲染，不做 DOM 搬运（搬运会挤动宿主布局并重复堆叠）。
+    // 侧栏底部槽位迷你卡：纯 React 渲染（不用 DOM 拼接，避免空壳）。
     function creditsFooterCard() {
       if (!React || !React.createElement) return null;
       var h = React.createElement;
-      var useRef = React.useRef;
+      var useState = React.useState;
       var useEffect = React.useEffect;
       return function CreditsFooterCard() {
-        var ref = useRef(null);
+        var s = useState(store.get());
+        var state = s[0];
+        var setState = s[1];
         useEffect(function () {
-          function paint() {
-            var el = ref.current;
-            if (!el) return;
-            var state = store.get();
-            // 展开时由浮动面板显示；侧栏收成窄轨时槽位太窄，改用浮动胶囊。
-            if (state.shown || isRailLayout()) { el.style.display = 'none'; return; }
-            el.style.display = '';
-            while (el.firstChild) el.removeChild(el.firstChild);
-            el.appendChild(buildMiniCard(state));
-          }
-          paint();
-          var off = store.subscribe(paint);
-          // 窄轨/展开切换不一定伴随 store 更新：补一个尺寸监听与兜底轮询。
-          window.addEventListener('resize', paint);
-          var timer = setInterval(paint, 1000);
-          return function () {
-            off();
-            window.removeEventListener('resize', paint);
-            clearInterval(timer);
-          };
+          setState(store.get());
+          var off = store.subscribe(function () { setState(store.get()); });
+          return off;
         }, []);
+        var rail = false;
+        try { rail = isRailLayout(); } catch (error) { rail = false; }
+        if (state.shown || rail) return null;
+        var rows = [];
+        var groups = (state.groups || []).filter(function (group) {
+          return group && (group.expiringSoon > 0 || group.limited > 0);
+        }).slice(0, 4);
+        for (var index = 0; index < groups.length; index += 1) {
+          var group = groups[index];
+          var badges = [];
+          if (group.limitTracked && group.members > 0) {
+            var usable = group.members - (group.limitedMembers || 0);
+            if (usable > 0) badges.push(h('em', { key: 'ok', className: 'dcc-mini-lim', 'data-tone': 'ok' }, '可用' + usable));
+            if (group.limitedMembers > 0) {
+              var soonest = group.limitSoonestMs;
+              var hasUntil = typeof soonest === 'number' && soonest > Date.now();
+              badges.push(h('em', { key: 'lim', className: 'dcc-mini-lim' }, hasUntil ? '限' + roughCountdown(soonest - Date.now()) : '限'));
+            }
+          }
+          rows.push(h('div', { className: 'dcc-mini', key: 'g' + index },
+            h('span', { className: 'dcc-name' }, group.label),
+            badges,
+            h('span', { className: 'dcc-credits' }, fmt(group.credits)),
+            h('span', { className: 'dcc-expiring' }, group.expiringSoon > 0 ? fmt(group.expiringSoon) : '')
+          ));
+        }
+        if (rows.length === 0) {
+          rows.push(h('div', { className: 'dcc-mini-empty', key: 'empty' },
+            state.status === 'loading' || state.status === 'idle' ? '正在读取' : '没有临期积分'));
+        }
         return h('div', {
-          ref: ref,
           className: 'dcc-slot-mini',
           title: '展开积分总览',
           onClick: function () { patch({ shown: true }); writeShownFlag(true); }
-        });
+        }, rows);
       };
     }
 
