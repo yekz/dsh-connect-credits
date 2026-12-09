@@ -201,7 +201,8 @@ window.__ModuleLoader__.load({
       '.dcc-foot-link:hover{text-decoration:underline}',
       // 侧栏底部迷你卡：一张普通卡片（边框 + 圆角 + 内边距），在槽位里正常占位。
       // 槽位那一行是 0 宽：卡片必须给固定宽度，否则会被压成 0 或裁掉。
-      '.dcc-slot-mini{position:relative;width:300px;min-width:300px;max-width:calc(100vw - 24px);box-sizing:border-box;margin:0 0 8px;padding:7px 10px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:8px;background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font-size:11px;line-height:1.4;cursor:pointer;overflow:visible}',
+      // 宽度用宿主侧栏列宽（--dcc-slot-w，渲染时实测写入），不再写死数字。
+      '.dcc-slot-mini{position:relative;width:var(--dcc-slot-w, 100%);max-width:100%;box-sizing:border-box;margin:0 0 8px;padding:6px 9px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:8px;background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font-size:11px;line-height:1.4;cursor:pointer;overflow:visible}',
       '.dcc-slot-mini .dcc-name{max-width:120px;font-size:11px}',
       '.dcc-slot-mini .dcc-mini{gap:6px;padding:2px 0}',
       '.dcc-slot-mini .dcc-credits{font-size:11.5px;font-weight:600;flex:0 0 auto;margin-left:auto}',
@@ -4971,6 +4972,9 @@ window.__ModuleLoader__.load({
         var rs = useState(false);
         var railState = rs[0];
         var setRailState = rs[1];
+        var ws = useState(0);
+        var slotWidth = ws[0];
+        var setSlotWidth = ws[1];
         useEffect(function () {
           setState(store.get());
           var off = store.subscribe(function () { setState(store.get()); });
@@ -4979,13 +4983,23 @@ window.__ModuleLoader__.load({
             var next = false;
             try { next = isRailLayout(); } catch (error) { next = false; }
             setRailState(next);
+            try {
+              var info = avatarRowRect();
+              if (info && info.column >= 120) setSlotWidth(Math.round(info.column) - 16);
+            } catch (error) { /* ignore */ }
           }
           checkRail();
-          var timer = setInterval(checkRail, 500);
+          // 用 rAF 循环即时跟踪侧栏状态（比 setInterval 更快、比 resize 更全）。
+          var raf = 0;
+          function tick() {
+            checkRail();
+            raf = requestAnimationFrame(tick);
+          }
+          raf = requestAnimationFrame(tick);
           window.addEventListener('resize', checkRail);
           return function () {
             off();
-            clearInterval(timer);
+            cancelAnimationFrame(raf);
             window.removeEventListener('resize', checkRail);
           };
         }, []);
@@ -5020,6 +5034,7 @@ window.__ModuleLoader__.load({
         return h('div', {
           className: 'dcc-slot-mini',
           title: '展开积分总览',
+          style: slotWidth ? { '--dcc-slot-w': slotWidth + 'px' } : undefined,
           onClick: function () { patch({ shown: true }); writeShownFlag(true); }
         }, rows);
       };
