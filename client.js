@@ -4959,6 +4959,176 @@ window.__ModuleLoader__.load({
       }, label);
     }
 
+    // ── DSH 设置窗口「积分总览」页（瑞士网格）─────────────────────────────────
+    function creditsSettingsSection() {
+      if (!React || !React.createElement) return null;
+      var h = React.createElement;
+      var useState = React.useState;
+      var useEffect = React.useEffect;
+
+      function Row(props) {
+        return h('div', { className: 'dcc-set-row' },
+          h('div', { className: 'dcc-set-row-main' },
+            h('div', { className: 'dcc-set-row-title' }, props.title),
+            props.desc ? h('div', { className: 'dcc-set-row-desc' }, props.desc) : null
+          ),
+          props.children
+        );
+      }
+
+      function FeatureToggle(props) {
+        return h('label', { className: 'dcc-set-switch' },
+          h('input', { type: 'checkbox', checked: props.checked,
+            onChange: function (e) { props.onChange(e.target.checked); } }),
+          h('span', { className: 'dcc-set-switch-track' }),
+          h('span', { className: 'dcc-set-switch-thumb' })
+        );
+      }
+
+      function Section() {
+        var f = useState(readFeatures()); var feat = f[0]; var setFeat = f[1];
+        var k = useState(readKeywordConfig()); var kw = k[0]; var setKw = k[1];
+        var st = useState(store.get()); var state = st[0]; var setState = st[1];
+
+        useEffect(function () {
+          setState(store.get());
+          return store.subscribe(function () {
+            setState(store.get());
+            setKw(readKeywordConfig());
+          });
+        }, []);
+
+        function updateFeature(name, value) {
+          var next = {};
+          for (var key in feat) next[key] = feat[key];
+          next[name] = value;
+          writeFeatures(next);
+          setFeat(next);
+          if (name === 'keywordHighlight') applyKeywordHighlight();
+          if (name === 'imageStrip') {
+            if (!value && detachSessionImages) detachSessionImages();
+            if (value && scheduleSessionImages) scheduleSessionImages();
+          }
+        }
+
+        function updateGroup(index, patch) {
+          var groups = kw.groups.slice();
+          groups[index] = Object.assign({}, groups[index] || { on: true, words: '' }, patch);
+          var next = { groups: groups };
+          setKw(next);
+          writeKeywordConfig(next);
+          applyKeywordHighlight();
+        }
+
+        var plugins = [];
+        var missing = {};
+        var list = state.missingPlugins || [];
+        for (var mi = 0; mi < list.length; mi += 1) missing[list[mi].entry] = true;
+        for (var entry in PLUGIN_LABELS) {
+          if (!Object.prototype.hasOwnProperty.call(PLUGIN_LABELS, entry)) continue;
+          var on = !missing[entry];
+          var unknown = false;
+          if (entry === 'dsh-opencode-go') { on = !!state.goQuota; unknown = !state.goQuota; }
+          plugins.push({ entry: entry, label: PLUGIN_LABELS[entry], on: on, unknown: unknown });
+        }
+
+        return h('div', { className: 'dcc-set-page' },
+          h('div', { className: 'dcc-set-masthead' },
+            h('div', { className: 'dcc-set-mast-index' }, '00 / 概览'),
+            h('div', null,
+              h('h1', { className: 'dcc-set-mast-title' }, '积分总览'),
+              h('p', { className: 'dcc-set-intro' },
+                '控制积分面板上的功能显示，以及模型列表里的关键词着色。设置保存在',
+                h('strong', null, '本机 DSH'),
+                '，不会上传到任何服务。'
+              ),
+              h('a', { className: 'dcc-set-pocket', href: POCKET_APP_URL,
+                target: '_blank', rel: 'noopener noreferrer' },
+                h('span', { className: 'dcc-set-pocket-icon', 'aria-hidden': 'true' },
+                  h('svg', { viewBox: '0 0 1024 1024', width: 20, height: 20 },
+                    h('rect', { width: 1024, height: 1024, rx: 224, fill: '#F4F3EE' }),
+                    h('rect', { x: 322, y: 284, width: 76, height: 456, fill: '#121211' }),
+                    h('rect', { x: 398, y: 284, width: 228, height: 76, fill: '#121211' }),
+                    h('rect', { x: 626, y: 360, width: 76, height: 76, fill: '#121211' }),
+                    h('rect', { x: 398, y: 436, width: 228, height: 76, fill: '#121211' }),
+                    h('rect', { x: 626, y: 588, width: 76, height: 76, fill: '#D2341F' })
+                  )
+                ),
+                h('span', { className: 'dcc-set-pocket-text' },
+                  h('strong', null, '把 DSH 装进口袋'),
+                  h('span', null, ' dsh-pocket-app — 手机上无缝同步使用 DSH 与积分，设置一次两端生效。')
+                ),
+                h('span', { className: 'dcc-set-pocket-arrow', 'aria-hidden': 'true' }, '↗')
+              )
+            )
+          ),
+          h('div', { className: 'dcc-set-section' },
+            h('div', { className: 'dcc-set-section-head' },
+              h('div', { className: 'dcc-set-section-no' }, '01'),
+              h('h2', { className: 'dcc-set-section-title' }, '功能开关')
+            ),
+            h('div', { className: 'dcc-set-section-body' },
+              h(Row, { title: '会话图片条', desc: '在输入框上方并排显示当前会话产出的图片。' },
+                h(FeatureToggle, { checked: feat.imageStrip, onChange: function (v) { updateFeature('imageStrip', v); } })
+              ),
+              h(Row, { title: '模型关键词高亮', desc: '按词表给模型列表里的模型名着色。' },
+                h(FeatureToggle, { checked: feat.keywordHighlight, onChange: function (v) { updateFeature('keywordHighlight', v); } })
+              ),
+              feat.keywordHighlight ? h('div', { className: 'dcc-set-kwsubs' },
+                h('div', { className: 'dcc-set-hint' }, '词表用逗号、换行或顿号分隔，不区分大小写；命中片段会在模型名里着色。桌面与手机共用同一份配置。'),
+                GROUP_COLORS.map(function (color, index) {
+                  var group = kw.groups[index] || { on: true, words: '' };
+                  return h('div', { className: 'dcc-set-kwgroup', key: index },
+                    h('span', { className: 'dcc-set-kwgroup-dot', style: { background: color } }),
+                    h('span', { className: 'dcc-set-kwgroup-name' }, '第 ' + (index + 1) + ' 组'),
+                    h('label', { className: 'dcc-set-kw-on' },
+                      h('input', { type: 'checkbox', checked: group.on !== false,
+                        onChange: function (e) { updateGroup(index, { on: e.target.checked }); } }),
+                      '启用'
+                    ),
+                    h('textarea', { className: 'dcc-set-kwinput', rows: 1, spellCheck: false,
+                      placeholder: '例如：flash, pro, 免费', value: group.words || '',
+                      onChange: function (e) { updateGroup(index, { words: e.target.value }); } }),
+                    h('span', { className: 'dcc-set-kwcount' }, splitWords(group.words).length + ' 个词')
+                  );
+                })
+              ) : null
+            )
+          ),
+          h('div', { className: 'dcc-set-section' },
+            h('div', { className: 'dcc-set-section-head' },
+              h('div', { className: 'dcc-set-section-no' }, '02'),
+              h('h2', { className: 'dcc-set-section-title' }, '插件状态')
+            ),
+            h('div', { className: 'dcc-set-section-body' },
+              h('div', { className: 'dcc-set-hint' }, '积分数据来自下列插件。未安装时只隐藏对应渠道，不会报错。'),
+              h('a', { className: 'dcc-set-guide', href: 'https://github.com/yekz/dsh-connect-credits/blob/main/docs/ADAPTERS.md',
+                target: '_blank', rel: 'noopener noreferrer' },
+                '需要接入其他的连接器？把这个指南给你的 AI 看 ↗'
+              ),
+              h('div', { className: 'dcc-set-plugins' },
+                plugins.map(function (item) {
+                  return h('div', { className: 'dcc-set-plugin', key: item.entry,
+                    'data-on': item.unknown ? 'unknown' : (item.on ? 'true' : 'false') },
+                    h('span', { className: 'dcc-set-plugin-dot' }),
+                    h('span', { className: 'dcc-set-plugin-main' },
+                      h('span', { className: 'dcc-set-plugin-name' }, item.label),
+                      h('span', { className: 'dcc-set-plugin-id' }, item.entry)
+                    ),
+                    h('span', { className: 'dcc-set-plugin-state' },
+                      item.unknown ? '未读到' : (item.on ? '已启用' : '未安装'))
+                  );
+                })
+              )
+            )
+          ),
+          h('div', { className: 'dcc-set-footnote' }, '配置仅保存在本机 DSH · 桌面与手机共用同一份配置')
+        );
+      }
+
+      return function CreditsOverviewSettings() { return h(Section); };
+    }
+
     function requireStyles() {
       // 宿主提供 styles.insert（随 Client run 清理）；旧宿主上退回自己插入 <style>。
       if (typeof styles !== 'undefined' && styles && typeof styles.insert === 'function') {
