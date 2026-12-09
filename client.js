@@ -4982,10 +4982,13 @@ window.__ModuleLoader__.load({
           function checkRail() {
             var next = false;
             try { next = isRailLayout(); } catch (error) { next = false; }
-            setRailState(next);
+            setRailState(function (prev) { return prev === next ? prev : next; });
             try {
               var info = avatarRowRect();
-              if (info && info.column >= 120) setSlotWidth(Math.round(info.column) - 16);
+              if (info && info.column >= 120) {
+                var nextWidth = Math.round(info.column) - 16;
+                setSlotWidth(function (prev) { return prev === nextWidth ? prev : nextWidth; });
+              }
             } catch (error) { /* ignore */ }
           }
           checkRail();
