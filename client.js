@@ -3171,6 +3171,21 @@ window.__ModuleLoader__.load({
         try {
           var dbgCard = document.querySelector('[data-composer-card="true"]');
           var dbgRect = dbgCard ? dbgCard.getBoundingClientRect() : null;
+          var dbgButtons = [];
+          var dbgAll = document.querySelectorAll('button');
+          for (var bi = 0; bi < dbgAll.length && dbgButtons.length < 8; bi += 1) {
+            var bl = (dbgAll[bi].getAttribute('aria-label') || '') + '|' + (dbgAll[bi].getAttribute('title') || '');
+            if (bl.indexOf('侧栏') >= 0 || bl.indexOf('侧边栏') >= 0 || bl.indexOf('sidebar') >= 0) {
+              dbgButtons.push(bl);
+            }
+          }
+          var dbgAttrs = [];
+          var dbgNodes = document.querySelectorAll('[data-sidebar-collapsed], [data-sidebar], [data-collapsed]');
+          for (var di = 0; di < dbgNodes.length && dbgAttrs.length < 5; di += 1) {
+            dbgAttrs.push(dbgNodes[di].tagName + ':' + dbgNodes[di].getAttribute('data-sidebar-collapsed') + ':' + dbgNodes[di].getAttribute('data-sidebar') + ':' + dbgNodes[di].getAttribute('data-collapsed'));
+          }
+          console.log('[dcc2] rail=', rail, 'buttons=', dbgButtons, 'attrs=', dbgAttrs,
+            'card=', dbgRect ? { left: Math.round(dbgRect.left), width: Math.round(dbgRect.width) } : null);
           console.log('[dcc] rail=', rail, 'mobileOnly=', mobileOnly, 'footerCardActive=', footerCardActive,
             'card=', dbgRect ? { left: Math.round(dbgRect.left), width: Math.round(dbgRect.width) } : null,
             'panelDisplay=', node.style.display, 'panelParent=', node.parentNode === document.body ? 'body' : 'other');
