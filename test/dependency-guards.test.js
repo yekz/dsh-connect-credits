@@ -44,11 +44,10 @@ test('刷新时收集缺依赖，并在交给 buildGroups 前把它们摘掉', (
   assert.match(source, /missingPlugins: missing/)
 })
 
-test('面板给安装提示，且只说装插件不说读失败', () => {
-  assert.match(source, /function missingHintText\(state\)/)
-  assert.match(source, /'需安装插件：'/)
-  assert.match(source, /footMissing\.title = missingHintTitle\(state\)/)
-  assert.match(source, /\.dcc-missing\{color:var\(--dsw-alias-state-warn-primary/)
+test('面板不再显示插件安装提示（已移入设置页插件状态）', () => {
+  assert.doesNotMatch(source, /function missingHintText\(state\)/)
+  assert.doesNotMatch(source, /'需安装插件：'/)
+  assert.match(source, /dcc-set-plugin-state/)
 })
 
 test('addMissingPlugin 按 entry 去重（两区域同渠道只提示一次）', () => {

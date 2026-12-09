@@ -1,11 +1,20 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.21';
+    var BUILD = '1.12.22';
+    // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
+    var React = null;
+    try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
     var STORAGE_KEY = 'dsh-connect-credits:shown';
     // 移动端面板可以拖着走，位置按「视口宽高占比」存，换设备/横竖屏都不会飘出屏幕。
     var POSITION_KEY = 'dsh-connect-credits:position';
     var KEYWORD_KEY = 'dsh-connect-credits:keywords';
+    var FEATURE_KEY = 'dsh-connect-credits:features';
+    var POCKET_APP_URL = 'https://github.com/yekz/dsh-pocket-app';
+    // 宿主下发的 openSettings(sectionId)，由 settings.notice 桥接拿到。
+    var openDshSettings = null;
+    // 侧栏底部槽位迷你卡注册成功才隐藏浮动收起态；失败退回浮动版。
+    var footerCardActive = false;
     var KEYWORDS_URL = '/plugins/dsh-connect-credits/keywords';
     // 大肥鱼军械库（dsh-armory）的入口档位只存在它自己的 localStorage 里，
     // Host 侧没有配置项。我们靠它判断收掉悬浮圆钮后会不会把人锁在外面。
@@ -23,7 +32,8 @@ window.__ModuleLoader__.load({
       'dsh-connect-qoder': 'Qoder 连接器',
       'dsh-connect-doubao': '豆包连接器',
       'dsh-qwenwork-connect': '千问办公连接器',
-      'our-free-model': '免费模型渠道包'
+      'our-free-model': '免费模型渠道包',
+      'dsh-opencode-go': 'OpenCode Go'
     };
 
     function missingPlugin(entry) {
@@ -89,7 +99,7 @@ window.__ModuleLoader__.load({
       '.dcc-chip svg{display:block;flex:0 0 auto}',
       '.dcc-chip-amount{font-variant-numeric:tabular-nums;letter-spacing:-0.01em;font-weight:500}',
       '.dcc-chip-alert{width:5px;height:5px;border-radius:50%;background:var(--dsw-alias-brand-primary);flex:0 0 auto}',
-      '.dcc-panel{position:fixed;z-index:120;max-height:min(56vh,460px);overflow:auto;pointer-events:auto;--dcc-surface:var(--dsh-claude-card, var(--dsw-specific-menu, var(--dsw-alias-bg-overlay)));background:var(--dcc-surface);color:var(--dsw-alias-label-primary);border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l4));border-radius:10px;padding:8px 9px 7px;box-sizing:border-box;font-size:11.5px;line-height:1.5;text-align:left;backdrop-filter:var(--dsw-menu-backdrop-filter, blur(40px) saturate(150%))}',
+      '.dcc-panel{position:fixed;z-index:120;max-height:80vh;overflow:auto;pointer-events:auto;--dcc-surface:var(--dsh-claude-card, var(--dsw-specific-menu, var(--dsw-alias-bg-overlay)));background:var(--dcc-surface);color:var(--dsw-alias-label-primary);border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l4));border-radius:10px;padding:8px 9px 7px;box-sizing:border-box;font-size:11.5px;line-height:1.5;text-align:left;backdrop-filter:var(--dsw-menu-backdrop-filter, blur(40px) saturate(150%))}',
       '.dcc-panel[data-collapsed="true"]{padding:6px 9px 5px;touch-action:none}',
       '.dcc-panel{--dcc-w:264px;width:var(--dcc-w)}',
       '.dcc-anchor{display:none}',
@@ -599,6 +609,40 @@ window.__ModuleLoader__.load({
       try { window.localStorage.setItem(STORAGE_KEY, shown ? '1' : '0'); } catch (error) { /* storage may be unavailable */ }
     }
 
+    // ── 功能开关 ────────────────────────────────────────────────────────────
+    // 两个功能都默认开启：老用户没存过这份配置时行为不变。
+    function defaultFeatures() {
+      return { imageStrip: true, keywordHighlight: true };
+    }
+
+    function readFeatures() {
+      var defaults = defaultFeatures();
+      try {
+        var raw = window.localStorage.getItem(FEATURE_KEY);
+        if (!raw) return defaults;
+        var parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return defaults;
+        return {
+          imageStrip: parsed.imageStrip !== false,
+          keywordHighlight: parsed.keywordHighlight !== false
+        };
+      } catch (error) { return defaults; }
+    }
+
+    var features = readFeatures();
+
+    function writeFeatures(next) {
+      features = {
+        imageStrip: next.imageStrip !== false,
+        keywordHighlight: next.keywordHighlight !== false
+      };
+      try { window.localStorage.setItem(FEATURE_KEY, JSON.stringify(features)); } catch (error) { /* ignore */ }
+    }
+
+    function featureOn(name) {
+      return features[name] !== false;
+    }
+
     // 位置 = 面板左上角占视口的比例（0–1）。用比例而不是像素，是因为手机
     // 旋转、换机型、改字号都会让 pixel 偏移失效；比例在窄屏上也还能用。
     function readSavedPosition() {
@@ -826,7 +870,7 @@ window.__ModuleLoader__.load({
       if (!modelHacksActive()) return;
       var rows = modelRows();
       // 没配关键词时 rules 为空，循环里会顺手把上一次的着色摘掉。
-      var rules = hasKeywords() ? keywordRules() : [];
+      var rules = featureOn('keywordHighlight') && hasKeywords() ? keywordRules() : [];
       for (var index = 0; index < rows.length; index += 1) {
         var nameNode = rows[index].name;
         var group = rules.length > 0 ? groupOfName(nameNode.textContent || '', rules) : 0;
@@ -2922,7 +2966,6 @@ window.__ModuleLoader__.load({
           total.appendChild(make('span', null, '还没有读到积分'));
         } else {
           total.appendChild(make('b', null, fmt(state.totals.credits)));
-          total.appendChild(make('span', null, '合计积分'));
           if (state.totals.limited > 0) {
             var limitSum = make('em', 'dcc-total-lim', state.totals.limited + ' 限流');
             limitSum.title = '有 ' + state.totals.limited + ' 个账号当前被限流、拥堵或排队';

@@ -722,6 +722,20 @@ origin，手机经 dsh-pocket 从局域网/公网地址进来是另一个 origin
 POST 给 Host，本机照旧先写 localStorage，所以 Host 不在/路由缺失时高亮仍然可用。
 旧版本装机第一次打开时，如果 Host 还没有配置文件，会把本机那份推上去当权威副本。
 
+## 功能开关与「积分总览」设置页
+
+两个功能各有一个总开关，默认都开启，老用户升级后行为不变：
+
+- **会话图片条**：控制输入框上方的会话产图条，关闭时立刻摘掉已挂的条子。
+- **模型关键词高亮**：控制四组词表是否生效；关闭时清掉模型名上的 `data-dcc-kw`，四组词表作为子设置一并收起。
+
+开关状态存本机 `localStorage`（键 `dsh-connect-credits:features`），跨标签页走 `storage` 事件同步。
+面板齿轮打开 DSH 设置窗口的「积分总览」页签（`settings.section`），不再维护独立浮层窗口。
+桥接方式：注册隐藏的 `settings.notice` 组件拿到宿主下发的 `openSettings(sectionId)`。
+注意 client 模块返回对象的 `inject` 必须与 `package.json` 的 `dsh.client.inject` 一致，写 `[]` 会覆盖宿主声明，导致 `ctx.slots` 抛「without inject」。
+
+设置页采用瑞士网格（编号分区 + 强对比标题）。00 概览含 dsh-pocket-app 引导条（图标 + 说明 + GitHub 链接）。
+插件状态列出全部支持插件的中文名与英文 entry，OpenCode Go 用 `goQuota` 判定启用。
 ## 移动端拖拽位置
 
 窄屏（`window.innerWidth < 768`）下面板不再是钉死在左下角，而是可以拖到顺手的位置：

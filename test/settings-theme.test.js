@@ -22,13 +22,6 @@ test('.dcc-panel 积分面板用 DSH 原生菜单表面令牌', () => {
   assert.ok(!/background:[^;]*--dsw-alias-bg-overlay/.test(rule), '不能把 bg-overlay 当主背景')
 })
 
-test('.dcc-settings 用 DSH 原生菜单表面令牌，不直接用 bg-overlay', () => {
-  const rule = cssRule('.dcc-settings')
-  assert.ok(rule.includes('--dsw-specific-menu'), '弹窗应使用 DSH 原生菜单表面令牌')
-  assert.ok(rule.includes('--dsh-claude-card'), 'claude 主题令牌仍优先')
-  assert.ok(rule.includes('backdrop-filter'), '弹窗应带背景模糊，和 DSH 原生菜单一致')
-})
-
 test('.dcc-kwinput 背景跟主题层色，不用硬编码', () => {
   const rule = cssRule('.dcc-kwinput')
   assert.ok(rule.includes('--dsh-claude-chip'), 'claude 主题层色优先')

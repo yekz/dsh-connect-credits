@@ -5,7 +5,7 @@ import test from 'node:test'
 
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 const START = 'function publishCredits(state)'
-const END = '// 缺插件的安装提示'
+const END = '// 三圆环只画在展开态'
 const startAt = source.indexOf(START)
 const endAt = source.indexOf(END)
 assert.ok(startAt > 0 && endAt > startAt, 'client.js 里找不到 publishCredits')
