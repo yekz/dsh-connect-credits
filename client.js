@@ -3199,7 +3199,6 @@ window.__ModuleLoader__.load({
             'panelDisplay=', node.style.display, 'panelParent=', node.parentNode === document.body ? 'body' : 'other');
         } catch (e) { /* ignore */ }
         try { renderPanel(node, store.get()); } catch (error) { /* ignore */ }
-        node.style.removeProperty('display');
       }
       node.setAttribute('data-rail', rail ? 'true' : 'false');
       node.setAttribute('data-mobile', mobile ? 'true' : 'false');
