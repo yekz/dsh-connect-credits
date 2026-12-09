@@ -3200,25 +3200,15 @@ window.__ModuleLoader__.load({
       node.style.removeProperty('--dcc-w');
       // 侧栏收起：胶囊固定在输入框上方、与输入框左沿对齐（不跟拖动位置）。
       if (rail && !mobileOnly) {
+        // 收起侧栏：默认贴左下角，可拖动、位置会记住（placeMobile 负责这两件事）。
         node.style.removeProperty('display');
-        // 每次定位前保证内容是最新的（收起后要显示迷你卡，不能留空壳）。
         try { renderPanel(node, store.get()); } catch (error) { /* ignore */ }
         node.style.removeProperty('display');
-        node.style.removeProperty('top');
-        node.style.removeProperty('transform');
         node.style.width = 'auto';
         node.style.minWidth = '0';
         node.style.maxWidth = '320px';
         node.style.maxHeight = Math.max(160, Math.round(window.innerHeight * 0.8)) + 'px';
-        var railCard = document.querySelector('[data-composer-card="true"]');
-        if (railCard) {
-          var railRect = railCard.getBoundingClientRect();
-          node.style.left = Math.round(railRect.left) + 'px';
-          node.style.bottom = Math.max(8, Math.round(window.innerHeight - railRect.top) + 10) + 'px';
-        } else {
-          node.style.left = '8px';
-          node.style.bottom = '96px';
-        }
+        placeMobile(node);
         return;
       }
       if (mobile) {
@@ -3335,7 +3325,7 @@ window.__ModuleLoader__.load({
       }
 
       function onDown(event) {
-        if (!isMobileLayout()) return;
+        if (!isCompactLayout()) return;
         // 只有标题栏是把手：面板正文要能上下滚账号列表，在那里 preventDefault
         // 会把滚动手势一起吃掉。
         var target = event.target;
