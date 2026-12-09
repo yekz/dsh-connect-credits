@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="dshplugin 1280x900">
+<title>积分总览 · DSH 设置</title>
+<style>
+/* ---------------------------------------------------------------
+   设计取舍（Information Architects / 内容优先）：
+   - 完全依赖宿主 CSS 变量（浅色写具体值模拟宿主注入，.dark 覆盖为深灰）。
+   - 系统字体；字号 12–13px；靠字号/字重/颜色与细分隔线建立层级。
+   - 开关用原生 checkbox，不用胶囊开关、不用 emoji、不用装饰图标。
+   - 词表作为「模型关键词高亮」子设置，用缩进 + 引导线表达从属关系。
+   - 状态用绿/橙小圆点，颜色仅取自提供的宿主令牌。
+   --------------------------------------------------------------- */
+:root {
+  --dsw-specific-menu: #ffffff;
+  --dsh-claude-card: #ffffff;
+  --dsw-alias-label-primary: #1d1d1f;
+  --dsw-alias-label-secondary: #6e6e73;
+  --dsw-alias-label-tertiary: #a1a1a6;
+  --dsh-claude-divider: #e5e5ea;
+  --dsw-alias-border-l2: #d2d2d7;
+  --dsw-alias-brand-primary: #007aff;
+  --dsw-alias-state-warn-primary: #e08a00;
+  --dsw-alias-state-success-primary: #009273;
+  --app-bg: #f5f5f7;
+  --field-bg: #fbfbfd;
+  --guide-line: #d2d2d7;
+  --font-stack: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+body.dark {
+  --dsw-specific-menu: #1c1c1e;
+  --dsh-claude-card: #242426;
+  --dsw-alias-label-primary: #f5f5f7;
+  --dsw-alias-label-secondary: #a1a1a6;
+  --dsw-alias-label-tertiary: #6e6e73;
+  --dsh-claude-divider: #3a3a3c;
+  --dsw-alias-border-l2: #48484a;
+  --dsw-alias-brand-primary: #0a84ff;
+  --dsw-alias-state-warn-primary: #e08a00;
+  --dsw-alias-state-success-primary: #30d158;
+  --app-bg: #141416;
+  --field-bg: #2c2c2e;
+  --guide-line: #48484a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font-stack);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+  background: var(--app-bg);
+  -webkit-font-smoothing: antialiased;
+}
+/* 顶部工具栏 */
+.toolbar {
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--dsw-specific-menu);
+  border-bottom: 1px solid var(--dsh-claude-divider);
+}
+.toolbar-title { font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.toolbar-title span { color: var(--dsw-alias-label-tertiary); font-weight: 400; }
+.toolbar-actions { display: flex; gap: 6px; }
+.theme-btn {
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  padding: 6px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 5px;
+  background: var(--dsh-claude-card);
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+.theme-btn[aria-pressed="true"] {
+  color: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-brand-primary);
+}
+/* 两栏骨架 */
+.shell { display: flex; min-height: calc(100vh - 44px); }
+.sidebar {
+  width: 220px;
+  flex: 0 0 220px;
+  background: var(--dsw-specific-menu);
+  border-right: 1px solid var(--dsh-claude-divider);
+  padding: 16px 0;
+}
+.sidebar-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-tertiary);
+  padding: 0 20px 10px;
+}
+.nav-item {
+  display: block;
+  padding: 7px 20px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
+}
+.nav-item.active {
+  color: var(--dsw-alias-brand-primary);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
+}
+.content { flex: 1; min-width: 0; padding: 28px 32px 64px; }
+.page { width: 100%; max-width: 680px; }
+.page-title { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.page-intro { margin: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); line-height: 1.6; }
+.section-title {
+  margin: 28px 0 4px;
+  padding-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-secondary);
+  border-bottom: 1px solid var(--dsh-claude-divider);
+}
+/* 开关行 */
+.toggle-row { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; }
+.toggle-row + .toggle-row { border-top: 1px solid var(--dsh-claude-divider); }
+.toggle-row input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 14px; height: 14px; margin: 2px 0 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 3px;
+  background: var(--dsh-claude-card);
+  position: relative;
+  cursor: pointer;
+}
+.toggle-row input[type="checkbox"]:checked {
+  background: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-brand-primary);
+}
+.toggle-row input[type="checkbox"]:checked::after {
+  content: ''; position: absolute;
+  left: 4px; top: 1px; width: 4px; height: 8px;
+  border: solid #ffffff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.toggle-text { min-width: 0; }
+.toggle-label { display: block; font-size: 13px; font-weight: 500; }
+.toggle-desc { display: block; font-size: 12px; color: var(--dsw-alias-label-secondary); margin-top: 2px; }
+/* 子设置：缩进 + 引导线 */
+.subpanel {
+  margin: 0 0 4px 7px;
+  padding: 4px 0 4px 22px;
+  border-left: 1px solid var(--guide-line);
+}
+.sub-intro { margin: 6px 0 14px; font-size: 12px; color: var(--dsw-alias-label-secondary); line-height: 1.6; }
+.word-group { padding: 10px 0 12px; border-top: 1px solid var(--dsh-claude-divider); }
+.word-group:first-of-type { border-top: 0; }
+.group-head { display: flex; align-items: center; gap: 8px; }
+.color-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.group-name { font-size: 12px; font-weight: 600; }
+.enable-check {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin-left: 4px; font-size: 12px; color: var(--dsw-alias-label-secondary);
+  user-select: none; cursor: pointer;
+}
+.enable-check input[type="checkbox"] { margin: 0; accent-color: var(--dsw-alias-brand-primary); width: 13px; height: 13px; }
+.word-count { margin-left: auto; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+.word-field { display: block; width: 100%; margin-top: 6px; }
+.word-field textarea {
+  display: block;
+  width: 100%;
+  height: 34px;
+  padding: 7px 9px;
+  resize: none;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--dsw-alias-label-primary);
+  background: var(--field-bg);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+.word-field textarea:focus { outline: none; border-color: var(--dsw-alias-brand-primary); }
+/* 插件状态 */
+.plugin-note { margin: 6px 0 8px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.plugin-row {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 2px;
+  border-top: 1px solid var(--dsh-claude-divider);
+}
+.status-dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
+.status-dot.on { background: var(--dsw-alias-state-success-primary); }
+.status-dot.off { background: var(--dsw-alias-state-warn-primary); }
+.plugin-name { font-size: 13px; font-weight: 500; }
+.plugin-status { margin-left: auto; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+@media (max-width: 760px) {
+  .sidebar { display: none; }
+  .content { padding: 20px 16px 48px; }
+}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <div class="toolbar-title">DSH 设置 <span>/ 积分总览</span></div>
+  <div class="toolbar-actions">
+    <button class="theme-btn" id="btnLight" type="button" aria-pressed="true">浅色</button>
+    <button class="theme-btn" id="btnDark" type="button" aria-pressed="false">深色</button>
+  </div>
+</div>
+<div class="shell">
+  <nav class="sidebar" aria-label="设置导航">
+    <div class="sidebar-label">设置</div>
+    <div class="nav-item">账号与余额</div>
+    <div class="nav-item">通用设置</div>
+    <div class="nav-item">手机访问</div>
+    <div class="nav-item">模型</div>
+    <div class="nav-item">插件管理</div>
+    <div class="nav-item active">积分总览</div>
+  </nav>
+  <main class="content">
+    <div class="page">
+      <h1 class="page-title">积分总览</h1>
+      <p class="page-intro">控制积分面板上的功能显示，以及模型列表里的关键词着色。设置保存在本机 DSH。</p>
+
+      <h2 class="section-title">功能开关</h2>
+      <div class="toggle-row">
+        <input type="checkbox" id="sessionImages" checked aria-label="会话图片条">
+        <div class="toggle-text">
+          <label class="toggle-label" for="sessionImages">会话图片条</label>
+          <span class="toggle-desc">在输入框上方并排显示当前会话产出的图片。</span>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <input type="checkbox" id="keywordHighlight" checked aria-label="模型关键词高亮">
+        <div class="toggle-text">
+          <label class="toggle-label" for="keywordHighlight">模型关键词高亮</label>
+          <span class="toggle-desc">按词表给模型列表里的模型名着色。</span>
+        </div>
+      </div>
+
+      <div class="subpanel">
+        <p class="sub-intro">词表用逗号、换行或顿号分隔，不区分大小写；命中片段会在模型名里着色。桌面与手机共用同一份配置。</p>
+
+        <div class="word-group">
+          <div class="group-head">
+            <span class="color-dot" style="background:#5686fe"></span>
+            <span class="group-name">第 1 组</span>
+            <label class="enable-check"><input type="checkbox" checked>启用</label>
+            <span class="word-count">1 个词</span>
+          </div>
+          <label class="word-field"><textarea readonly rows="1" spellcheck="false">V4.1</textarea></label>
+          <label class="word-field"><textarea readonly rows="1" spellcheck="false"></textarea></label>
+        </div>
+
+        <div class="word-group">
+          <div class="group-head">
+            <span class="color-dot" style="background:#009273"></span>
+            <span class="group-name">第 2 组</span>
+            <label class="enable-check"><input type="checkbox" checked>启用</label>
+            <span class="word-count">4 个词</span>
+          </div>
+          <label class="word-field"><textarea readonly rows="1" spellcheck="false">free,HY4</textarea></label>
+          <label class="word-field"><textarea readonly rows="1" spellcheck="false">seed-2.1-turbo,免费</textarea></label>
+        </div>
+
+        <div class="word-group">
+          <div class="group-head">
+            <span class="color-dot" style="background:#e08a00"></span>
+            <span class="group-name">第 3 组</span>
+            <label class="enable-check"><input type="checkbox" checked>启用</label>
+            <span class="word-count">1 个词</span>
+          </div>
+          <label class="word-field"><textarea readonly rows="1" spellcheck="false">flash</textarea></label>
+          <label class="word-field"><textarea readonly rows="1" spellcheck="false"></textarea></label>
+        </div>
+
+        <div class="word-group">
+          <div class="group-head">
+            <span class="color-dot" style="background:#9e56fe"></span>
+            <span class="group-name">第 4 组</span>
+            <label class="enable-check"><input type="checkbox" checked>启用</label>
+            <span class="word-count">2 个词</span>
+          </div>
+          <label class="word-field"><textarea readonly rows="1" spellcheck="false">Claude,GPT</textarea></label>
+          <label class="word-field"><textarea readonly rows="1" spellcheck="false"></textarea></label>
+        </div>
+      </div>
+
+      <h2 class="section-title">插件状态</h2>
+      <p class="plugin-note">积分数据来自下列插件。未安装时只隐藏对应渠道，不会报错。</p>
+      <div class="plugin-row"><span class="status-dot on"></span><span class="plugin-name">WorkBuddy 连接器</span><span class="plugin-status">已启用</span></div>
+      <div class="plugin-row"><span class="status-dot on"></span><span class="plugin-name">Trae 连接器</span><span class="plugin-status">已启用</span></div>
+      <div class="plugin-row"><span class="status-dot on"></span><span class="plugin-name">Qoder 连接器</span><span class="plugin-status">已启用</span></div>
+      <div class="plugin-row"><span class="status-dot off"></span><span class="plugin-name">豆包连接器</span><span class="plugin-status">需安装</span></div>
+      <div class="plugin-row"><span class="status-dot on"></span><span class="plugin-name">千问办公连接器</span><span class="plugin-status">已启用</span></div>
+      <div class="plugin-row"><span class="status-dot on"></span><span class="plugin-name">免费模型渠道包</span><span class="plugin-status">已启用</span></div>
+      <div class="plugin-row"><span class="status-dot on"></span><span class="plugin-name">OpenCode Go</span><span class="plugin-status">已启用</span></div>
+    </div>
+  </main>
+</div>
+<script>
+(function () {
+  var body = document.body;
+  var light = document.getElementById('btnLight');
+  var dark = document.getElementById('btnDark');
+  function setTheme(isDark) {
+    body.classList.toggle('dark', isDark);
+    light.setAttribute('aria-pressed', String(!isDark));
+    dark.setAttribute('aria-pressed', String(isDark));
+  }
+  light.addEventListener('click', function () { setTheme(false); });
+  dark.addEventListener('click', function () { setTheme(true); });
+})();
+</script>
+</body>
+</html>

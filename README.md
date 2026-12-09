@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="icon.svg" alt="" width="34" height="34" valign="middle">
+  <img src="https://raw.githubusercontent.com/yekz/dsh-connect-credits/main/icon.svg" alt="" width="34" height="34" valign="middle">
   dsh-connect-credits
 </h1>
 
@@ -9,7 +9,10 @@
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/dm/dsh-connect-credits" alt="npm downloads"></a>
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/l/dsh-connect-credits" alt="license"></a>
   <a href="https://dshfind.com/zh/plugins/yekz/dsh-connect-credits?ref=badge"><img src="https://dshfind.com/api/badge/yekz/dsh-connect-credits" alt="dshfind"></a>
+  <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
+
+> **English:** A DeepSeek Harness (DSH) plugin that aggregates credits, expiring credits and quota from WorkBuddy / Trae / Qoder / Doubao / Qwen Work connectors and `dsh-opencode-go` into a collapsible sidebar panel. Read-only: no stored credentials, no login automation, no unauthenticated endpoints. Install with `dsh plugin --profile web add dsh-connect-credits -w`.
 
 > 鸡蛋领多了，最气的不是没领到，是太多账号渠道领了，过期了都不知道 🧺
 >
@@ -52,7 +55,7 @@
 侧栏底部一块可折叠面板：合计积分、临期积分，按渠道 → 账号分组，每个账号一行积分与即将过期。面板收起时只留一行药丸。
 
 <p align="center">
-  <img src="docs/assets/screenshots/desktop-credits-panel.webp" alt="桌面侧栏积分汇总栏：合计、临期与分渠道分账号明细" width="100%">
+  <img src="https://raw.githubusercontent.com/yekz/dsh-connect-credits/main/docs/assets/screenshots/desktop-credits-panel.webp" alt="桌面侧栏积分汇总栏：合计、临期与分渠道分账号明细" width="100%">
 </p>
 
 **② 模型列表 · 分组积分、促销胶囊与当前行高亮**
@@ -60,7 +63,7 @@
 服务商分组头右侧是该组积分合计；模型行尾按上游促销挂胶囊，当前选中的一行整行高亮，一眼看出哪些是免费或打折的档。
 
 <p align="center">
-  <img src="docs/assets/screenshots/desktop-model-list.webp" alt="模型列表：WorkBuddy 分组积分、限时免费与夜间折扣胶囊、当前行高亮" width="320">
+  <img src="https://raw.githubusercontent.com/yekz/dsh-connect-credits/main/docs/assets/screenshots/desktop-model-list.webp" alt="模型列表：WorkBuddy 分组积分、限时免费与夜间折扣胶囊、当前行高亮" width="320">
 </p>
 
 **③ 图片条与预览 · 输入框上方直接看大图**
@@ -68,13 +71,13 @@
 会话产出的图贴在输入框上方，一排缩略图；点开在页面内看大图、左右翻页，`插入输入框` 一键塞回输入框，`关闭` 退出。没有图时整条不占位。
 
 <p align="center">
-  <img src="docs/assets/screenshots/desktop-image-strip.webp" alt="图片条与预览：输入框上方缩略图、页面内大图预览与插入输入框按钮" width="100%">
+  <img src="https://raw.githubusercontent.com/yekz/dsh-connect-credits/main/docs/assets/screenshots/desktop-image-strip.webp" alt="图片条与预览：输入框上方缩略图、页面内大图预览与插入输入框按钮" width="100%">
 </p>
 
 **手机端 · 右栏积分区**
 
 <p align="center">
-  <img src="docs/assets/screenshots/mobile-credits-panel.jpg" alt="手机右栏积分区" width="320">
+  <img src="https://raw.githubusercontent.com/yekz/dsh-connect-credits/main/docs/assets/screenshots/mobile-credits-panel.jpg" alt="手机右栏积分区" width="320">
 </p>
 
 ## 它负责什么

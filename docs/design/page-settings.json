@@ -1,0 +1,29 @@
+{
+  "screens": {
+    "demo-swiss.html": {
+      "original": {
+        "kind": "dshplugin",
+        "size": "1280x900"
+      }
+    },
+    "demo-takram.html": {
+      "original": {
+        "kind": "dshplugin",
+        "size": "1280x900"
+      }
+    },
+    "index.html": {
+      "original": {
+        "kind": "web",
+        "size": "1600x1000"
+      }
+    },
+    "demo-ia.html": {
+      "original": {
+        "kind": "dshplugin",
+        "size": "1280x900"
+      }
+    }
+  },
+  "format": "dsh-design-studio/page-settings@1"
+}

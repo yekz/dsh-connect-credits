@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dsh-design" content="dshplugin 1280x900">
+<title>积分总览 · DSH 设置</title>
+<style>
+  :root {
+    --dsw-specific-menu: #ffffff;
+    --dsh-claude-card: #ffffff;
+    --dsw-alias-label-primary: #16181d;
+    --dsw-alias-label-secondary: #5b6270;
+    --dsw-alias-label-tertiary: #6b7280;
+    --dsh-claude-divider: #e6e8ec;
+    --dsw-alias-border-l2: #e2e5ea;
+    --dsw-alias-brand-primary: #2f6df6;
+    --dsw-alias-state-warn-primary: #e08a00;
+    --dsw-alias-state-success-primary: #169b62;
+    --dsh-font: -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", system-ui, sans-serif;
+    --demo-bg: #f4f5f7;
+    --demo-nav-bg: #eef0f3;
+    --demo-soft: #f7f8fa;
+    --demo-rule: #c9ced7;
+    --demo-inset: #f9fafb;
+    --demo-kicker: #6b7280;
+    --demo-on: #2f6df6;
+    --demo-off: #c8cdd6;
+  }
+  .dark {
+    --dsw-specific-menu: #16191f;
+    --dsh-claude-card: #1c2027;
+    --dsw-alias-label-primary: #f0f2f5;
+    --dsw-alias-label-secondary: #b6bdc9;
+    --dsw-alias-label-tertiary: #949cab;
+    --dsh-claude-divider: #303640;
+    --dsw-alias-border-l2: #2b313a;
+    --dsw-alias-brand-primary: #6b9dff;
+    --dsw-alias-state-warn-primary: #f0a832;
+    --dsw-alias-state-success-primary: #35c98a;
+    --demo-bg: #101319;
+    --demo-nav-bg: #12161c;
+    --demo-soft: #20252d;
+    --demo-rule: #3b434f;
+    --demo-inset: #151a21;
+    --demo-kicker: #949cab;
+    --demo-on: #6b9dff;
+    --demo-off: #4a525f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1280px;
+    height: 900px;
+    overflow: hidden;
+    background: var(--demo-bg);
+    color: var(--dsw-alias-label-primary);
+    font: 13px/1.6 var(--dsh-font);
+    -webkit-font-smoothing: antialiased;
+  }
+  body.dark { color-scheme: dark; }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  /* 顶部工具栏 */
+  .toolbar {
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    background: var(--dsw-specific-menu);
+    border-bottom: 1px solid var(--dsh-claude-divider);
+  }
+  .toolbar-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    color: var(--dsw-alias-label-primary);
+  }
+  .toolbar-title span { color: var(--dsw-alias-label-tertiary); font-weight: 400; margin-left: 12px; letter-spacing: 0; }
+  .toolbar-actions { display: flex; align-items: center; gap: 12px; }
+  .theme-toggle {
+    height: 28px;
+    padding: 0 14px;
+    border: 1px solid var(--dsw-alias-border-l2);
+    border-radius: 6px;
+    background: var(--dsw-specific-menu);
+    color: var(--dsw-alias-label-secondary);
+    font: 12px/1 var(--dsh-font);
+    cursor: pointer;
+  }
+  .theme-toggle:hover { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+
+  /* 窗口主体：模拟左侧设置导航 + 右侧内容 */
+  .window { flex: 1; display: flex; min-height: 0; }
+  .nav {
+    flex: 0 0 240px;
+    padding: 32px 0;
+    background: var(--demo-nav-bg);
+    border-right: 1px solid var(--dsh-claude-divider);
+    overflow-y: auto;
+  }
+  .nav-label {
+    padding: 0 24px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .12em;
+    color: var(--dsw-alias-label-secondary);
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 24px;
+    font-size: 12px;
+    color: var(--dsw-alias-label-secondary);
+  }
+  .nav-item.active {
+    color: var(--dsw-alias-brand-primary);
+    font-weight: 600;
+    background: var(--dsh-claude-card);
+    box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary);
+  }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 40px 48px 72px;
+    background: var(--dsw-specific-menu);
+  }
+  .sheet { max-width: 680px; }
+
+  /* 瑞士网格：细线分栏、大写编号、强字重对比 */
+  .masthead {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 24px;
+    border-top: 3px solid var(--dsw-alias-label-primary);
+    padding-top: 16px;
+  }
+  .masthead-index {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--dsw-alias-brand-primary);
+    padding-top: 6px;
+  }
+  .masthead h1 {
+    margin: 0;
+    font-size: 34px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+  .masthead p {
+    margin: 12px 0 0;
+    max-width: 58ch;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--dsw-alias-label-secondary);
+  }
+  .masthead strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+
+  .section { margin-top: 40px; }
+  .section-head {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 24px;
+    align-items: baseline;
+    border-bottom: 1px solid var(--dsw-alias-label-primary);
+    padding-bottom: 8px;
+  }
+  .section-no {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: var(--dsw-alias-brand-primary);
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: .02em;
+  }
+  .section-body { padding-left: 120px; padding-top: 8px; }
+
+  /* 功能开关 */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--dsh-claude-divider);
+  }
+  .toggle-row:last-child { border-bottom: 0; }
+  .toggle-name { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+  .toggle-desc { margin-top: 2px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+  .switch {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 20px;
+    position: relative;
+    border: 0;
+    border-radius: 999px;
+    padding: 0;
+    background: var(--demo-off);
+    position: relative;
+    cursor: pointer;
+    transition: background .18s ease;
+  }
+  .switch::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 36px;
+    height: 28px;
+    transform: translate(-50%, -50%);
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform .18s ease;
+  }
+  .switch[aria-checked="true"] { background: var(--demo-on); }
+  .switch[aria-checked="true"]::after { transform: translateX(16px); }
+  .switch:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+
+  /* 子设置：缩进 + 引导线 */
+  .sub {
+    position: relative;
+    margin: 0 0 0 6px;
+    padding: 4px 0 4px 20px;
+    border-left: 1px solid var(--dsw-alias-border-l2);
+  }
+  .sub::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 20px;
+    height: 1px;
+    background: var(--dsw-alias-border-l2);
+  }
+  .sub-note {
+    margin: 4px 0 16px;
+    max-width: 62ch;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--dsw-alias-label-secondary);
+  }
+  .wordrow {
+    display: grid;
+    grid-template-columns: 12px 56px 44px 1fr 48px;
+    gap: 12px;
+    align-items: start;
+    padding: 10px 0;
+    border-top: 1px solid var(--dsh-claude-divider);
+  }
+  .wordrow:last-child { border-bottom: 1px solid var(--dsh-claude-divider); }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 6px;
+  }
+  .dot-1 { background: #5686fe; }
+  .dot-2 { background: #009273; }
+  .dot-3 { background: #e08a00; }
+  .dot-4 { background: #9e56fe; }
+  .group-name {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 32px;
+    color: var(--dsw-alias-label-primary);
+  }
+  .enable {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    font-size: 12px;
+    color: var(--dsw-alias-label-secondary);
+    cursor: pointer;
+    user-select: none;
+  }
+  .enable input { position: relative; width: 12px; height: 12px; margin: 0; accent-color: var(--dsw-alias-brand-primary); cursor: pointer; }
+  .enable input::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    transform: translate(-50%, -50%);
+  }
+  .words {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .words textarea {
+    width: 100%;
+    height: 26px;
+    resize: none;
+    padding: 3px 8px;
+    border: 1px solid var(--dsw-alias-border-l2);
+    border-radius: 4px;
+    background: var(--demo-inset);
+    color: var(--dsw-alias-label-primary);
+    font: 12px/1.5 var(--dsh-font);
+  }
+  .words textarea:focus { outline: none; border-color: var(--dsw-alias-brand-primary); }
+  .word-count {
+    text-align: right;
+    font-size: 12px;
+    line-height: 32px;
+    color: var(--dsw-alias-label-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 插件状态：两列网格 */
+  .plugin-note {
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--dsw-alias-label-secondary);
+  }
+  .plugins {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+  .plugin {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--dsh-claude-divider);
+  }
+  .plugin-name { font-size: 12px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+  .plugin-state {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--dsw-alias-label-secondary);
+  }
+  .state-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .state-dot.ok { background: var(--dsw-alias-state-success-primary); }
+  .state-dot.warn { background: var(--dsw-alias-state-warn-primary); }
+
+  .footnote {
+    margin-top: 32px;
+    border-top: 1px solid var(--dsh-claude-divider);
+    padding-top: 8px;
+    font-size: 12px;
+    color: var(--dsw-alias-label-tertiary);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="toolbar">
+    <div class="toolbar-title">DSH / 设置 <span>积分总览</span></div>
+    <div class="toolbar-actions">
+      <span class="toolbar-title" style="font-weight:400;color:var(--dsw-alias-label-tertiary)">方向：Müller-Brockmann 瑞士网格</span>
+      <button class="theme-toggle" id="themeToggle" type="button">浅色 / 深色</button>
+    </div>
+  </div>
+
+  <div class="window">
+    <nav class="nav" aria-label="设置导航">
+      <div class="nav-label">设置</div>
+      <div class="nav-item">账号与余额</div>
+      <div class="nav-item">通用设置</div>
+      <div class="nav-item">手机访问</div>
+      <div class="nav-item">模型</div>
+      <div class="nav-item">插件管理</div>
+      <div class="nav-item active">积分总览</div>
+      <div class="nav-item">外观</div>
+      <div class="nav-item">关于</div>
+    </nav>
+
+    <main class="content">
+      <div class="sheet">
+        <header class="masthead">
+          <div class="masthead-index">00 / 概览</div>
+          <div>
+            <h1>积分总览</h1>
+            <p>控制积分面板上的功能显示，以及模型列表里的关键词着色。设置保存在<strong>本机 DSH</strong>，不会上传到任何服务。</p>
+          </div>
+        </header>
+
+        <section class="section">
+          <div class="section-head"><div class="section-no">01</div><h2>功能开关</h2></div>
+          <div class="section-body">
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-name">会话图片条</div>
+                <div class="toggle-desc">在输入框上方并排显示当前会话产出的图片。</div>
+              </div>
+              <button class="switch" type="button" role="switch" aria-checked="true" aria-label="会话图片条"></button>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-name">模型关键词高亮</div>
+                <div class="toggle-desc">按词表给模型列表里的模型名着色。</div>
+              </div>
+              <button class="switch" type="button" role="switch" aria-checked="true" aria-label="模型关键词高亮"></button>
+            </div>
+
+            <div class="sub">
+              <p class="sub-note">词表用逗号、换行或顿号分隔，不区分大小写；命中片段会在模型名里着色。桌面与手机共用同一份配置。</p>
+
+              <div class="wordrow">
+                <span class="dot dot-1" aria-hidden="true"></span>
+                <span class="group-name">第 1 组</span>
+                <label class="enable"><input type="checkbox" checked>启用</label>
+                <div class="words">
+                  <textarea aria-label="第 1 组词表">V4.1</textarea>
+                  <textarea aria-label="第 1 组词表第二行"></textarea>
+                </div>
+                <span class="word-count">1 个词</span>
+              </div>
+
+              <div class="wordrow">
+                <span class="dot dot-2" aria-hidden="true"></span>
+                <span class="group-name">第 2 组</span>
+                <label class="enable"><input type="checkbox" checked>启用</label>
+                <div class="words">
+                  <textarea aria-label="第 2 组词表">free,HY4</textarea>
+                  <textarea aria-label="第 2 组词表第二行">seed-2.1-turbo,免费</textarea>
+                </div>
+                <span class="word-count">4 个词</span>
+              </div>
+
+              <div class="wordrow">
+                <span class="dot dot-3" aria-hidden="true"></span>
+                <span class="group-name">第 3 组</span>
+                <label class="enable"><input type="checkbox" checked>启用</label>
+                <div class="words">
+                  <textarea aria-label="第 3 组词表">flash</textarea>
+                  <textarea aria-label="第 3 组词表第二行"></textarea>
+                </div>
+                <span class="word-count">1 个词</span>
+              </div>
+
+              <div class="wordrow">
+                <span class="dot dot-4" aria-hidden="true"></span>
+                <span class="group-name">第 4 组</span>
+                <label class="enable"><input type="checkbox" checked>启用</label>
+                <div class="words">
+                  <textarea aria-label="第 4 组词表">Claude,GPT</textarea>
+                  <textarea aria-label="第 4 组词表第二行"></textarea>
+                </div>
+                <span class="word-count">2 个词</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head"><div class="section-no">02</div><h2>插件状态</h2></div>
+          <div class="section-body">
+            <p class="plugin-note">积分数据来自下列插件。未安装时只隐藏对应渠道，不会报错。</p>
+            <div class="plugins">
+              <div class="plugin"><span class="plugin-name">WorkBuddy 连接器</span><span class="plugin-state"><i class="state-dot ok"></i>已启用</span></div>
+              <div class="plugin"><span class="plugin-name">Trae 连接器</span><span class="plugin-state"><i class="state-dot ok"></i>已启用</span></div>
+              <div class="plugin"><span class="plugin-name">Qoder 连接器</span><span class="plugin-state"><i class="state-dot ok"></i>已启用</span></div>
+              <div class="plugin"><span class="plugin-name">豆包连接器</span><span class="plugin-state"><i class="state-dot warn"></i>需安装</span></div>
+              <div class="plugin"><span class="plugin-name">千问办公连接器</span><span class="plugin-state"><i class="state-dot ok"></i>已启用</span></div>
+              <div class="plugin"><span class="plugin-name">免费模型渠道包</span><span class="plugin-state"><i class="state-dot ok"></i>已启用</span></div>
+              <div class="plugin"><span class="plugin-name">OpenCode Go</span><span class="plugin-state"><i class="state-dot ok"></i>已启用</span></div>
+            </div>
+          </div>
+        </section>
+
+        <p class="footnote">配置仅保存在本机 DSH · 桌面与手机共用同一份配置</p>
+      </div>
+    </main>
+  </div>
+</div>
+<script>
+  document.getElementById("themeToggle").addEventListener("click", function () {
+    document.body.classList.toggle("dark");
+  });
+  document.querySelectorAll(".switch").forEach(function (sw) {
+    sw.addEventListener("click", function () {
+      sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") === "true" ? "false" : "true");
+    });
+  });
+</script>
+</body>
+</html>
