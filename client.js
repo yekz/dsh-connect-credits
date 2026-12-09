@@ -267,6 +267,64 @@ window.__ModuleLoader__.load({
       '.dcc-settings-body{padding:9px 10px;overflow:auto;display:flex;flex-direction:column;gap:8px}',
       '.dcc-settings-hint{color:var(--dsw-alias-label-secondary);font-size:10.5px;line-height:1.55}',
       '.dcc-settings-hint code{font-family:inherit;padding:0 3px;border-radius:3px;background:var(--dsw-alias-interactive-bg-hover-solid, rgba(0,0,0,.06))}',
+      // ── DSH 设置窗口「积分总览」页 · Müller-Brockmann 瑞士网格 ─────────────
+      '.dcc-set-page{display:flex;flex-direction:column;gap:0;max-width:720px;padding:4px 2px 24px;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.6}',
+      '.dcc-set-masthead{display:grid;grid-template-columns:96px 1fr;gap:24px;border-top:3px solid var(--dsw-alias-label-primary);padding-top:16px}',
+      '.dcc-set-mast-index{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dsw-alias-brand-primary, #5686fe);padding-top:6px}',
+      '.dcc-set-mast-title{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.02em;margin:0}',
+      '.dcc-set-intro{max-width:58ch;font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary);margin:12px 0 0}',
+      '.dcc-set-intro strong{color:var(--dsw-alias-label-primary);font-weight:600}',
+      '.dcc-set-pocket{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 45%, transparent);border-left:3px solid var(--dsw-alias-brand-primary, #5686fe);border-radius:6px;text-decoration:none;color:var(--dsw-alias-label-secondary);background:color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 10%, transparent);transition:background .16s ease}',
+      '.dcc-set-pocket:hover{background:color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 16%, transparent);text-decoration:none}',
+      '.dcc-set-pocket-icon{flex:0 0 auto;width:20px;height:20px;display:block}',
+      '.dcc-set-pocket-icon svg{display:block;width:20px;height:20px}',
+      '.dcc-set-pocket-text{flex:1 1 auto;min-width:0;font-size:12px;line-height:1.5}',
+      '.dcc-set-pocket-text strong{color:var(--dsw-alias-label-primary);font-weight:600}',
+      '.dcc-set-pocket-arrow{flex:0 0 auto;font-size:14px;color:var(--dsw-alias-brand-primary, #5686fe)}',
+      '.dcc-set-section{margin-top:40px}',
+      '.dcc-set-section-head{display:grid;grid-template-columns:96px 1fr;gap:24px;align-items:baseline;border-bottom:1px solid var(--dsw-alias-label-primary);padding-bottom:8px}',
+      '.dcc-set-section-no{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dsw-alias-brand-primary, #5686fe)}',
+      '.dcc-set-section-title{font-size:18px;font-weight:700;letter-spacing:.02em;margin:0}',
+      '.dcc-set-section-body{padding-left:120px;padding-top:8px}',
+      '.dcc-set-row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:52px;border-bottom:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
+      '.dcc-set-row-main{flex:1 1 auto;min-width:0}',
+      '.dcc-set-row-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}',
+      '.dcc-set-row-desc{font-size:12px;color:var(--dsw-alias-label-secondary);margin-top:2px}',
+      '.dcc-set-switch{position:relative;display:inline-flex;align-items:center;flex:0 0 36px;width:36px;height:20px;cursor:pointer}',
+      '.dcc-set-switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}',
+      '.dcc-set-switch-track{display:block;width:36px;height:20px;border-radius:999px;background:color-mix(in srgb, var(--dsw-alias-label-primary, #16181d) 26%, transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary, #16181d) 18%, transparent);transition:background .18s ease,box-shadow .18s ease}',
+      '.dcc-set-switch input:checked + .dcc-set-switch-track{background:var(--dsw-alias-brand-primary, #5686fe);box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 70%, transparent)}',
+      '.dcc-set-switch-thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .18s ease}',
+      '.dcc-set-switch input:checked + .dcc-set-switch-track + .dcc-set-switch-thumb{transform:translateX(16px)}',
+      '.dcc-set-switch input:focus-visible + .dcc-set-switch-track{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
+      '.dcc-set-kwsubs{position:relative;margin:0 0 0 6px;padding:4px 0 4px 20px;border-left:1px solid var(--dsw-alias-border-l2, var(--dsh-claude-divider))}',
+      '.dcc-set-kwsubs::before{content:"";position:absolute;top:0;left:0;width:20px;height:1px;background:var(--dsw-alias-border-l2, var(--dsh-claude-divider))}',
+      '.dcc-set-hint{max-width:62ch;font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary);margin:4px 0 16px}',
+      '.dcc-set-guide{display:inline-block;margin:0 0 12px;font-size:12px;color:var(--dsw-alias-brand-primary, #5686fe);text-decoration:none}',
+      '.dcc-set-guide:hover{text-decoration:underline}',
+      '.dcc-set-kwgroup{display:grid;grid-template-columns:12px 56px 44px 1fr 48px;gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
+      '.dcc-set-kwgroup-dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;margin-top:6px}',
+      '.dcc-set-kwgroup-name{font-size:12px;font-weight:600;line-height:32px;color:var(--dsw-alias-label-primary)}',
+      '.dcc-set-kw-on{display:flex;align-items:center;gap:4px;height:32px;font-size:12px;color:var(--dsw-alias-label-secondary);cursor:pointer;user-select:none}',
+      '.dcc-set-kw-on input{width:12px;height:12px;margin:0;accent-color:var(--dsw-alias-brand-primary, #5686fe);cursor:pointer;position:relative}',
+      '.dcc-set-kw-on input::before{content:"";position:absolute;top:50%;left:50%;width:24px;height:24px;transform:translate(-50%,-50%)}',
+      '.dcc-set-kwinput{width:100%;box-sizing:border-box;height:26px;padding:3px 8px;border:1px solid var(--dsw-alias-border-l2, var(--dsh-claude-divider));border-radius:4px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;line-height:1.5;resize:none;outline:none}',
+      '.dcc-set-kwinput:focus{border-color:var(--dsw-alias-brand-primary)}',
+      '.dcc-set-kwcount{text-align:right;font-size:12px;line-height:32px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-variant-numeric:tabular-nums}',
+      '.dcc-set-plugins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}',
+      '.dcc-set-plugin{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:9px 0;border-bottom:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2))}',
+      '.dcc-set-plugin-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--dsw-alias-state-success-primary, #009273)}',
+      '.dcc-set-plugin[data-on="false"] .dcc-set-plugin-dot{background:var(--dsw-alias-state-warn-primary, #e08a00)}',
+      '.dcc-set-plugin[data-on="unknown"] .dcc-set-plugin-dot{background:var(--dsw-alias-label-tertiary, #6b7280)}',
+      '.dcc-set-plugin-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}',
+      '.dcc-set-plugin-name{display:block;font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.dcc-set-plugin-id{display:block;font-size:11px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.dcc-set-plugin-state{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;color:var(--dsw-alias-label-secondary)}',
+      '.dcc-set-plugin[data-on="false"] .dcc-set-plugin-state{color:var(--dsw-alias-state-warn-primary, #e08a00)}',
+      '.dcc-set-footnote{margin-top:32px;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));padding-top:8px;font-size:12px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}',
+      '.dcc-slot-mini{width:100%;box-sizing:border-box}',
+      '.dcc-foot-link{margin-right:auto;font-size:10px;color:var(--dsw-alias-brand-primary, #5686fe);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}',
+      '.dcc-foot-link:hover{text-decoration:underline}',
       '.dcc-kwgroup{display:flex;flex-direction:column;gap:4px}',
       '.dcc-kwgroup-head{display:flex;align-items:center;gap:5px}',
       '.dcc-kwgroup-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}',
@@ -3525,6 +3583,9 @@ window.__ModuleLoader__.load({
     // 反而要自己处理 token，没必要。
     var IMAGE_STRIP_LIMIT = 30;
     var IMAGE_STRIP_TICK_MS = 1500;
+    // 设置页「会话图片条」开关要在不重建 effect 的前提下立刻收/放图条。
+    var detachSessionImages = null;
+    var scheduleSessionImages = null;
 
     // 取一个客户端服务（cordis ctx.get）。插件 ctx 是 cordis 上下文，但不同宿主版本
     // 对「未 inject 也允许 get」的宽松程度不一样，所以顺带试 root 与 services 表。
@@ -4730,6 +4791,7 @@ window.__ModuleLoader__.load({
 
       function render() {
         if (disposed) return;
+        if (!featureOn('imageStrip')) { if (strip) detach(); return; }
         var card = document.querySelector('[data-composer-card="true"]');
         if (!card) { if (strip) detach(); return; }
         var sessionId = currentSessionId(ctx) || '';
@@ -4828,6 +4890,16 @@ window.__ModuleLoader__.load({
       // 会话事件窗口一变（新图落盘、切换会话）就立刻重画，别等下一次 tick；
       // 订阅跟着会话走，换会话时由 render() 里的 bindSource 换绑。
       bindSource(currentSessionId(ctx) || '');
+      var onFeatureStorage = function (event) {
+        if (event && event.key && event.key !== FEATURE_KEY) return;
+        features = readFeatures();
+        if (!featureOn('imageStrip')) { if (strip) detach(); }
+        else schedule();
+        applyKeywordHighlight();
+      };
+      try { window.addEventListener('storage', onFeatureStorage); } catch (error) { /* ignore */ }
+      detachSessionImages = function () { if (strip) detach(); };
+      scheduleSessionImages = schedule;
       // composer 偶发整块重建时把条子挂回去（React 只管自己建的节点，但会连带子节点一起换）。
       var observer = typeof MutationObserver === 'function'
         ? new MutationObserver(function (records) {
@@ -4846,10 +4918,13 @@ window.__ModuleLoader__.load({
       }
       return function () {
         disposed = true;
+        detachSessionImages = null;
+        scheduleSessionImages = null;
         clearInterval(timer);
         try {
           window.removeEventListener('resize', onViewportChange);
           window.removeEventListener('orientationchange', onViewportChange);
+          window.removeEventListener('storage', onFeatureStorage);
         } catch (error) { /* ignore */ }
         if (observer) observer.disconnect();
         if (dockResizeObserver) dockResizeObserver.disconnect();
