@@ -3455,6 +3455,11 @@ window.__ModuleLoader__.load({
           var value = flag.getAttribute('data-sidebar-collapsed');
           return value === 'true' || value === '';
         }
+        // 属性被移除＝已展开：明确返回 false，别靠 getBoundingClientRect（切换瞬间会滞后）。
+        var toggle = document.querySelector(
+          'button[aria-label="收起侧边栏"], button[title="收起侧边栏"]'
+        );
+        if (toggle) return false;
         // 退路：左侧折叠按钮变成「打开侧边栏」（右侧那个带「右侧」字样，排除掉）。
         var buttons = document.querySelectorAll('button');
         for (var index = 0; index < buttons.length; index += 1) {
