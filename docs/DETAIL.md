@@ -274,7 +274,7 @@ handler 不该自己再判一遍源，只认宿主交给它的 peer。
 宿主没交 peer 时（旧宿主或非标准挂载）才回退到 `connection.admit(req)`（方法形式，
 保留宿主服务的 `this`），拒绝时按宿主给的状态码回 401 / 403 / 503，handler 不读下游
 数据；既没有 peer 又调不了 `admit` 时 fail closed。`package.json` 的 `engines.dsh`
-下限是 `0.2.3-0`，旧版宿主不会加载本插件。App 经 dsh-pocket 代理访问这些路由时，
+下限是 `0.2.0-0`，旧版宿主不会加载本插件。App 经 dsh-pocket 代理访问这些路由时，
 也要带宿主的会话 Cookie。`test/route-admission.test.js` 覆盖了 peer 放行、peer 缺席
 回退与两者都缺三条路径。
 

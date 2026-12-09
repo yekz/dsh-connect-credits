@@ -140,8 +140,8 @@ test('没有 peer 也调不了 admit 时仍然 fail closed', async () => {
   assert.deepEqual(admitCalls, [])
 })
 
-test('package.json 声明 engines.dsh >= 0.2.3', () => {
+test('package.json 声明 engines.dsh >= 0.2.0', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   const range = pkg.engines && pkg.engines.dsh
-  assert.match(range || '', /^>=0\.2\.3(?:-|\s|$)/, `engines.dsh 实际为 ${range}`)
+  assert.match(range || '', /^>=0\.2\.0(?:-|\s|$)/, `engines.dsh 实际为 ${range}`)
 })
