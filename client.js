@@ -197,6 +197,10 @@ window.__ModuleLoader__.load({
       '.dcc-foot{margin-top:8px;padding-top:7px;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10px;display:flex;justify-content:space-between;gap:8px;letter-spacing:0.01em}',
       '.dcc-foot span{white-space:nowrap}',
       '.dcc-foot{justify-content:flex-end}',
+      '.dcc-foot-link{margin-right:auto;font-size:10px;color:var(--dsw-alias-brand-primary, #5686fe);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}',
+      '.dcc-foot-link:hover{text-decoration:underline}',
+      '.dcc-slot-mini{width:100%;box-sizing:border-box}',
+      '.dcc-slot-mini-wrap{width:100%;box-sizing:border-box;margin:0 0 6px;position:relative}',
       '.dcc-foot span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       '.dcc-foot span:last-child{flex:0 0 auto}',
       // ── OpenCode Go 三窗口额度 ────────────────────────────────────────────
@@ -3097,15 +3101,20 @@ window.__ModuleLoader__.load({
       hideForeignPanels();
       // 手指按着的时候别来抢位置。
       if (dragging) return;
-      var mobile = isMobileLayout();
+      var rail = isRailLayout();
+      var mobileOnly = isMobileLayout();
+      var mobile = mobileOnly || rail;
+      node.setAttribute('data-rail', rail ? 'true' : 'false');
       node.setAttribute('data-mobile', mobile ? 'true' : 'false');
       if (node.parentNode !== document.body) document.body.appendChild(node);
       node.style.removeProperty('right');
       node.style.removeProperty('--dcc-w');
       if (mobile) {
+        node.style.removeProperty('display');
         node.style.width = 'auto';
-        node.style.maxWidth = Math.max(160, Math.round(window.innerWidth - 16)) + 'px';
-        node.style.maxHeight = Math.max(160, Math.round(window.innerHeight - 24)) + 'px';
+        node.style.minWidth = '160px';
+        node.style.maxWidth = (rail ? 280 : Math.max(160, Math.round(window.innerWidth - 16))) + 'px';
+        node.style.maxHeight = Math.max(160, Math.round(window.innerHeight * 0.8)) + 'px';
         placeMobile(node);
         return;
       }
@@ -3122,7 +3131,7 @@ window.__ModuleLoader__.load({
       node.style.width = width + 'px';
       node.style.left = left + 'px';
       node.style.bottom = bottom + 'px';
-      node.style.maxHeight = Math.max(160, room) + 'px';
+      node.style.maxHeight = Math.max(160, Math.min(room, Math.round(window.innerHeight * 0.8))) + 'px';
     }
 
     // 拖拽后记住的位置（视口比例）。存在内存里，positionPanel 每 3 秒跑一次
@@ -3322,6 +3331,21 @@ window.__ModuleLoader__.load({
       return window.innerWidth < 768;
     }
 
+    // 侧栏收成窄轨时和手机端共用胶囊模式：可拖动、贴边、不挡输入框。
+    function isRailLayout() {
+      try {
+        var card = document.querySelector('[data-composer-card="true"]');
+        if (!card) return false;
+        var rect = card.getBoundingClientRect();
+        if (rect.width < 320) return false;
+        return rect.left < 140;
+      } catch (error) { return false; }
+    }
+
+    function isCompactLayout() {
+      return isMobileLayout() || isRailLayout();
+    }
+
     function removeStalePanels(keep) {
       var stale = document.querySelectorAll('.dcc-panel');
       for (var index = 0; index < stale.length; index += 1) {
@@ -3367,14 +3391,42 @@ window.__ModuleLoader__.load({
       var unsubscribe = store.subscribe(function (state) {
         if (panelNode !== node) return;
         renderPanel(node, state);
-        // 内容变了、高度就变了：拖过的位置要按新高度重新夹进视口。
-        if (isMobileLayout()) positionPanel();
+        // 内容/布局变了就立刻重排，不要等下一次轮询。
+        positionPanel();
       });
       window.addEventListener('resize', positionPanel);
-      var timer = setInterval(positionPanel, 3000);
+      // 侧栏收起/展开不触发 resize：用观察器即时跟一次。
+      var railObserver = null;
+      var attrObserver = null;
+      var positionQueued = false;
+      function pendingPosition() {
+        if (positionQueued) return;
+        positionQueued = true;
+        requestAnimationFrame(function () { positionQueued = false; positionPanel(); });
+      }
+      if (typeof ResizeObserver === 'function') {
+        railObserver = new ResizeObserver(pendingPosition);
+        try {
+          if (document.documentElement) railObserver.observe(document.documentElement);
+          var observedCard = document.querySelector('[data-composer-card="true"]');
+          if (observedCard) railObserver.observe(observedCard);
+        } catch (error) { /* ignore */ }
+      }
+      if (typeof MutationObserver === 'function') {
+        attrObserver = new MutationObserver(pendingPosition);
+        try {
+          attrObserver.observe(document.body, {
+            attributes: true, subtree: true,
+            attributeFilter: ['class', 'style', 'data-sidebar-collapsed', 'data-collapsed']
+          });
+        } catch (error) { /* ignore */ }
+      }
+      var timer = setInterval(positionPanel, 800);
       return function () {
         unsubscribe();
         clearInterval(timer);
+        if (railObserver) railObserver.disconnect();
+        if (attrObserver) attrObserver.disconnect();
         detachDrag();
         document.removeEventListener('pointerdown', onDocPointerDown, true);
         node.removeEventListener('click', onPanelClick);
@@ -4801,6 +4853,20 @@ window.__ModuleLoader__.load({
             el.style.display = '';
             while (el.firstChild) el.removeChild(el.firstChild);
             el.appendChild(buildMiniCard(state));
+            // 槽位容器本身在宿主的「共享按钮行」里（0 宽 0 高），卡片会浮在列表上。
+            // 把它挂到侧栏底部那一层（账号行上方）的正常流里，就不遮会话了。
+            try {
+              var holder = findHolder();
+              var host = holder && holder.parentNode;
+              if (host && host !== document.body) {
+                var wrapper = el.__dccWrap;
+                if (!wrapper) { wrapper = document.createElement('div'); wrapper.className = 'dcc-slot-mini-wrap'; el.__dccWrap = wrapper; }
+                if (wrapper.parentNode !== host || wrapper.nextSibling !== holder) {
+                  host.insertBefore(wrapper, holder);
+                }
+                if (wrapper.firstChild !== el) { while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild); wrapper.appendChild(el); }
+              }
+            } catch (error) { /* 找不到容器就保持原样 */ }
           }
           paint();
           return store.subscribe(paint);
