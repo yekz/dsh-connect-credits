@@ -2845,25 +2845,6 @@ window.__ModuleLoader__.load({
       } catch (e) {}
     }
 
-    // 缺插件的安装提示：只说「装哪个」，不说「读失败」。
-    function missingHintText(state) {
-      var list = state && state.missingPlugins ? state.missingPlugins : [];
-      if (list.length === 0) return '';
-      var labels = [];
-      for (var index = 0; index < list.length; index += 1) {
-        labels.push(list[index].label || list[index].entry);
-      }
-      return '需安装插件：' + labels.join('、');
-    }
-
-    function missingHintTitle(state) {
-      var list = state && state.missingPlugins ? state.missingPlugins : [];
-      var entries = [];
-      for (var index = 0; index < list.length; index += 1) entries.push(list[index].entry);
-      return '这些数据源依赖其它插件；未安装时只隐藏对应渠道，不会报错：\n' + entries.join('\n');
-    }
-
-
     // 三圆环只画在展开态；读不到额度就返回 null，整块不出现。
     function goQuotaNode(quota, stamp, loading) {
       if (!quota && !loading) return null;
@@ -2901,6 +2882,68 @@ window.__ModuleLoader__.load({
       if (quota.monthlyHigh) card.appendChild(make('div', 'dcc-go-alert', '月度额度已用 ' + Math.round(quota.windows[2].percent) + '%'));
       return card;
     }
+    // 收起态迷你卡：与展开面板里的小卡片同款（原渲染代码原样复用）。
+    function buildMiniCard(state) {
+      var box = make('div', 'dcc-mini-card');
+      // 桌面收起态只列有临期积分的渠道，压到最矮；不显示表头，
+      // 免得多一行字把真正要处理的挤下去。
+      if (state.groups.length === 0) {
+        box.appendChild(make('div', 'dcc-mini-empty', state.status === 'loading' ? '正在读取' : '没有读到账号'));
+        return box;
+      }
+      // 收起态是「一眼看待办」用的：只留有临期积分的渠道，外加有限流账号的渠道
+      // ——「这台渠道现在用不了」比「即将过期」更急。其余渠道堆在这里只会把
+      // 真正要处理的挤下去。
+      var miniGroups = [];
+      for (var pickIndex = 0; pickIndex < state.groups.length; pickIndex += 1) {
+        var pickGroup = state.groups[pickIndex];
+        if (pickGroup.expiringSoon > 0 || pickGroup.limited > 0) miniGroups.push(pickGroup);
+      }
+      if (miniGroups.length === 0) {
+        box.appendChild(make('div', 'dcc-mini-empty', '没有临期积分'));
+        return box;
+      }
+      for (var miniIndex = 0; miniIndex < miniGroups.length; miniIndex += 1) {
+        var miniGroup = miniGroups[miniIndex];
+        var miniRow = make('div', 'dcc-mini');
+        var miniName = make('span', 'dcc-name', miniGroup.label);
+        miniName.title = miniGroup.label + ' · ' + miniGroup.accountCount + ' 个账号';
+        miniRow.appendChild(miniName);
+        // 收起态一行给两个数：绿色 `可用N`（还能用的账号数）、橙色 `限4m`
+        // （这组里最快解限时间；没有恢复时间就只写 `限`）。两个都画出来，
+        // 因为「还有没有得用」和「什么时候恢复」是两个独立的问题。
+        // `可用0` 不画：一个都没有可用的还在那儿写个 0，只是占位噪声，
+        // 橙色 `限` 已经把「这条渠道没人接活」说完了。
+        // 整条渠道压根没有免费模型、也没被判死（例如 Trae 国内版）→ 不挂徽标。
+        if (miniGroup.limitTracked && miniGroup.members > 0) {
+          var usable = miniGroup.members - miniGroup.limitedMembers;
+          if (usable > 0) {
+            var miniOk = make('em', 'dcc-mini-lim', '可用' + usable);
+            miniOk.setAttribute('data-tone', 'ok');
+            miniOk.title = miniGroup.label + ' · ' + usable + ' 个会员账号还能用';
+            miniRow.appendChild(miniOk);
+          }
+          if (miniGroup.limitedMembers > 0) {
+            var miniSoonest = miniGroup.limitSoonestMs;
+            var hasUntil = typeof miniSoonest === 'number' && miniSoonest > Date.now();
+            var miniLim = make('em', 'dcc-mini-lim', hasUntil ? '限' + roughCountdown(miniSoonest - Date.now()) : '限');
+            miniLim.title = miniGroup.label + ' · ' + miniGroup.limitedMembers + ' 个会员账号被限流或排队' +
+              (hasUntil ? '，最早 ' + untilText(miniSoonest, Date.now()) + ' 解除' : '');
+            miniRow.appendChild(miniLim);
+          }
+        }
+        var miniSum = make('span', 'dcc-credits', fmt(miniGroup.credits));
+        miniSum.title = miniGroup.label + ' · 合计 ' + fmt(miniGroup.credits);
+        miniRow.appendChild(miniSum);
+        var miniExp = make('span', 'dcc-expiring', miniGroup.expiringSoon > 0 ? fmt(miniGroup.expiringSoon) : '');
+        if (!(miniGroup.expiringSoon > 0)) miniExp.setAttribute('data-zero', 'true');
+        miniExp.title = miniGroup.label + ' · 即将过期 ' + fmt(miniGroup.expiringSoon);
+        miniRow.appendChild(miniExp);
+        box.appendChild(miniRow);
+      }
+      return box;
+    }
+
     function renderPanel(node, state) {
       // 放在最开头：collapsed + 手机布局会提前 return，放末尾就永远轮不到。
       publishCredits(state);
@@ -2943,75 +2986,11 @@ window.__ModuleLoader__.load({
             mobileLine.appendChild(mobileLim);
           }
           node.appendChild(mobileLine);
-          if (missingHintText(state)) {
-            var mobileMissing = make('div', 'dcc-missing', missingHintText(state));
-            mobileMissing.title = missingHintTitle(state);
-            node.appendChild(mobileMissing);
-          }
           return;
         }
-        // 桌面收起态只列有临期积分的渠道，压到最矮；不显示表头，
-        // 免得多一行字把真正要处理的挤下去。
-        if (state.groups.length === 0) {
-          node.appendChild(make('div', 'dcc-mini-empty', state.status === 'loading' ? '正在读取' : '没有读到账号'));
-          if (missingHintText(state)) {
-            var miniMissing = make('div', 'dcc-missing', missingHintText(state));
-            miniMissing.title = missingHintTitle(state);
-            node.appendChild(miniMissing);
-          }
-          return;
-        }
-        // 收起态是「一眼看待办」用的：只留有临期积分的渠道，外加有限流账号的渠道
-        // ——「这台渠道现在用不了」比「即将过期」更急。其余渠道堆在这里只会把
-        // 真正要处理的挤下去。
-        var miniGroups = [];
-        for (var pickIndex = 0; pickIndex < state.groups.length; pickIndex += 1) {
-          var pickGroup = state.groups[pickIndex];
-          if (pickGroup.expiringSoon > 0 || pickGroup.limited > 0) miniGroups.push(pickGroup);
-        }
-        if (miniGroups.length === 0) {
-          node.appendChild(make('div', 'dcc-mini-empty', '没有临期积分'));
-          return;
-        }
-        for (var miniIndex = 0; miniIndex < miniGroups.length; miniIndex += 1) {
-          var miniGroup = miniGroups[miniIndex];
-          var miniRow = make('div', 'dcc-mini');
-          var miniName = make('span', 'dcc-name', miniGroup.label);
-          miniName.title = miniGroup.label + ' · ' + miniGroup.accountCount + ' 个账号';
-          miniRow.appendChild(miniName);
-          // 收起态一行给两个数：绿色 `可用N`（还能用的账号数）、橙色 `限4m`
-          // （这组里最快解限时间；没有恢复时间就只写 `限`）。两个都画出来，
-          // 因为「还有没有得用」和「什么时候恢复」是两个独立的问题。
-          // `可用0` 不画：一个都没有可用的还在那儿写个 0，只是占位噪声，
-          // 橙色 `限` 已经把「这条渠道没人接活」说完了。
-          // 整条渠道压根没有免费模型、也没被判死（例如 Trae 国内版）→ 不挂徽标。
-          if (miniGroup.limitTracked && miniGroup.members > 0) {
-            var usable = miniGroup.members - miniGroup.limitedMembers;
-            if (usable > 0) {
-              var miniOk = make('em', 'dcc-mini-lim', '可用' + usable);
-              miniOk.setAttribute('data-tone', 'ok');
-              miniOk.title = miniGroup.label + ' · ' + usable + ' 个会员账号还能用';
-              miniRow.appendChild(miniOk);
-            }
-            if (miniGroup.limitedMembers > 0) {
-              var miniSoonest = miniGroup.limitSoonestMs;
-              var hasUntil = typeof miniSoonest === 'number' && miniSoonest > Date.now();
-              var miniLim = make('em', 'dcc-mini-lim', hasUntil ? '限' + roughCountdown(miniSoonest - Date.now()) : '限');
-              miniLim.title = miniGroup.label + ' · ' + miniGroup.limitedMembers + ' 个会员账号被限流或排队' +
-                (hasUntil ? '，最早 ' + untilText(miniSoonest, Date.now()) + ' 解除' : '');
-              miniRow.appendChild(miniLim);
-            }
-          }
-          var miniSum = make('span', 'dcc-credits', fmt(miniGroup.credits));
-          miniSum.title = miniGroup.label + ' · 合计 ' + fmt(miniGroup.credits);
-          miniRow.appendChild(miniSum);
-          var miniExp = make('span', 'dcc-expiring', miniGroup.expiringSoon > 0 ? fmt(miniGroup.expiringSoon) : '');
-          if (!(miniGroup.expiringSoon > 0)) miniExp.setAttribute('data-zero', 'true');
-          miniExp.title = miniGroup.label + ' · 即将过期 ' + fmt(miniGroup.expiringSoon);
-          miniRow.appendChild(miniExp);
-          node.appendChild(miniRow);
-        }
+        node.appendChild(buildMiniCard(state));
         return;
+
       }
 
       if (!collapsed) {
@@ -3057,11 +3036,6 @@ window.__ModuleLoader__.load({
         var foot = make('div', 'dcc-foot');
         if (state.freeModel === 'unavailable') {
           foot.appendChild(make('span', null, '免模型渠道：' + (state.freeModelReason || '不可用')));
-        }
-        if (missingHintText(state)) {
-          var footMissing = make('span', 'dcc-missing', missingHintText(state));
-          footMissing.title = missingHintTitle(state);
-          foot.appendChild(footMissing);
         }
         var stamp = state.updatedAt
           ? new Date(state.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
