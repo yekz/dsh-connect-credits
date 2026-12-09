@@ -5070,7 +5070,18 @@ window.__ModuleLoader__.load({
         }
         if (slots && typeof slots.inject === 'function' && typeof slots.register === 'function') {
           // 侧栏底部迷你卡（复用 buildMiniCard，样式与浮动版一致）
-          if (!slotMiniSingleton) { slotMiniSingleton = document.createElement('div'); slotMiniSingleton.className = 'dcc-slot-mini-wrap'; }
+          if (!slotMiniSingleton) {
+            // 热重载 / 旧实例会留下我手动插入的 wrapper，先全部清掉再建单例，
+            // 否则页面里会残留多份迷你卡。
+            try {
+              var staleWraps = document.querySelectorAll('.dcc-slot-mini-wrap');
+              for (var si = 0; si < staleWraps.length; si += 1) {
+                if (staleWraps[si].parentNode) staleWraps[si].parentNode.removeChild(staleWraps[si]);
+              }
+            } catch (error) { /* ignore */ }
+            slotMiniSingleton = document.createElement('div');
+            slotMiniSingleton.className = 'dcc-slot-mini-wrap';
+          }
           var FooterCard = creditsFooterCard();
           if (FooterCard) {
             try {
