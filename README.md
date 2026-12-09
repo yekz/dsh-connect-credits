@@ -9,7 +9,7 @@
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/dm/dsh-connect-credits" alt="npm downloads"></a>
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/l/dsh-connect-credits" alt="license"></a>
   <a href="https://dshfind.com/zh/plugins/yekz/dsh-connect-credits?ref=badge"><img src="https://dshfind.com/api/badge/yekz/dsh-connect-credits" alt="dshfind"></a>
-  <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
+  <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
 > **English:** A DeepSeek Harness (DSH) plugin that aggregates credits, expiring credits and quota from WorkBuddy / Trae / Qoder / Doubao / Qwen Work connectors and `dsh-opencode-go` into a collapsible sidebar panel. Read-only: no stored credentials, no login automation, no unauthenticated endpoints. Install with `dsh plugin --profile web add dsh-connect-credits -w`.
