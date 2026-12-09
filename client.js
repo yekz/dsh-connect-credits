@@ -3235,7 +3235,19 @@ window.__ModuleLoader__.load({
       width = Math.max(200, Math.min(360, Math.min(width, viewWidth - 16)));
       var left = row ? Math.round(row.colLeft) + 8 : 8;
       left = Math.max(8, Math.min(left, viewWidth - 8 - width));
-      var bottom = row ? Math.round(window.innerHeight - row.top + 8) : 72;
+      // 头像行实测 bottom 才是面板该贴的那条线；row.top 是上层容器，用它会把面板压矮。
+      var avatarLine = null;
+      try {
+        var avatars = document.querySelectorAll('[class*="avatar"], [class*="Avatar"]');
+        for (var ai = 0; ai < avatars.length; ai += 1) {
+          var ar = avatars[ai].getBoundingClientRect();
+          if (ar.width >= 12 && ar.height >= 12 && ar.bottom > window.innerHeight - 160 && ar.width < 260) {
+            avatarLine = ar.top;
+          }
+        }
+      } catch (error) { /* ignore */ }
+      var anchorTop = avatarLine !== null ? avatarLine : (row ? row.top : window.innerHeight - 72);
+      var bottom = Math.round(window.innerHeight - anchorTop + 8);
       var room = row ? Math.round(row.top - 12) : Math.round(window.innerHeight - 80);
       // 头像行量偏时（row.top 很小）不要把面板压成一条：至少给 60% 视口。
       var maxByViewport = Math.round(window.innerHeight * 0.8);
