@@ -4856,6 +4856,12 @@ window.__ModuleLoader__.load({
             wrap.style.display = '';
             while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
             wrap.appendChild(buildMiniCard(state));
+            wrap.title = '展开积分总览';
+            wrap.style.cursor = 'pointer';
+            wrap.onclick = function () {
+              patch({ shown: true });
+              writeShownFlag(true);
+            };
             try {
               var holder = findHolder();
               var host = holder && holder.parentNode;
