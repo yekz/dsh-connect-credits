@@ -3168,6 +3168,13 @@ window.__ModuleLoader__.load({
       // 侧栏收起/展开不伴随 store 更新：状态翻转时立刻重绘，避免停在旧形态。
       if (rail !== lastRailMode) {
         lastRailMode = rail;
+        try {
+          var dbgCard = document.querySelector('[data-composer-card="true"]');
+          var dbgRect = dbgCard ? dbgCard.getBoundingClientRect() : null;
+          console.log('[dcc] rail=', rail, 'mobileOnly=', mobileOnly, 'footerCardActive=', footerCardActive,
+            'card=', dbgRect ? { left: Math.round(dbgRect.left), width: Math.round(dbgRect.width) } : null,
+            'panelDisplay=', node.style.display, 'panelParent=', node.parentNode === document.body ? 'body' : 'other');
+        } catch (e) { /* ignore */ }
         try { renderPanel(node, store.get()); } catch (error) { /* ignore */ }
         node.style.removeProperty('display');
       }
