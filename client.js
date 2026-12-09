@@ -2935,6 +2935,7 @@ window.__ModuleLoader__.load({
       publishCredits(state);
       while (node.firstChild) node.removeChild(node.firstChild);
       var collapsed = !state.shown;
+      if (!collapsed) node.style.removeProperty('display');
       node.setAttribute('data-collapsed', collapsed ? 'true' : 'false');
 
       var head = make('div', 'dcc-head');
@@ -2956,6 +2957,9 @@ window.__ModuleLoader__.load({
       node.appendChild(head);
 
       if (collapsed) {
+        // 桌面端槽位迷你卡已接管收起态：整块浮动层隐藏，避免和内联卡重复/遮挡。
+        if (footerCardActive && !isMobileLayout()) { node.style.display = 'none'; return; }
+        node.style.removeProperty('display');
         if (isMobileLayout()) {
           // 手机上只留一行：总共还有多少积分快过期。
           if (state.status === 'loading' || state.status === 'idle') {
