@@ -3428,22 +3428,20 @@ window.__ModuleLoader__.load({
     // 侧栏收成窄轨时和手机端共用胶囊模式：可拖动、贴边、不挡输入框。
     function isRailLayout() {
       try {
-        // 最可靠：宿主侧栏的折叠按钮，展开时叫「收起侧边栏」，收起时叫「展开侧边栏」。
-        var toggle = document.querySelector(
-          'button[aria-label="收起侧边栏"], button[aria-label="展开侧边栏"],' +
-          'button[title="收起侧边栏"], button[title="展开侧边栏"],' +
-          'button[aria-label*="侧边栏"], button[title*="侧边栏"]'
-        );
-        if (toggle) {
-          var label = (toggle.getAttribute('aria-label') || '') + (toggle.getAttribute('title') || '');
-          if (label.indexOf('展开') >= 0) return true;
-          if (label.indexOf('收起') >= 0) return false;
+        // 宿主在收起侧栏时会给容器打 data-sidebar-collapsed="true"。
+        var flag = document.querySelector('[data-sidebar-collapsed]');
+        if (flag) {
+          var value = flag.getAttribute('data-sidebar-collapsed');
+          return value === 'true' || value === '';
         }
-        var card = document.querySelector('[data-composer-card="true"]');
-        if (!card) return false;
-        var rect = card.getBoundingClientRect();
-        if (rect.width < 320) return false;
-        return rect.left < 120;
+        // 退路：左侧折叠按钮变成「打开侧边栏」（右侧那个带「右侧」字样，排除掉）。
+        var buttons = document.querySelectorAll('button');
+        for (var index = 0; index < buttons.length; index += 1) {
+          var label = (buttons[index].getAttribute('aria-label') || '') + (buttons[index].getAttribute('title') || '');
+          if (label.indexOf('右侧') >= 0) continue;
+          if (label.indexOf('打开侧边栏') >= 0) return true;
+        }
+        return false;
       } catch (error) { return false; }
     }
 
