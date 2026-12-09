@@ -200,7 +200,8 @@ window.__ModuleLoader__.load({
       '.dcc-foot-link{margin-right:auto;font-size:10px;color:var(--dsw-alias-brand-primary, #5686fe);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}',
       '.dcc-foot-link:hover{text-decoration:underline}',
       // 侧栏底部迷你卡：一张普通卡片（边框 + 圆角 + 内边距），在槽位里正常占位。
-      '.dcc-slot-mini{width:100%;box-sizing:border-box;margin:0 0 8px;padding:6px 8px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:8px;background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font-size:11px;line-height:1.4;cursor:pointer;overflow:hidden}',
+      // 槽位那一行是 0 宽：卡片必须给固定宽度，否则会被压成 0 或裁掉。
+      '.dcc-slot-mini{position:relative;width:232px;min-width:232px;box-sizing:border-box;margin:0 0 8px;padding:6px 8px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:8px;background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font-size:11px;line-height:1.4;cursor:pointer;overflow:visible}',"
       '.dcc-slot-mini:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-2))}',
       '.dcc-slot-mini .dcc-mini{padding:1px 0}',
       '.dcc-slot-mini .dcc-mini-empty{padding:1px 0}',
