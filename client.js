@@ -3024,6 +3024,11 @@ window.__ModuleLoader__.load({
         // 桌面展开侧栏时由槽位迷你卡接管；窄轨/手机仍用浮动层。
         if (footerCardActive && !isMobileLayout() && !isRailLayout()) { node.style.display = 'none'; return; }
         node.style.removeProperty('display');
+        // 兜底：如果槽位迷你卡已经渲染出内容，浮动收起态必须隐藏，避免空壳残留。
+        if (footerCardActive && !isMobileLayout()) {
+          var slotCard = document.querySelector('.dcc-slot-mini');
+          if (slotCard && slotCard.offsetHeight > 0 && slotCard.textContent) { node.style.display = 'none'; return; }
+        }
         if (isMobileLayout()) {
           // 手机上只留一行：总共还有多少积分快过期。
           if (state.status === 'loading' || state.status === 'idle') {
