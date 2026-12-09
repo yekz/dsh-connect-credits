@@ -2708,6 +2708,7 @@ window.__ModuleLoader__.load({
       down: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 6.4 8 10.2l3.8-3.8"/></svg>',
       up: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 9.6 8 5.8l3.8 3.8"/></svg>',
       gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+      phone: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.6" y="1.8" width="6.8" height="12.4" rx="1.6"/><path d="M7 12.4h2"/></svg>',
       close: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.6l6.8 6.8M11.4 4.6l-6.8 6.8"/></svg>'
     };
 
@@ -2944,6 +2945,52 @@ window.__ModuleLoader__.load({
       return box;
     }
 
+    // 打开 DSH 设置窗口的「积分总览」：优先用宿主下发的 openSettings，
+    // 拿不到就依次尝试「点设置按钮」「账号菜单 → 设置」「派发 ⌥⌘,」。
+    function openCreditsSettings() {
+      if (typeof openDshSettings === 'function') {
+        try { openDshSettings('credits-overview'); return; } catch (error) { /* 继续兜底 */ }
+      }
+      function clickIt(el) {
+        try { if (el && typeof el.click === 'function') { el.click(); return true; } } catch (e) { /* ignore */ }
+        return false;
+      }
+      function pickSection() {
+        var btns = document.querySelectorAll('[role="dialog"] button');
+        for (var i = 0; i < btns.length; i += 1) {
+          if ((btns[i].textContent || '').trim() === '积分总览') { btns[i].click(); return; }
+        }
+      }
+      var all = document.querySelectorAll('button, [role="button"], [role="menuitem"]');
+      for (var index = 0; index < all.length; index += 1) {
+        var aria = (all[index].getAttribute('aria-label') || '').trim();
+        var text = (all[index].textContent || '').trim();
+        if (aria.indexOf('积分总览') >= 0) continue;
+        if (aria === '设置' || text === '设置') {
+          if (clickIt(all[index])) { setTimeout(pickSection, 220); return; }
+        }
+      }
+      for (var index2 = 0; index2 < all.length; index2 += 1) {
+        var menuBtn = all[index2];
+        var label = (menuBtn.getAttribute('aria-label') || '') + (menuBtn.getAttribute('title') || '');
+        if (label.indexOf('账号') < 0 && label.indexOf('账户') < 0 && label.indexOf('account') < 0) continue;
+        if (!clickIt(menuBtn)) continue;
+        setTimeout(function () {
+          var items = document.querySelectorAll('[role="menuitem"]');
+          for (var k = 0; k < items.length; k += 1) {
+            if ((items[k].textContent || '').trim().indexOf('设置') === 0) { items[k].click(); setTimeout(pickSection, 220); return; }
+          }
+        }, 160);
+        return;
+      }
+      try {
+        var init = { key: ',', code: 'Comma', keyCode: 188, which: 188, bubbles: true, cancelable: true, metaKey: true, altKey: true };
+        document.body.dispatchEvent(new KeyboardEvent('keydown', init));
+        document.body.dispatchEvent(new KeyboardEvent('keyup', init));
+        setTimeout(pickSection, 240);
+      } catch (error) { /* ignore */ }
+    }
+
     function renderPanel(node, state) {
       // 放在最开头：collapsed + 手机布局会提前 return，放末尾就永远轮不到。
       publishCredits(state);
@@ -2953,8 +3000,11 @@ window.__ModuleLoader__.load({
 
       var head = make('div', 'dcc-head');
       head.appendChild(make('span', 'dcc-title', '积分总览'));
-      head.appendChild(makeButton('dcc-iconbtn', ICONS.gear, '关键词高亮设置', function () {
-        toggleSettings();
+      head.appendChild(makeButton('dcc-iconbtn', ICONS.gear, '积分总览设置', function () {
+        openCreditsSettings();
+      }));
+      head.appendChild(makeButton('dcc-iconbtn', ICONS.phone, '在手机上使用 DSH', function () {
+        try { window.open(POCKET_APP_URL, '_blank', 'noopener'); } catch (error) { /* ignore */ }
       }));
       head.appendChild(makeButton('dcc-iconbtn', ICONS.refresh, '刷新积分', function () {
         // 手动刷新连模型目录一起重取（目录有半小时缓存，只有这里会强制绕过）。
@@ -3040,6 +3090,11 @@ window.__ModuleLoader__.load({
         var stamp = state.updatedAt
           ? new Date(state.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
           : '—';
+        var phoneLink = make('a', 'dcc-foot-link', '在手机上查看使用 ↗');
+        phoneLink.href = POCKET_APP_URL;
+        phoneLink.target = '_blank';
+        phoneLink.rel = 'noopener noreferrer';
+        foot.appendChild(phoneLink);
         foot.appendChild(make('span', null, '更新 ' + stamp + ' · v' + BUILD));
         node.appendChild(foot);
       }
