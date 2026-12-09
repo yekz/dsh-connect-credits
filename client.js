@@ -3198,6 +3198,26 @@ window.__ModuleLoader__.load({
       if (node.parentNode !== document.body) document.body.appendChild(node);
       node.style.removeProperty('right');
       node.style.removeProperty('--dcc-w');
+      // 侧栏收起：胶囊固定在输入框上方、与输入框左沿对齐（不跟拖动位置）。
+      if (rail && !mobileOnly) {
+        node.style.removeProperty('display');
+        node.style.removeProperty('top');
+        node.style.removeProperty('transform');
+        node.style.width = 'auto';
+        node.style.minWidth = '0';
+        node.style.maxWidth = '320px';
+        node.style.maxHeight = Math.max(160, Math.round(window.innerHeight * 0.8)) + 'px';
+        var railCard = document.querySelector('[data-composer-card="true"]');
+        if (railCard) {
+          var railRect = railCard.getBoundingClientRect();
+          node.style.left = Math.round(railRect.left) + 'px';
+          node.style.bottom = Math.max(8, Math.round(window.innerHeight - railRect.top) + 10) + 'px';
+        } else {
+          node.style.left = '8px';
+          node.style.bottom = '96px';
+        }
+        return;
+      }
       if (mobile) {
         node.style.removeProperty('display');
         node.style.width = 'auto';
