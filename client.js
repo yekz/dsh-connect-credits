@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.22';
+    var BUILD = '1.12.23';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -5010,8 +5010,12 @@ window.__ModuleLoader__.load({
         return h('div', {
           className: 'dcc-slot-mini',
           title: '展开积分总览',
+          'data-dcc-probe': 'slot-' + rows.length,
           onClick: function () { patch({ shown: true }); writeShownFlag(true); }
-        }, rows);
+        }, [
+          h('div', { key: 'probe', style: { fontSize: '11px', color: '#ff0000', padding: '2px 0' } }, '积分总览 · 点击展开'),
+          rows
+        ]);
       };
     }
 
