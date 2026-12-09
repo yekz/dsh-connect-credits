@@ -4840,42 +4840,34 @@ window.__ModuleLoader__.load({
       };
     }
 
-    // 侧栏底部槽位迷你卡：直接复用 buildMiniCard，样式与浮动版完全一致。
+    // 侧栏底部槽位迷你卡：单例 DOM，不随 React 重渲染重建（否则会重复堆叠）。
+    var slotMiniSingleton = null;
     function creditsFooterCard() {
       if (!React || !React.createElement) return null;
       var h = React.createElement;
-      var useRef = React.useRef;
       var useEffect = React.useEffect;
       return function CreditsFooterCard() {
-        var ref = useRef(null);
         useEffect(function () {
           function paint() {
-            var el = ref.current;
-            if (!el) return;
+            var wrap = slotMiniSingleton;
+            if (!wrap) return;
             var state = store.get();
-            if (state.shown) { el.style.display = 'none'; return; }
-            el.style.display = '';
-            while (el.firstChild) el.removeChild(el.firstChild);
-            el.appendChild(buildMiniCard(state));
-            // 槽位容器本身在宿主的「共享按钮行」里（0 宽 0 高），卡片会浮在列表上。
-            // 把它挂到侧栏底部那一层（账号行上方）的正常流里，就不遮会话了。
+            if (state.shown) { wrap.style.display = 'none'; return; }
+            wrap.style.display = '';
+            while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+            wrap.appendChild(buildMiniCard(state));
             try {
               var holder = findHolder();
               var host = holder && holder.parentNode;
-              if (host && host !== document.body) {
-                var wrapper = el.__dccWrap;
-                if (!wrapper) { wrapper = document.createElement('div'); wrapper.className = 'dcc-slot-mini-wrap'; el.__dccWrap = wrapper; }
-                if (wrapper.parentNode !== host || wrapper.nextSibling !== holder) {
-                  host.insertBefore(wrapper, holder);
-                }
-                if (wrapper.firstChild !== el) { while (wrapper.firstChild) wrapper.removeChild(wrapper.firstChild); wrapper.appendChild(el); }
+              if (host && host !== document.body && wrap.parentNode !== host) {
+                host.insertBefore(wrap, holder);
               }
-            } catch (error) { /* 找不到容器就保持原样 */ }
+            } catch (error) { /* 找不到容器就保持在内存里 */ }
           }
           paint();
           return store.subscribe(paint);
         }, []);
-        return h('div', { ref: ref, className: 'dcc-slot-mini' });
+        return h('div', { className: 'dcc-slot-anchor', style: { display: 'none' } });
       };
     }
 
@@ -5078,6 +5070,7 @@ window.__ModuleLoader__.load({
         }
         if (slots && typeof slots.inject === 'function' && typeof slots.register === 'function') {
           // 侧栏底部迷你卡（复用 buildMiniCard，样式与浮动版一致）
+          if (!slotMiniSingleton) { slotMiniSingleton = document.createElement('div'); slotMiniSingleton.className = 'dcc-slot-mini-wrap'; }
           var FooterCard = creditsFooterCard();
           if (FooterCard) {
             try {
