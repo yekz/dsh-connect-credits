@@ -3228,6 +3228,10 @@ window.__ModuleLoader__.load({
         return;
       }
       node.style.removeProperty('max-width');
+      // 从胶囊模式回到桌面时，placeMobile 写入的 top 会和 bottom 一起生效，
+      // 把面板夹成一小条；必须先清掉。
+      node.style.removeProperty('top');
+      node.style.removeProperty('transform');
       var row = avatarRowRect();
       var viewWidth = window.innerWidth;
       // 宽度跟侧边栏一致：取头像行所在那一列的量级（宿主侧边栏 240–340 之间）。
