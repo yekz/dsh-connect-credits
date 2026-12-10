@@ -1,6 +1,6 @@
 {
   "name": "dsh-connect-credits",
-  "version": "1.12.29",
+  "version": "1.12.30",
   "type": "module",
   "description": "DSH 插件：把 WorkBuddy、Trae、Qoder、豆包、千问办公的积分与临期积分、dsh-opencode-go 三窗口额度汇总到侧栏面板；只读、不存凭据，支持手机同步。",
   "keywords": ["dsh", "deepseek-harness", "cordis", "dsh-plugin", "credits", "quota", "balance", "workbuddy", "trae", "qoder", "sidebar", "积分", "额度"],

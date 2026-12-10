@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.29';
+    var BUILD = '1.12.30';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -219,7 +219,7 @@ window.__ModuleLoader__.load({
       '.dcc-panel[data-dcc-fallback="slot"] .dcc-mini-card{box-sizing:border-box;width:100%;padding:6px 9px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:8px;background:var(--dsh-claude-card, var(--dsw-alias-bg-layer-1))}',
       // 主题页脚接管时，面板直接插进页脚流里（不再是 fixed 浮层）：页脚变高、
       // 会话列表相应变矮，面板不会压住任何会话行。
-      '.dcc-panel[data-dcc-embed="footer"]{display:block!important;position:relative;left:auto;right:auto;top:auto;bottom:auto;z-index:auto;width:100%;max-width:100%;margin:0 0 8px;max-height:55vh;box-shadow:none}',
+      '.dcc-panel[data-dcc-embed="footer"]{display:block!important;position:relative;left:auto;right:auto;top:auto;bottom:auto;z-index:auto;width:100%;max-width:100%;margin:0 0 8px;max-height:80vh;box-shadow:none;backdrop-filter:none}',
       '.dcc-foot span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       '.dcc-foot span:last-child{flex:0 0 auto}',
       // ── OpenCode Go 三窗口额度 ────────────────────────────────────────────
@@ -3686,10 +3686,20 @@ window.__ModuleLoader__.load({
         if (settings) foot.insertBefore(node, settings);
         else foot.appendChild(node);
       }
-      node.setAttribute('data-dcc-embed', 'footer');
+      if (node.getAttribute('data-dcc-embed') !== 'footer') node.setAttribute('data-dcc-embed', 'footer');
+      // 声明成 overlay：主题不再把整块面板克隆进账号浮层（展开时上千个节点，
+      // 每次页脚同步都克隆一遍会拖到滚动发卡）。overlay 的 display:contents
+      // 由下面的内联 display:block!important 压回去。
+      if (!node.hasAttribute('data-dsh-claude-footer-overlay')) {
+        node.setAttribute('data-dsh-claude-footer-overlay', '');
+      }
       // 主题对 [data-dsh-claude-footer-hidden] 写了 display:none!important，
-      // 选择器权重很高；内联 !important 才能稳定压住它。
-      node.style.setProperty('display', 'block', 'important');
+      // 选择器权重很高；内联 !important 才能稳定压住它。只在值真的需要改时
+      // 才写，避免每个轮询都触发主题的 MutationObserver。
+      if (node.style.getPropertyValue('display') !== 'block' ||
+          node.style.getPropertyPriority('display') !== 'important') {
+        node.style.setProperty('display', 'block', 'important');
+      }
       // 固定定位那套坐标必须清掉，否则 relative 下 left/bottom 仍会生效。
       node.style.removeProperty('left');
       node.style.removeProperty('top');
@@ -3698,18 +3708,23 @@ window.__ModuleLoader__.load({
       node.style.removeProperty('transform');
       node.style.removeProperty('max-height');
       node.style.removeProperty('width');
-      // 展开态的高度上限按侧栏实际高度取 45%（至少 200px），不再用 80vh /
+      // 展开态的高度上限按侧栏实际高度取 80%（至少 200px），不再用 80vh /
       // 55vh 这类视口比例：嵌入后它占的是侧栏高度，不是整窗浮层。
       try {
         var side = foot.parentElement ? foot.parentElement.getBoundingClientRect() : null;
-        var cap = side && side.height > 0 ? Math.round(side.height * 0.45) : Math.round(window.innerHeight * 0.45);
-        node.style.setProperty('max-height', Math.max(200, cap) + 'px', 'important');
+        var cap = side && side.height > 0 ? Math.round(side.height * 0.8) : Math.round(window.innerHeight * 0.8);
+        var capValue = Math.max(200, cap) + 'px';
+        if (node.style.getPropertyValue('max-height') !== capValue ||
+            node.style.getPropertyPriority('max-height') !== 'important') {
+          node.style.setProperty('max-height', capValue, 'important');
+        }
       } catch (error) { /* ignore */ }
     }
 
     function releaseFooterEmbed(node) {
       if (!node || node.getAttribute('data-dcc-embed') !== 'footer') return;
       node.removeAttribute('data-dcc-embed');
+      node.removeAttribute('data-dsh-claude-footer-overlay');
       node.style.removeProperty('display');
       node.style.removeProperty('max-height');
       if (node.parentNode !== document.body) document.body.appendChild(node);
@@ -3750,6 +3765,22 @@ window.__ModuleLoader__.load({
         writeShownFlag(false);
       }
       document.addEventListener('pointerdown', onDocPointerDown, true);
+      // 嵌入页脚后浏览器的默认滚动判定偶尔只吃几像素（flex 子项 + 主题接管）。
+      // 这里按 wheel 的 deltaY 自己推 scrollTop；到顶/到底时不 preventDefault，
+      // 让事件继续冒泡给外层。
+      function onPanelWheel(event) {
+        if (event.ctrlKey) return;
+        var max = node.scrollHeight - node.clientHeight;
+        if (max <= 0) return;
+        var delta = event.deltaY;
+        if (event.deltaMode === 1) delta *= 16;
+        else if (event.deltaMode === 2) delta *= node.clientHeight;
+        var next = Math.max(0, Math.min(max, node.scrollTop + delta));
+        if (next === node.scrollTop) return;
+        event.preventDefault();
+        node.scrollTop = next;
+      }
+      node.addEventListener('wheel', onPanelWheel, { passive: false });
       // 收起态没有标题栏（已用 CSS 藏掉），整块面板都是「点一下展开」的热区。
       function onPanelClick() {
         // 刚拖过：这次 click 是拖拽的尾巴，不是「点一下展开」。
@@ -3800,6 +3831,7 @@ window.__ModuleLoader__.load({
         if (attrObserver) attrObserver.disconnect();
         detachDrag();
         document.removeEventListener('pointerdown', onDocPointerDown, true);
+        node.removeEventListener('wheel', onPanelWheel);
         node.removeEventListener('click', onPanelClick);
         window.removeEventListener('resize', positionPanel);
         if (node.parentNode) node.parentNode.removeChild(node);

@@ -87,7 +87,16 @@ test('嵌入态只占页脚高度，定位分支直接返回', () => {
   assert.match(source, /\.dcc-panel\[data-dcc-embed="footer"\]\{[^}]*display:block!important/)
 })
 
-test('嵌入展开态按侧栏高度 45% 封顶，不再用视口 80%', () => {
-  assert.match(source, /side\.height \* 0\.45/)
-  assert.match(source, /setProperty\('max-height', Math\.max\(200, cap\) \+ 'px', 'important'\)/)
+test('嵌入展开态按侧栏高度 80% 封顶', () => {
+  assert.match(source, /side\.height \* 0\.8/)
+  assert.match(source, /var capValue = Math\.max\(200, cap\) \+ 'px'/)
+  assert.match(source, /setProperty\('max-height', capValue, 'important'\)/)
+})
+
+test('面板内滚轮按 deltaY 自己推 scrollTop，到边放回外层', () => {
+  assert.match(source, /function onPanelWheel\(event\)/)
+  assert.match(source, /var max = node\.scrollHeight - node\.clientHeight/)
+  assert.match(source, /node\.scrollTop = next/)
+  assert.match(source, /addEventListener\('wheel', onPanelWheel, \{ passive: false \}\)/)
+  assert.match(source, /removeEventListener\('wheel', onPanelWheel\)/)
 })
