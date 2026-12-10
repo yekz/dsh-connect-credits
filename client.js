@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.27';
+    var BUILD = '1.12.28';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -211,6 +211,15 @@ window.__ModuleLoader__.load({
       '.dcc-slot-mini:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-2))}',
       '.dcc-slot-mini .dcc-mini{padding:1px 0}',
       '.dcc-slot-mini .dcc-mini-empty{padding:1px 0}',
+      // 页脚槽位被主题接管（claude-style 的 footer takeover 把槽位内容镜像进
+      // 账号浮层，原地槽位变成 0×0）时，收起态改由浮动面板兜底。这里把面板
+      // 自身的边框/底色/内边距去掉，再给里面的迷你卡补一张不透明底卡 ——
+      // 否则透明的行会直接压在侧栏会话标题上，字叠字。
+      '.dcc-panel[data-dcc-fallback="slot"]{padding:0;background:transparent;border:0;box-shadow:none;backdrop-filter:none}',
+      '.dcc-panel[data-dcc-fallback="slot"] .dcc-mini-card{box-sizing:border-box;width:100%;padding:6px 9px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:8px;background:var(--dsh-claude-card, var(--dsw-alias-bg-layer-1))}',
+      // 主题页脚接管时，面板直接插进页脚流里（不再是 fixed 浮层）：页脚变高、
+      // 会话列表相应变矮，面板不会压住任何会话行。
+      '.dcc-panel[data-dcc-embed="footer"]{display:block!important;position:relative;left:auto;right:auto;top:auto;bottom:auto;z-index:auto;width:100%;max-width:100%;margin:0 0 8px;max-height:55vh;box-shadow:none}',
       '.dcc-foot span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       '.dcc-foot span:last-child{flex:0 0 auto}',
       // ── OpenCode Go 三窗口额度 ────────────────────────────────────────────
@@ -2722,15 +2731,49 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // 归属标记可能是已经销毁的实例留下的：主题启用/关闭、热重载都会让同一份
+    // client 再 apply 一次，旧实例的 cleanup 清掉节点却不一定清掉 window 上的
+    // 标记。页面上已经没有别人的面板节点时，这个标记就没有可让的对象，必须
+    // 无条件接管；否则唯一的面板会把自己当成「非持有者」永久藏掉。
+    function takeOwnership() {
+      try { window[OWNER_KEY] = INSTANCE_ID; } catch (error) { /* ignore */ }
+      if (panelNode) {
+        try { panelNode.style.removeProperty('display'); } catch (error) { /* ignore */ }
+      }
+    }
+
+    // 卸载时把自己的归属还回去，下一次 apply 不用和幽灵实例争。
+    function releaseOwnership() {
+      try {
+        if (window[OWNER_KEY] === INSTANCE_ID) delete window[OWNER_KEY];
+      } catch (error) { /* ignore */ }
+    }
+
     // 旧实例摘不掉（它的定时器不在我们手里），但它每 3 秒只会重设
     // width/left/bottom/maxHeight，不会碰 display。所以非持有者直接把自己的
     // 节点隐藏掉 —— 用 !important 免得被主题或宿主的样式反盖回去。
     function hideForeignPanels() {
       if (!ownsPanel()) {
-        if (panelNode && panelNode.parentNode) {
-          panelNode.style.setProperty('display', 'none', 'important');
+        // 先确认「别人」真的还有一个活着的面板节点。只有归属字符串、没有节点
+        // 的，是已销毁实例留下的幽灵标记 —— 这时接管，不隐藏自己。
+        var others = document.querySelectorAll('.dcc-panel');
+        var foreign = null;
+        for (var otherIndex = 0; otherIndex < others.length; otherIndex += 1) {
+          if (others[otherIndex] !== panelNode) { foreign = others[otherIndex]; break; }
         }
-        return;
+        if (!foreign) {
+          takeOwnership();
+        } else {
+          if (panelNode && panelNode.parentNode) {
+            panelNode.style.setProperty('display', 'none', 'important');
+          }
+          return;
+        }
+      }
+      // 持有者别让上一轮非持有者留下的 display:none 赖着：收起态只藏标题栏，
+      // 整块面板的 display 不该是 none。
+      if (panelNode) {
+        try { panelNode.style.removeProperty('display'); } catch (error) { /* ignore */ }
       }
       var panels = document.querySelectorAll('.dcc-panel');
       for (var index = 0; index < panels.length; index += 1) {
@@ -3068,6 +3111,7 @@ window.__ModuleLoader__.load({
       var collapsed = !state.shown;
       if (!collapsed) node.style.removeProperty('display');
       node.setAttribute('data-collapsed', collapsed ? 'true' : 'false');
+      node.removeAttribute('data-dcc-fallback');
 
       var head = make('div', 'dcc-head');
       head.appendChild(make('span', 'dcc-title', '积分总览'));
@@ -3088,10 +3132,20 @@ window.__ModuleLoader__.load({
       node.appendChild(head);
 
       if (collapsed) {
-        // 桌面端（非手机）收起态完全交给槽位迷你卡：浮动层必须隐藏，
-        // 否则切换瞬间会出现 13px 空壳。窄轨时槽位不渲染，浮动胶囊接管。
-        if (!isMobileLayout() && !isRailLayout()) { node.style.display = 'none'; return; }
+        // 桌面端（非手机）收起态优先交给槽位迷你卡：槽位真的占位时才把浮动层
+        // 藏掉，否则切换瞬间会出现 13px 空壳。但 claude-style 的页脚接管会把
+        // 槽位内容镜像进账号浮层，原地槽位变成 0×0 —— 这时不能再躲，必须由
+        // 浮动层顶上，不然侧栏里一块积分都看不到。窄轨同理，槽位不渲染。
+        if (!isMobileLayout() && !isRailLayout() && slotCardVisible()) {
+          node.style.display = 'none';
+          return;
+        }
         node.style.removeProperty('display');
+        if (!isMobileLayout() && !isRailLayout()) {
+          node.setAttribute('data-dcc-fallback', 'slot');
+          node.appendChild(buildMiniCard(state));
+          return;
+        }
         if (isMobileLayout()) {
           // 手机上只留一行：总共还有多少积分快过期。
           if (state.status === 'loading' || state.status === 'idle') {
@@ -3236,7 +3290,7 @@ window.__ModuleLoader__.load({
       if (!node) return;
       if (!ownsPanel()) {
         hideForeignPanels();
-        return;
+        if (!ownsPanel()) return;
       }
       hideForeignPanels();
       // 手指按着的时候别来抢位置。
@@ -3244,6 +3298,24 @@ window.__ModuleLoader__.load({
       var rail = isRailLayout();
       var mobileOnly = isMobileLayout();
       var mobile = mobileOnly || rail;
+      // 槽位从「有」变「没有」（或反过来）时立刻重画收起态：主题切换页脚接管
+      // 不一定伴随 resize，只挂轮询会让面板多消失一会儿。
+      var slotShown = slotCardVisible();
+      if (slotShown !== lastSlotVisible) {
+        lastSlotVisible = slotShown;
+        try { renderPanel(node, store.get()); } catch (error) { /* ignore */ }
+      }
+      // 主题页脚接管：把面板插进页脚流里，会话列表让出高度。做完就返回，
+      // 不再走下面那套 fixed 定位。
+      var embedSeat = footerEmbedSeat();
+      if (embedSeat) {
+        node.setAttribute('data-rail', 'false');
+        node.setAttribute('data-mobile', 'false');
+        lastRailMode = false;
+        embedPanelInFooter(node, embedSeat);
+        return;
+      }
+      if (node.getAttribute('data-dcc-embed')) releaseFooterEmbed(node);
       // 侧栏收起/展开不伴随 store 更新：状态翻转时立刻重绘，避免停在旧形态。
       if (rail !== lastRailMode) {
         lastRailMode = rail;
@@ -3322,6 +3394,18 @@ window.__ModuleLoader__.load({
         }
       } catch (error) { /* ignore */ }
       var anchorTop = avatarLine !== null ? avatarLine : (row ? row.top : window.innerHeight - 72);
+      // claude-style 的页脚接管会在账号按钮上方再塞一行 seat copy，头像本身
+      // 不是那一块的顶沿：直接贴头像会压住这行字。主题用 data-dsh-claude-part
+      // 标出整块页脚，认它更稳（默认主题没有这个属性，自然走头像）。
+      try {
+        var footArea = document.querySelector('[data-dsh-claude-part~="foot-area"]');
+        if (footArea) {
+          var footRect = footArea.getBoundingClientRect();
+          if (footRect.width > 100 && footRect.height > 0 && footRect.top > window.innerHeight * 0.5) {
+            anchorTop = Math.min(anchorTop, footRect.top);
+          }
+        }
+      } catch (error) { /* ignore */ }
       var bottom = Math.round(window.innerHeight - anchorTop + 8);
       // room 也必须用头像行实测位置：展开/收起侧栏后 row.top 会滞后，把面板压矮。
       var room = Math.round(anchorTop - 12);
@@ -3340,6 +3424,8 @@ window.__ModuleLoader__.load({
     var dragging = false;
     // 上一次是否处于窄轨：用来判断要不要立刻重绘面板。
     var lastRailMode = null;
+    // 上一次页脚槽位是否真的占位：主题页脚接管切换时用来重画收起态。
+    var lastSlotVisible = null;
 
     // 把比例换算成能落进视口的左上角像素。宽高在首次渲染前可能是 0，
     // 这时退回一个保守估计，下一次 positionPanel 会自己纠正。
@@ -3562,6 +3648,65 @@ window.__ModuleLoader__.load({
       return isMobileLayout() || isRailLayout();
     }
 
+    // 页脚槽位卡是否真的占着位置。主题的页脚接管（claude-style 的
+    // data-dsh-claude-footer-takeover）会把槽位内容镜像到账号浮层，原地槽位
+    // 变成 0×0；这时不能把侧栏交给槽位，否则积分面板只剩头像菜单里那一份。
+    // 只认槽位作用域内的卡：浮动兜底自己也用 .dcc-slot-mini，不能被自己骗到。
+    function slotCardVisible() {
+      try {
+        var card = document.querySelector('[data-slot="sidebar.footer.action"] .dcc-slot-mini');
+        if (!card || !card.isConnected) return false;
+        var rect = card.getBoundingClientRect();
+        if (rect.width < 40 || rect.height < 16) return false;
+        var style = window.getComputedStyle(card);
+        return style.display !== 'none' && style.visibility !== 'hidden';
+      } catch (error) { return false; }
+    }
+
+    // 页脚接管时，面板不再 fixed：直接插进 footArea（flex column）里、排在
+    // settings-area 之前。页脚因此变高，会话列表相应变矮，面板不会压住任何
+    // 一行会话。只有「桌面 + 主题接管 + 槽位 0×0」三件事同时成立才走这条路。
+    function footerEmbedSeat() {
+      try {
+        if (isMobileLayout() || isRailLayout()) return null;
+        if (!document.body.hasAttribute('data-dsh-claude-footer-takeover')) return null;
+        if (document.body.getAttribute('data-dsh-claude-footer-takeover') === 'false') return null;
+        if (slotCardVisible()) return null;
+        var foot = document.querySelector('[data-dsh-claude-part~="foot-area"]');
+        if (!foot || !foot.isConnected) return null;
+        var rect = foot.getBoundingClientRect();
+        if (rect.width < 100 || rect.height <= 0) return null;
+        return foot;
+      } catch (error) { return null; }
+    }
+
+    function embedPanelInFooter(node, foot) {
+      var settings = foot.querySelector('[data-dsh-claude-part~="settings-area"]');
+      if (node.parentNode !== foot || node.nextElementSibling !== settings) {
+        if (settings) foot.insertBefore(node, settings);
+        else foot.appendChild(node);
+      }
+      node.setAttribute('data-dcc-embed', 'footer');
+      // 主题对 [data-dsh-claude-footer-hidden] 写了 display:none!important，
+      // 选择器权重很高；内联 !important 才能稳定压住它。
+      node.style.setProperty('display', 'block', 'important');
+      // 固定定位那套坐标必须清掉，否则 relative 下 left/bottom 仍会生效。
+      node.style.removeProperty('left');
+      node.style.removeProperty('top');
+      node.style.removeProperty('right');
+      node.style.removeProperty('bottom');
+      node.style.removeProperty('transform');
+      node.style.removeProperty('max-height');
+      node.style.removeProperty('width');
+    }
+
+    function releaseFooterEmbed(node) {
+      if (!node || node.getAttribute('data-dcc-embed') !== 'footer') return;
+      node.removeAttribute('data-dcc-embed');
+      node.style.removeProperty('display');
+      if (node.parentNode !== document.body) document.body.appendChild(node);
+    }
+
     function removeStalePanels(keep) {
       var stale = document.querySelectorAll('.dcc-panel');
       for (var index = 0; index < stale.length; index += 1) {
@@ -3577,6 +3722,8 @@ window.__ModuleLoader__.load({
       node.setAttribute('role', 'region');
       node.setAttribute('aria-label', '连接器积分总览');
       document.body.appendChild(node);
+      // 上一轮被非持有者藏过的空壳：重新挂载时把 display 清掉。
+      node.style.removeProperty('display');
       panelNode = node;
       positionPanel();
       hideForeignPanels();
@@ -3648,6 +3795,7 @@ window.__ModuleLoader__.load({
         node.removeEventListener('click', onPanelClick);
         window.removeEventListener('resize', positionPanel);
         if (node.parentNode) node.parentNode.removeChild(node);
+        releaseOwnership();
         if (panelNode === node) panelNode = null;
       };
     }

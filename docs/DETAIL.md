@@ -408,6 +408,58 @@ handler 不该自己再判一遍源，只认宿主交给它的 peer。
 一行都没有时显示「没有临期积分」。展开态仍然是全部渠道 + 完整表头 + 标题栏，
 不受影响。
 
+## 面板归属与幽灵实例
+
+同一个页面可能同时活着一份旧插件实例：claude-style 的开关、热重载都会让同一份
+`client.js` 再 apply 一次。面板归属记在 `window.__dshConnectCreditsPanelOwner`，
+值是 `BUILD:随机后缀`；只有值等于自己的 `INSTANCE_ID` 才算持有者。
+
+旧做法是「非持有者把自己 `display:none`」。问题出在旧实例被销毁时只留下归属
+字符串、节点已经不在 DOM：幸存实例认定自己不是持有者，把唯一的面板藏掉；之后
+即使它拿到了归属，也没有任何路径把 inline `display:none` 清回来。
+
+现在的规则：
+
+- `hideForeignPanels()` 先找页面上**别的** `.dcc-panel` 节点。一个都没有 → 归属
+  是幽灵，无条件接管（`takeOwnership()`），并把面板的 `display` 清掉；
+- 有别的节点 → 照旧让位：只藏自己，不动对方；
+- 持有者每次定位都清一次自己面板的 inline `display`（收起态只藏标题栏，整块
+  面板不该是 none）；
+- `mountPanel()` 挂载后清 `display`；卸载时 `releaseOwnership()` 只删除自己的
+  归属，不覆盖下一份实例。
+
+失效表现：宿主若不允许在 `window` 上挂属性（只读页），降级为「不争抢」，多个
+实例可能同时画。`test/panel-owner.test.js` 钉住接管、让位、恢复与释放四条分支。
+
+## 页脚槽位被主题接管时的收起态
+
+claude-style 0.22.x 的页脚接管会把 `sidebar.footer.action` 里的内容镜像进账号
+浮层（`body[data-dsh-claude-footer-takeover=true]`），原地槽位变成 0×0。旧逻辑
+「桌面 + 非窄轨就 `display:none`」会认定槽位卡还在，于是侧栏里没有任何积分
+面板，只剩头像菜单里那份克隆。
+
+判据是**槽位卡实测矩形**，不是「槽位节点存在」：
+
+- 只认 `[data-slot="sidebar.footer.action"] .dcc-slot-mini`；账号浮层里的克隆
+  不在此作用域，浮动兜底自己也不叫这个类；
+- 宽 < 40 或高 < 16、`display:none`、`visibility:hidden` 都算不可见；
+- 不可见时面板保留，打 `data-dcc-fallback="slot"`，内容复用 `buildMiniCard()`；
+  面板自身去掉边框/底色/内边距，`.dcc-mini-card` 补一张不透明底卡，避免半透明
+  行压在会话标题上；
+- 桌面不再用 fixed 浮层：面板直接插进 `[data-dsh-claude-part~="foot-area"]`，
+  排在 `settings-area` 之前。footArea 是 flex column，页脚因此长高、会话列表
+  相应变短，面板不压任何会话行。主题会给非浮层子节点写
+  `data-dsh-claude-footer-hidden` + `display:none!important`，所以嵌入时用内联
+  `display:block!important` 压住，并在退出接管时清掉；
+- 只有在拿不到 footArea（主题改结构）时才退回 fixed 浮层：锚点优先取 footArea
+  顶沿，没有就退回头像行；
+- `positionPanel()` 每轮比较槽位可见性，翻转时立刻重画；只靠 resize/轮询会让
+  面板多消失一会儿。
+
+失效表现：主题改掉 `data-slot` / `data-dsh-claude-part` /
+`data-dsh-claude-footer-takeover` 名字时，兜底可能提前或延后出现；
+`test/panel-fallback.test.js` 钉住矩形判据、兜底分支、锚点与不透明底卡。
+
 ## our-free-model 渠道的积分口径
 
 14 个第三方渠道走浏览器侧 connection RPC（`provider.status` 找有账号的渠道，
