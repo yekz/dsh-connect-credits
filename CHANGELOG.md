@@ -2,6 +2,11 @@
 
 > 本文件按 `git log` 的提交日期整理（仓库未打 tag），版本号以 `package.json` 与 npm 发布记录为准。
 
+## 2026-12-11
+
+- 15 语 README 页头新增 `i18n 15 languages`、`read-only zero credentials`、`🥚 expiry radar` 三个徽章，
+  按「构建与包信息 → 项目特性 → 收录站点」分组排序；各语言版本徽章块保持一致。
+
 ## 2026-12-10
 
 - 界面文案补齐 15 种语言（中文 / English / 日本語 / 한국어 / Русский / हिन्दी / Español /
