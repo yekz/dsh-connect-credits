@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.25';
+    var BUILD = '1.12.26';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -2004,6 +2004,10 @@ window.__ModuleLoader__.load({
     var ACCOUNT_CREDITS_TTL_MS = 10 * 60 * 1000;
     var accountCreditsReads = {};
 
+    // 这一路是**唯一**同时给出「积分」和「临期积分」的地方：
+    // workbuddy 的 `/usage` 里 `pool.accounts[]` 连 `expiringSoon` 都不带
+    // （上游只在池子对账的那次实测里算这一项，池子没启用时整块都没有），
+    // 所以以前只补 credits、面板的「临期」列永远是「—」。
     function accountCreditsOf(payload) {
       var rows = Array.isArray(payload)
         ? payload
@@ -2016,9 +2020,14 @@ window.__ModuleLoader__.load({
           : (typeof row.id === 'string' ? row.id : '');
         if (name === '') continue;
         // workbuddy / qoder 叫 credits，trae 叫 generalAvailable。
-        var value = numberOrNull(row.credits);
-        if (value === null) value = numberOrNull(row.generalAvailable);
-        if (value !== null) out[name] = value;
+        var credits = numberOrNull(row.credits);
+        if (credits === null) credits = numberOrNull(row.generalAvailable);
+        // 临期字段各渠道叫法不同，和 expiringOf() 保持同一套候选。
+        var expiringSoon = numberOrNull(row.expiringSoon);
+        if (expiringSoon === null) expiringSoon = numberOrNull(row.expiring);
+        if (expiringSoon === null) expiringSoon = numberOrNull(row.expiringBalance);
+        if (credits === null && expiringSoon === null) continue;
+        out[name] = { credits: credits, expiringSoon: expiringSoon };
       }
       return out;
     }
@@ -2050,16 +2059,19 @@ window.__ModuleLoader__.load({
       var missing = false;
       var index;
       for (index = 0; index < accounts.length; index += 1) {
-        if (accounts[index].credits === null) { missing = true; break; }
+        // 缺哪个补哪个：`/usage` 有时只丢 credits，有时两者一起丢
+        // （workbuddy 池子未启用时两个字段都不在），只判 credits 会漏掉临期。
+        if (accounts[index].credits === null || accounts[index].expiringSoon === null) { missing = true; break; }
       }
       if (!missing) return accounts;
       var byName = await readAccountCredits(source, force);
       if (!byName) return accounts;
       for (index = 0; index < accounts.length; index += 1) {
         var account = accounts[index];
-        if (account.credits !== null) continue;
-        var value = byName[account.name];
-        if (typeof value === 'number') account.credits = value;
+        var row = byName[account.name];
+        if (!row) continue;
+        if (account.credits === null && typeof row.credits === 'number') account.credits = row.credits;
+        if (account.expiringSoon === null && typeof row.expiringSoon === 'number') account.expiringSoon = row.expiringSoon;
       }
       return accounts;
     }
@@ -2477,7 +2489,7 @@ window.__ModuleLoader__.load({
       // limited = 被限流的账号数（展开态按账号逐个说）。
       // limitedAll = 只在「整条渠道都没得用」时累加的账号数（收起态用）：
       // 一个服务下只要还剩一个能用的账号，这条渠道就还能干活，收起态不该报限流。
-      var totals = { credits: 0, expiringSoon: 0, hasCredits: false, limited: 0, limitedAll: 0 };
+      var totals = { credits: 0, expiringSoon: 0, hasCredits: false, hasExpiring: false, limited: 0, limitedAll: 0 };
       var failures = 0;
       for (var groupIndex = 0; groupIndex < groups.length; groupIndex += 1) {
         var current = groups[groupIndex];
@@ -2485,6 +2497,8 @@ window.__ModuleLoader__.load({
         current.credits = 0;
         current.expiringSoon = 0;
         current.hasCredits = false;
+        // 「临期读到 0」和「临期没读到」是两件事：前者该画 0，后者只能画「—」。
+        current.hasExpiring = false;
         current.accountCount = 0;
         current.limited = 0;
         // 会员账号才算「这条渠道还能不能干活」：非会员账号本来就不参与服务，
@@ -2516,6 +2530,8 @@ window.__ModuleLoader__.load({
             if (typeof account.expiringSoon === 'number') {
               current.expiringSoon += account.expiringSoon;
               totals.expiringSoon += account.expiringSoon;
+              current.hasExpiring = true;
+              totals.hasExpiring = true;
             }
             // 限流是「现在用不了」的状态，和积分多少独立：只数个数。
             // 这个渠道没有免费模型、账号也没被判死时，它整个不参与限流口径
@@ -2742,10 +2758,13 @@ window.__ModuleLoader__.load({
       row.appendChild(make('span', 'dcc-credits', fmt(account.credits)));
       var expiring = make('span', 'dcc-expiring', fmt(account.expiringSoon));
       if (!(typeof account.expiringSoon === 'number' && account.expiringSoon > 0)) expiring.setAttribute('data-zero', 'true');
-      expiring.title = '即将过期积分';
+      expiring.title = typeof account.expiringSoon === 'number'
+        ? '即将过期积分'
+        : '即将过期积分（连接器没给这个账号的临期读数）';
       row.appendChild(expiring);
       row.title = (group.label || '') + ' · ' + (account.name || '') +
-        '\n积分 ' + fmt(account.credits) + ' · 即将过期 ' + fmt(account.expiringSoon) +
+        '\n积分 ' + fmt(account.credits) + ' · 即将过期 ' +
+        (typeof account.expiringSoon === 'number' ? fmt(account.expiringSoon) : '未读到') +
         (account.member ? '\n会员账号' : '') +
         (account.tipExtra ? '\n' + account.tipExtra : '') +
         (account.limit ? '\n' + account.limit.title : '');
@@ -2777,9 +2796,12 @@ window.__ModuleLoader__.load({
       var sumNode = make('span', 'dcc-credits', fmt(group.credits));
       sumNode.title = group.accountCount + ' 个账号 · 合计 ' + fmt(group.credits);
       head.appendChild(sumNode);
-      var sumExpiring = make('span', 'dcc-expiring', group.expiringSoon > 0 ? fmt(group.expiringSoon) : '');
-      if (!(group.expiringSoon > 0)) sumExpiring.setAttribute('data-zero', 'true');
-      sumExpiring.title = group.accountCount + ' 个账号 · 即将过期 ' + fmt(group.expiringSoon);
+      // 没读到就留空（不画 0）：连接器不给 expiringSoon 时合计会是 0，
+      // 那是「不知道」，写成 0 就是假消息。真 0 才画 0。
+      var sumExpiring = make('span', 'dcc-expiring', group.hasExpiring ? fmt(group.expiringSoon) : '');
+      if (!(group.hasExpiring && group.expiringSoon > 0)) sumExpiring.setAttribute('data-zero', 'true');
+      sumExpiring.title = group.accountCount + ' 个账号 · 即将过期 ' +
+        (group.hasExpiring ? fmt(group.expiringSoon) : '未读到');
       head.appendChild(sumExpiring);
       section.appendChild(head);
       for (var index = 0; index < group.blocks.length; index += 1) {
@@ -2809,7 +2831,9 @@ window.__ModuleLoader__.load({
               accounts.push({
                 name: a.name || a.id || '',
                 credits: a.credits == null ? null : a.credits,
-                expiringSoon: a.expiringSoon == null ? 0 : a.expiringSoon,
+                // 没读到就给 null，不要塞 0：手机上「临期 0」和「临期没读到」
+                // 长得一样，而前者会让人以为真的没有积分要过期。
+                expiringSoon: a.expiringSoon == null ? null : a.expiringSoon,
                 current: a.current === true,
                 limit: a.limit && a.limit.title ? a.limit.title : (a.limit && a.limit.short ? a.limit.short : null),
                 member: a.member !== false
@@ -2824,9 +2848,18 @@ window.__ModuleLoader__.load({
             accounts: accounts
           };
         });
+        // totals 原样给出去，但「临期」没读到时不带 expiringSoon 这个键：
+        // 手机端读到 0 会画成「临期 0」，那是假消息。
+        var publishedTotals = {};
+        var rawTotals = state.totals || {};
+        for (var totalKey in rawTotals) {
+          if (!Object.prototype.hasOwnProperty.call(rawTotals, totalKey)) continue;
+          if (totalKey === 'expiringSoon' && rawTotals.hasExpiring !== true) continue;
+          publishedTotals[totalKey] = rawTotals[totalKey];
+        }
         var published = {
           status: state.status || '',
-          totals: state.totals || {},
+          totals: publishedTotals,
           groups: groups,
           at: Date.now()
         };
@@ -2901,7 +2934,9 @@ window.__ModuleLoader__.load({
       var miniGroups = [];
       for (var pickIndex = 0; pickIndex < state.groups.length; pickIndex += 1) {
         var pickGroup = state.groups[pickIndex];
-        if (pickGroup.expiringSoon > 0 || pickGroup.limited > 0) miniGroups.push(pickGroup);
+        // 没读到临期（hasExpiring 为 false）时不进这一列：收起态是「待办」清单，
+        // 拿「不知道」当待办会天天占着一行。
+        if ((pickGroup.hasExpiring && pickGroup.expiringSoon > 0) || pickGroup.limited > 0) miniGroups.push(pickGroup);
       }
       if (miniGroups.length === 0) {
         box.appendChild(make('div', 'dcc-mini-empty', '没有临期积分'));
@@ -2939,9 +2974,11 @@ window.__ModuleLoader__.load({
         var miniSum = make('span', 'dcc-credits', fmt(miniGroup.credits));
         miniSum.title = miniGroup.label + ' · 合计 ' + fmt(miniGroup.credits);
         miniRow.appendChild(miniSum);
-        var miniExp = make('span', 'dcc-expiring', miniGroup.expiringSoon > 0 ? fmt(miniGroup.expiringSoon) : '');
-        if (!(miniGroup.expiringSoon > 0)) miniExp.setAttribute('data-zero', 'true');
-        miniExp.title = miniGroup.label + ' · 即将过期 ' + fmt(miniGroup.expiringSoon);
+        var miniExp = make('span', 'dcc-expiring',
+          miniGroup.hasExpiring && miniGroup.expiringSoon > 0 ? fmt(miniGroup.expiringSoon) : '');
+        if (!(miniGroup.hasExpiring && miniGroup.expiringSoon > 0)) miniExp.setAttribute('data-zero', 'true');
+        miniExp.title = miniGroup.label + ' · 即将过期 ' +
+          (miniGroup.hasExpiring ? fmt(miniGroup.expiringSoon) : '未读到');
         miniRow.appendChild(miniExp);
         box.appendChild(miniRow);
       }
@@ -3034,9 +3071,11 @@ window.__ModuleLoader__.load({
           var mobileLine = make('div', 'dcc-mobile-line');
           mobileLine.title = '点击展开积分明细';
           mobileLine.appendChild(make('span', 'dcc-mobile-label', '临期'));
-          var mobileValue = make('span', 'dcc-mobile-value', fmt(state.totals.expiringSoon));
-          if (!(state.totals.expiringSoon > 0)) mobileValue.setAttribute('data-zero', 'true');
-          mobileValue.title = '全部渠道合计即将过期 ' + fmt(state.totals.expiringSoon);
+          var mobileValue = make('span', 'dcc-mobile-value',
+            state.totals.hasExpiring ? fmt(state.totals.expiringSoon) : '—');
+          if (!(state.totals.hasExpiring && state.totals.expiringSoon > 0)) mobileValue.setAttribute('data-zero', 'true');
+          mobileValue.title = '全部渠道合计即将过期 ' +
+            (state.totals.hasExpiring ? fmt(state.totals.expiringSoon) : '未读到');
           mobileLine.appendChild(mobileValue);
           if (state.totals.limitedAll > 0) {
             var mobileLim = make('em', 'dcc-mini-lim', '限' + state.totals.limitedAll);
@@ -3066,9 +3105,11 @@ window.__ModuleLoader__.load({
             limitSum.title = '有 ' + state.totals.limited + ' 个账号当前被限流、拥堵或排队';
             total.appendChild(limitSum);
           }
+          // 同上：整份数据都没带临期时画「—」，不画 0。
           var expiringWrap = make('em', 'dcc-total-exp');
           expiringWrap.appendChild(make('span', 'dcc-total-exp-label', '临期'));
-          expiringWrap.appendChild(make('span', 'dcc-total-exp-value', fmt(state.totals.expiringSoon)));
+          expiringWrap.appendChild(make('span', 'dcc-total-exp-value',
+            state.totals.hasExpiring ? fmt(state.totals.expiringSoon) : '—'));
           total.appendChild(expiringWrap);
         }
         node.appendChild(total);
@@ -5031,7 +5072,7 @@ window.__ModuleLoader__.load({
         if (state.shown || railState) return null;
         var rows = [];
         var groups = (state.groups || []).filter(function (group) {
-          return group && (group.expiringSoon > 0 || group.limited > 0);
+          return group && ((group.hasExpiring && group.expiringSoon > 0) || group.limited > 0);
         }).slice(0, 4);
         for (var index = 0; index < groups.length; index += 1) {
           var group = groups[index];
@@ -5049,7 +5090,8 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dcc-name' }, group.label),
             badges,
             h('span', { className: 'dcc-credits' }, fmt(group.credits)),
-            h('span', { className: 'dcc-expiring' }, group.expiringSoon > 0 ? fmt(group.expiringSoon) : '')
+            h('span', { className: 'dcc-expiring' },
+              group.hasExpiring && group.expiringSoon > 0 ? fmt(group.expiringSoon) : '')
           ));
         }
         if (rows.length === 0) {

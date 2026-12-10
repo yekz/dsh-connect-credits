@@ -3,6 +3,10 @@
 // 真事故：插件里换了/加了账号，点面板的刷新按钮，积分还是旧账号的旧数字，
 // 要等 10 分钟缓存自然过期才变。refresh(true) 的 force 只传给了模型目录缓存，
 // 没传到 /account-credits 这一路 —— 而后者才是逐账号读数的来源。
+//
+// 第二起事故：面板「临期」列全是「—」。workbuddy 的 /usage 里
+// pool.accounts[] 根本不带 expiringSoon（池子没启用时连 credits 都不带），
+// 而补数逻辑只判 credits、只回填 credits，临期就永远补不上。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -21,6 +25,7 @@ function readAccounts(_source, data) {
   return (data && data.pool && Array.isArray(data.pool.accounts) ? data.pool.accounts : []).map(a => ({
     name: a.accountName || a.id,
     credits: numberOrNull(a.credits),
+    expiringSoon: numberOrNull(a.expiringSoon),
   }))
 }
 function readModels() { return [] }
@@ -78,4 +83,38 @@ test('账号更新后强制刷新绕过缓存，立刻读到新账号与新积�
 
   assert.equal(h.state.calls, 2, '手动刷新必须重新请求 /account-credits')
   assert.equal(forced.accounts[0].credits, 456, '新账号的积分必须立刻同步')
+})
+
+test('usage 只缺临期（credits 齐全）时也要补一次，且把 expiringSoon 填上', async () => {
+  const h = makeHarness()
+  // workbuddy 的真实形状：账号行有 credits，但没有 expiringSoon 这个键。
+  h.state.usage = { pool: { accounts: [{ accountName: '叶冲火', credits: 3635.87 }] } }
+  h.state.credits = [{ accountName: '叶冲火', credits: 3635.87, expiringSoon: 267.87 }]
+
+  const read = await h.readSource(sourceDef, false)
+
+  assert.equal(h.state.calls, 1, '缺临期也要打 /account-credits，否则面板永远是「—」')
+  assert.equal(read.accounts[0].expiringSoon, 267.87)
+  // 已经有值的 credits 不能被补数覆盖（两个路由的读数口径可能差一次刷新）。
+  assert.equal(read.accounts[0].credits, 3635.87)
+})
+
+test('临期真的是 0 时保留 0，不当成「没读到」', async () => {
+  const h = makeHarness()
+  h.state.usage = { pool: { accounts: [{ accountName: '157****6291', credits: 2358.55 }] } }
+  h.state.credits = [{ accountName: '157****6291', credits: 2358.55, expiringSoon: 0 }]
+
+  const read = await h.readSource(sourceDef, false)
+
+  assert.equal(read.accounts[0].expiringSoon, 0, '真 0 必须落成 0，不能落成 null')
+})
+
+test('两个路由都读不到临期时保持 null，让面板画「—」而不是假 0', async () => {
+  const h = makeHarness()
+  h.state.usage = { pool: { accounts: [{ accountName: '账号A', credits: 100 }] } }
+  h.state.credits = [{ accountName: '账号A', credits: 100 }]
+
+  const read = await h.readSource(sourceDef, false)
+
+  assert.equal(read.accounts[0].expiringSoon, null)
 })

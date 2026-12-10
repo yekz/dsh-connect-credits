@@ -320,6 +320,18 @@ handler 不该自己再判一遍源，只认宿主交给它的 peer。
 - 读到 null 时会向 `/plugins/<entry>/account-credits?region=…` 补一次：只在需要时
   发、结果压 10 分钟（与快照有效期同长），失败就沿用上一次的值。它和 `/usage`
   一样按账号名回填，trae 的余额字段是 `generalAvailable`。
+- **这一路也是临期积分的唯一来源。** workbuddy 的 `/usage` 里
+  `pool.accounts[]` 只有 `accountId / accountName / current / member`，
+  既没有 `credits` 也没有 `expiringSoon` —— 后者只在池子对账那次实测里算，
+  池子未启用时整块都不出现。所以 `fillKnownCredits()` 判「缺」的条件是
+  `credits === null **或** expiringSoon === null`，回填时两个字段各自补、
+  已有的值不覆盖（两个路由的读数可能差一次刷新）。
+- 「没读到」和「真 0」必须分开：`buildGroups()` 给每个分组和总计各记一个
+  `hasExpiring`，只有真读到数字才置真。账号行照旧画 `—`（`fmt(null)`），
+  分组合计、总计、手机收起态、槽位迷你卡在 `hasExpiring` 为假时一律留空或
+  画 `—`，绝不画 0 —— 写成 0 会让人以为「确实没有积分要过期」。
+  发布给 dsh-pocket 的 `__DCC_CREDITS__` 同样处理：`totals` 里直接不带
+  `expiringSoon` 这个键，逐账号 `expiringSoon` 给 `null`。
 - 手动刷新传 `force=true` 一路透到 `readAccountCredits()`，连这 10 分钟缓存也
   一起绕过；自动轮询仍吃缓存，不会把上游账号读满。回归用例：
   `test/account-credits-sync.test.js`。
