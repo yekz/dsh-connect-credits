@@ -451,6 +451,8 @@ claude-style 0.22.x 的页脚接管会把 `sidebar.footer.action` 里的内容�
   相应变短，面板不压任何会话行。主题会给非浮层子节点写
   `data-dsh-claude-footer-hidden` + `display:none!important`，所以嵌入时用内联
   `display:block!important` 压住，并在退出接管时清掉；
+- 展开态高度上限按**侧栏实际高度**的 45% 内联封顶（至少 200px），不再沿用浮层
+  的 `80vh` / `55vh` 视口比例 —— 嵌进页脚后它占的是侧栏，按视口算会把会话挤没；
 - 只有在拿不到 footArea（主题改结构）时才退回 fixed 浮层：锚点优先取 footArea
   顶沿，没有就退回头像行；
 - `positionPanel()` 每轮比较槽位可见性，翻转时立刻重画；只靠 resize/轮询会让

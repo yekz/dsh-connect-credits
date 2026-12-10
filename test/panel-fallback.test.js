@@ -86,3 +86,8 @@ test('嵌入态只占页脚高度，定位分支直接返回', () => {
   assert.match(source, /var embedSeat = footerEmbedSeat\(\);[\s\S]*?embedPanelInFooter\(node, embedSeat\);[\s\S]*?return;/)
   assert.match(source, /\.dcc-panel\[data-dcc-embed="footer"\]\{[^}]*display:block!important/)
 })
+
+test('嵌入展开态按侧栏高度 45% 封顶，不再用视口 80%', () => {
+  assert.match(source, /side\.height \* 0\.45/)
+  assert.match(source, /setProperty\('max-height', Math\.max\(200, cap\) \+ 'px', 'important'\)/)
+})

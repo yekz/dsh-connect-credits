@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.28';
+    var BUILD = '1.12.29';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -3698,12 +3698,20 @@ window.__ModuleLoader__.load({
       node.style.removeProperty('transform');
       node.style.removeProperty('max-height');
       node.style.removeProperty('width');
+      // 展开态的高度上限按侧栏实际高度取 45%（至少 200px），不再用 80vh /
+      // 55vh 这类视口比例：嵌入后它占的是侧栏高度，不是整窗浮层。
+      try {
+        var side = foot.parentElement ? foot.parentElement.getBoundingClientRect() : null;
+        var cap = side && side.height > 0 ? Math.round(side.height * 0.45) : Math.round(window.innerHeight * 0.45);
+        node.style.setProperty('max-height', Math.max(200, cap) + 'px', 'important');
+      } catch (error) { /* ignore */ }
     }
 
     function releaseFooterEmbed(node) {
       if (!node || node.getAttribute('data-dcc-embed') !== 'footer') return;
       node.removeAttribute('data-dcc-embed');
       node.style.removeProperty('display');
+      node.style.removeProperty('max-height');
       if (node.parentNode !== document.body) document.body.appendChild(node);
     }
 
