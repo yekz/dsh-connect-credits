@@ -320,6 +320,14 @@ handler 不该自己再判一遍源，只认宿主交给它的 peer。
 - 读到 null 时会向 `/plugins/<entry>/account-credits?region=…` 补一次：只在需要时
   发、结果压 10 分钟（与快照有效期同长），失败就沿用上一次的值。它和 `/usage`
   一样按账号名回填，trae 的余额字段是 `generalAvailable`。
+- **配对按 `accountId`，账号名只作回退。** `/usage` 的行给 `accountId`，
+  `/account-credits` 的行给 `id`，两边是同一个值；账号名可能为空、也可能重名，
+  拿名字配对会把 A 的临期挂到 B 头上。名字只在老版本连接器没有 id 时才用。
+- **兼容没有 `/account-credits` 的老连接器**：那条路由 404 不是错误，只是
+  「这一路没有」。此时退到 `/usage` 顶层的 `credits`（`total` + `expiringSoon`），
+  但**只填给 `accountId` 等于顶层 `accountId` 的那个账号** —— 顶层数字是当前
+  选用账号的账单答案，不是整池合计，摊给别的账号就是编数字。没有 `accountId`
+  可对时一个都不填（猜错比不显示更糟）。
 - **这一路也是临期积分的唯一来源。** workbuddy 的 `/usage` 里
   `pool.accounts[]` 只有 `accountId / accountName / current / member`，
   既没有 `credits` 也没有 `expiringSoon` —— 后者只在池子对账那次实测里算，

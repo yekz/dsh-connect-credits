@@ -9,6 +9,9 @@
   现在缺任一个字段都会向 `/account-credits` 补一次，两个字段各自回填。
 - 「临期没读到」不再画成 0：分组与总计新增 `hasExpiring`，未知时留空/画「—」，
   真 0 照常画 0；发布给 dsh-pocket 的快照也按同一口径给 `null` 或缺键。
+- 兼容层：补数与 `/usage` 行之间改按 `accountId` 配对（账号名可空、可重名，
+  名字只在老版本没有 id 时回退）；`/account-credits` 404 的老连接器退到
+  `/usage` 顶层 `credits`，且只填给顶层 `accountId` 指名的那个账号。
 
 ## 2026-12-09
 

@@ -24,6 +24,7 @@ function numberOrNull(value) {
 function readAccounts(_source, data) {
   return (data && data.pool && Array.isArray(data.pool.accounts) ? data.pool.accounts : []).map(a => ({
     name: a.accountName || a.id,
+    id: a.accountId || a.id || null,
     credits: numberOrNull(a.credits),
     expiringSoon: numberOrNull(a.expiringSoon),
   }))
@@ -35,6 +36,8 @@ function makeHarness() {
   const fetchImpl = async url => {
     if (url.includes('/account-credits')) {
       state.calls += 1
+      // 老版本连接器没有这条路由：404 不是错误，上层要退到顶层 credits。
+      if (state.creditsStatus) return { ok: false, status: state.creditsStatus, json: async () => ({}) }
       return { ok: true, json: async () => ({ accounts: state.credits }) }
     }
     return { ok: true, json: async () => state.usage }
@@ -116,5 +119,50 @@ test('两个路由都读不到临期时保持 null，让面板画「—」而不
 
   const read = await h.readSource(sourceDef, false)
 
+  assert.equal(read.accounts[0].expiringSoon, null)
+})
+
+test('按 accountId 配对，不靠账号名：空名/重名也不会把临期挂错行', async () => {
+  const h = makeHarness()
+  h.state.usage = {
+    pool: {
+      accounts: [
+        { accountId: 'a1', accountName: '', credits: null },
+        { accountId: 'a2', accountName: '同名', credits: null },
+      ],
+    },
+  }
+  h.state.credits = [
+    { id: 'a1', accountName: '甲', credits: 100, expiringSoon: 11 },
+    { id: 'a2', accountName: '同名', credits: 200, expiringSoon: 22 },
+  ]
+
+  const read = await h.readSource(sourceDef, false)
+
+  assert.equal(read.accounts[0].expiringSoon, 11, '空名账号只能靠 id 配对')
+  assert.equal(read.accounts[1].expiringSoon, 22)
+})
+
+test('/account-credits 不存在（老连接器 404）时退到顶层 credits，且只给当前账号', async () => {
+  const h = makeHarness()
+  h.state.usage = {
+    accountId: 'a2',
+    accountName: '当前',
+    credits: { total: 3635.87, expiringSoon: 267.87 },
+    pool: {
+      accounts: [
+        { accountId: 'a1', accountName: '其他', credits: null },
+        { accountId: 'a2', accountName: '当前', credits: null },
+      ],
+    },
+  }
+  h.state.creditsStatus = 404
+
+  const read = await h.readSource(sourceDef, false)
+
+  assert.equal(read.accounts[1].credits, 3635.87, '当前账号拿到顶层读数')
+  assert.equal(read.accounts[1].expiringSoon, 267.87)
+  // 顶层数字是当前账号的账单，不许摊给别的账号。
+  assert.equal(read.accounts[0].credits, null)
   assert.equal(read.accounts[0].expiringSoon, null)
 })

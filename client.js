@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.26';
+    var BUILD = '1.12.27';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -1148,6 +1148,11 @@ window.__ModuleLoader__.load({
           : (typeof account.accountId === 'string' && account.accountId !== '' ? account.accountId : '未命名账号');
         accounts.push({
           name: name,
+          // 账号 id 只用于和 /account-credits 的行配对：账号名可能为空、
+          // 也可能两个账号重名，id 才是稳的。不参与任何展示。
+          id: typeof account.accountId === 'string' && account.accountId !== ''
+            ? account.accountId
+            : (typeof account.id === 'string' && account.id !== '' ? account.id : null),
           credits: numberOrNull(account.credits),
           expiringSoon: numberOrNull(account.expiringSoon),
           current: account.current === true,
@@ -1166,6 +1171,7 @@ window.__ModuleLoader__.load({
         if (total !== null) {
           accounts.push({
             name: typeof data.accountName === 'string' && data.accountName !== '' ? data.accountName : '当前账号',
+            id: typeof data.accountId === 'string' && data.accountId !== '' ? data.accountId : null,
             credits: total,
             expiringSoon: numberOrNull(credits.expiringSoon),
             current: true,
@@ -2008,17 +2014,19 @@ window.__ModuleLoader__.load({
     // workbuddy 的 `/usage` 里 `pool.accounts[]` 连 `expiringSoon` 都不带
     // （上游只在池子对账的那次实测里算这一项，池子没启用时整块都没有），
     // 所以以前只补 credits、面板的「临期」列永远是「—」。
+    // 索引同时按 id 和账号名建：id 是稳的（账号名可能为空、也可能两个账号
+    // 重名），但老版本连接器的行里可能没有 id，只能靠名字配。
     function accountCreditsOf(payload) {
       var rows = Array.isArray(payload)
         ? payload
         : (payload && Array.isArray(payload.accounts) ? payload.accounts : []);
-      var out = {};
+      var byId = {};
+      var byName = {};
       for (var index = 0; index < rows.length; index += 1) {
         var row = rows[index] || {};
         var name = typeof row.accountName === 'string' && row.accountName !== ''
           ? row.accountName
           : (typeof row.id === 'string' ? row.id : '');
-        if (name === '') continue;
         // workbuddy / qoder 叫 credits，trae 叫 generalAvailable。
         var credits = numberOrNull(row.credits);
         if (credits === null) credits = numberOrNull(row.generalAvailable);
@@ -2027,15 +2035,17 @@ window.__ModuleLoader__.load({
         if (expiringSoon === null) expiringSoon = numberOrNull(row.expiring);
         if (expiringSoon === null) expiringSoon = numberOrNull(row.expiringBalance);
         if (credits === null && expiringSoon === null) continue;
-        out[name] = { credits: credits, expiringSoon: expiringSoon };
+        var entry = { credits: credits, expiringSoon: expiringSoon };
+        if (name !== '') byName[name] = entry;
+        if (typeof row.id === 'string' && row.id !== '') byId[row.id] = entry;
       }
-      return out;
+      return { byId: byId, byName: byName };
     }
 
     async function readAccountCredits(source, force) {
       var key = source.entry + '|' + source.region;
       var cached = accountCreditsReads[key];
-      if (!force && cached && Date.now() - cached.at < ACCOUNT_CREDITS_TTL_MS) return cached.byName;
+      if (!force && cached && Date.now() - cached.at < ACCOUNT_CREDITS_TTL_MS) return cached.index;
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
       try {
@@ -2043,19 +2053,21 @@ window.__ModuleLoader__.load({
           '/plugins/' + source.entry + '/account-credits?region=' + encodeURIComponent(source.region),
           { headers: { accept: 'application/json' }, signal: controller ? controller.signal : undefined }
         );
-        if (!response.ok) return cached ? cached.byName : null;
+        // 404 = 老版本连接器没有这条路由。这不是错误，只是「这一路没有」，
+        // 上层会退到顶层 credits 兜底；别把它当成读失败反复重试。
+        if (!response.ok) return cached ? cached.index : null;
         var payload = await response.json();
-        var byName = accountCreditsOf(payload);
-        accountCreditsReads[key] = { at: Date.now(), byName: byName };
-        return byName;
+        var index = accountCreditsOf(payload);
+        accountCreditsReads[key] = { at: Date.now(), index: index };
+        return index;
       } catch (error) {
-        return cached ? cached.byName : null;
+        return cached ? cached.index : null;
       } finally {
         if (timer) clearTimeout(timer);
       }
     }
 
-    async function fillKnownCredits(source, accounts, force) {
+    async function fillKnownCredits(source, accounts, force, data) {
       var missing = false;
       var index;
       for (index = 0; index < accounts.length; index += 1) {
@@ -2064,14 +2076,32 @@ window.__ModuleLoader__.load({
         if (accounts[index].credits === null || accounts[index].expiringSoon === null) { missing = true; break; }
       }
       if (!missing) return accounts;
-      var byName = await readAccountCredits(source, force);
-      if (!byName) return accounts;
+      var index2 = await readAccountCredits(source, force);
+      var byId = index2 ? index2.byId : {};
+      var byName = index2 ? index2.byName : {};
       for (index = 0; index < accounts.length; index += 1) {
         var account = accounts[index];
-        var row = byName[account.name];
+        var row = (account.id && byId[account.id]) || byName[account.name];
         if (!row) continue;
         if (account.credits === null && typeof row.credits === 'number') account.credits = row.credits;
         if (account.expiringSoon === null && typeof row.expiringSoon === 'number') account.expiringSoon = row.expiringSoon;
+      }
+      // 兜底：/account-credits 读不到（老连接器没有这条路由，或这一路失败）时，
+      // 顶层的 `credits` 是**当前选用账号**的账单答案，只有它一个账号能对上。
+      // 老版本连接器的池子行只给当前账号带余额，走的就是这条。
+      var topCredits = data && data.credits && typeof data.credits === 'object' ? data.credits : null;
+      if (topCredits) {
+        var topExpiring = numberOrNull(topCredits.expiringSoon);
+        var topTotal = numberOrNull(topCredits.total);
+        var currentId = typeof data.accountId === 'string' && data.accountId !== '' ? data.accountId : null;
+        for (index = 0; index < accounts.length; index += 1) {
+          var target = accounts[index];
+          // 认「当前账号」只认 id：没有 id 时不能按顺序猜，猜错就是把 A 的
+          // 临期挂到 B 头上，比不显示更糟。
+          if (!currentId || target.id !== currentId) continue;
+          if (target.expiringSoon === null && topExpiring !== null) target.expiringSoon = topExpiring;
+          if (target.credits === null && topTotal !== null) target.credits = topTotal;
+        }
       }
       return accounts;
     }
@@ -2100,7 +2130,7 @@ window.__ModuleLoader__.load({
           return { ok: false, missing: true, reason: data.error };
         }
         var accounts = readAccounts(source, data);
-        await fillKnownCredits(source, accounts, force);
+        await fillKnownCredits(source, accounts, force, data);
         return {
           ok: true,
           accounts: accounts,
