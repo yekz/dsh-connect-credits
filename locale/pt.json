@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Créditos dos conectores",
+    "description": "Agrega créditos e créditos a expirar de WorkBuddy, Trae, Qoder, Doubao e do conjunto de canais de modelos gratuitos em um painel lateral, agrupados por canal e conta; adiciona selos promocionais e totais de créditos por provedor ao seletor de modelos, destaque de palavras-chave, uma faixa de imagens da sessão e ajustes de interface mobile, e expõe janelas de cota do opencode-go somente leitura para o dsh-pocket. Lê apenas rotas já expostas por conectores com sessão iniciada.",
+    "detail": "docs/DETAIL.md"
+  }
+}

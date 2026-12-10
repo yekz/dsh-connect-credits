@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { i18nPrelude } from './helpers/i18n.js'
 
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 
@@ -25,13 +26,13 @@ assert.ok(startAt > 0 && endAt > startAt, 'client.js 里找不到千问办公数
 
 const helpers =
   sliceFn('numberOrNull', 'function fmt') +
-  'var QWENWORK_SITES = [{ site: "cn", label: "千问办公", provider: "qwenwork" }, { site: "intl", label: "千问办公国际版", provider: "qwenwork-intl" }];\n' +
+  'var QWENWORK_SITES = [{ site: "cn", labelKey: "channel.qwenwork", provider: "qwenwork" }, { site: "intl", labelKey: "channel.qwenworkIntl", provider: "qwenwork-intl" }];\n' +
   'var QWENWORK_STATUS_URL = "/plugins/dsh-qwenwork-connect/status";\n'
 
 function makeHarness(fetchImpl) {
   const body = source.slice(startAt, endAt) + helpers +
     'return { readQwenWork, readQwenWorkSite, qwenWorkAccountName };'
-  return new Function('fetch', 'FETCH_TIMEOUT_MS', body)(fetchImpl, 10000)
+  return new Function('fetch', 'FETCH_TIMEOUT_MS', i18nPrelude() + body)(fetchImpl, 10000)
 }
 
 function okResponse(data) {
@@ -145,7 +146,7 @@ test('providerCredits 把 qwenwork 分组映射成模型分组头徽标数据', 
     sliceFn('providerCreditTitle', 'function providerCredits') +
     sliceFn('providerCredits', 'function applyProviderCredits')
   const { providerCredits } = new Function('SOURCES', 'OFM_CHANNELS',
-    helpersForCredits + 'return { providerCredits };')([], [])
+    i18nPrelude() + helpersForCredits + 'return { providerCredits };')([], [])
   const group = {
     key: 'qwenwork:cn', label: '千问办公', qwenwork: true, provider: 'qwenwork',
     blocks: [{ ok: true, accounts: [{ name: '张三', credits: 1234, expiringSoon: 0 }] }],

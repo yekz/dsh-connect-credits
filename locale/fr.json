@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Crédits des connecteurs",
+    "description": "Regroupe les crédits et les crédits expirant de WorkBuddy, Trae, Qoder, Doubao et du vivier de canaux de modèles gratuits dans un panneau latéral, groupés par canal et par compte ; ajoute des badges promo et les totaux de crédits par fournisseur au sélecteur de modèles, la coloration par mots-clés, une bande d’images de session et des ajustements d’interface mobile, et expose en lecture seule les fenêtres de quota opencode-go pour dsh-pocket. Lit uniquement les routes déjà exposées par les connecteurs connectés.",
+    "detail": "docs/DETAIL.md"
+  }
+}

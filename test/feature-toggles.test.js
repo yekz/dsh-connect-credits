@@ -90,7 +90,7 @@ test('package.json 与 client 模块都声明 slots inject（不能是 []）', (
 test('settings.section 注册积分总览，且用 settings.notice 桥接打开函数', () => {
   assert.match(source, /slots\.inject\('settings\.section'/)
   assert.match(source, /id: 'credits-overview'/)
-  assert.match(source, /label: function \(\) \{ return '积分总览'; \}/)
+  assert.match(source, /label: function \(\) \{ return t\('panel\.title'\); \}/)
   assert.match(source, /slots\.inject\('settings\.notice'/)
   // 齿轮按钮改为打开 DSH 设置页对应 section
   assert.match(source, /openDshSettings\('credits-overview'\)/)
@@ -108,7 +108,7 @@ test('面板齿轮不再打开旧浮层，旧设置窗口已删除', () => {
 // ── 瑞士网格定稿 + 插件状态 ─────────────────────────────────────
 test('设置页采用瑞士网格报头与编号分区', () => {
   assert.match(source, /dcc-set-masthead/)
-  assert.match(source, /dcc-set-mast-index' \}, '00 \/ 概览'/)
+  assert.match(source, /dcc-set-mast-index' \}, '00 \/ ' \+ t\('settings\.overview'\)/)
   assert.match(source, /dcc-set-section-no' \}, '01'\)/)
   assert.match(source, /dcc-set-section-no' \}, '02'\)/)
   // 词表只用一个输入框
@@ -116,7 +116,8 @@ test('设置页采用瑞士网格报头与编号分区', () => {
 })
 
 test('插件状态列出所有插件及英文原名，OpenCode Go 用 goQuota 判定', () => {
-  assert.match(source, /'dsh-opencode-go': 'OpenCode Go'/)
+  // 显示名收进 i18n 词典：这里是键，渲染时按当前语言取文案。
+  assert.match(source, /'dsh-opencode-go': 'plugin\.opencodeGo'/)
   assert.match(source, /dcc-set-plugin-id' \}, item\.entry/)
   assert.match(source, /if \(entry === 'dsh-opencode-go'\) \{ on = !!state\.goQuota; unknown = !state\.goQuota; \}/)
   // 设置页必须订阅积分快照，否则显示挂载时的旧状态
@@ -126,7 +127,7 @@ test('插件状态列出所有插件及英文原名，OpenCode Go 用 goQuota �
 test('00 概览里有 dsh-pocket-app 引导条', () => {
   assert.match(source, /dcc-set-pocket/)
   assert.match(source, /github\.com\/yekz\/dsh-pocket-app/)
-  assert.match(source, /把 DSH 装进口袋/)
+  assert.match(source, /t\('settings\.pocketTitle'\)/)
 })
 
 test('面板最大高度限制为 80vh，汇总区不再显示合计积分字样', () => {

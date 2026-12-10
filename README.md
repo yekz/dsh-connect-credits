@@ -4,6 +4,24 @@
 </h1>
 
 <p align="center">
+  <b>简体中文</b> ·
+  <a href="README.en.md">English</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.ko.md">한국어</a> ·
+  <a href="README.ru.md">Русский</a> ·
+  <a href="README.hi.md">हिन्दी</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="README.fr.md">Français</a> ·
+  <a href="README.ar.md">العربية</a> ·
+  <a href="README.bn.md">বাংলা</a> ·
+  <a href="README.pt.md">Português</a> ·
+  <a href="README.ur.md">اردو</a> ·
+  <a href="README.id.md">Bahasa Indonesia</a> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.tr.md">Türkçe</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/yekz/dsh-connect-credits/actions/workflows/ci.yml"><img src="https://github.com/yekz/dsh-connect-credits/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/v/dsh-connect-credits" alt="npm version"></a>
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/dm/dsh-connect-credits" alt="npm downloads"></a>
@@ -17,6 +35,8 @@
 > 鸡蛋领多了，最气的不是没领到，是太多账号渠道领了，过期了都不知道 🧺
 >
 > 一个独立的 DSH 插件。把 WorkBuddy、Trae、Qoder、豆包、千问办公等连接器账号的积分与临期积分，以及 dsh-opencode-go 的 5 小时 / 每周 / 每月三窗口额度，汇总到侧栏，一处看全。
+>
+> 界面文案支持 15 种语言，跟随 DSH 界面语言；设置页顶部可一键切换（中 / EN / 日 / 한 / RU …）。
 
 ## 功能亮点
 

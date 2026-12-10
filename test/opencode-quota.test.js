@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { i18nPrelude } from './helpers/i18n.js'
 
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 const START = 'var GO_QUOTA_WINDOWS'
@@ -11,7 +12,7 @@ const startAt = source.indexOf(START)
 const endAt = source.indexOf(END)
 assert.ok(startAt > 0 && endAt > startAt, 'client.js 里找不到三窗口额度解析函数')
 
-const harness = new Function(source.slice(startAt, endAt) + 'return { normalizeGoQuota, goQuotaFromResult };')
+const harness = new Function(i18nPrelude() + source.slice(startAt, endAt) + 'return { normalizeGoQuota, goQuotaFromResult };')
 const { normalizeGoQuota, goQuotaFromResult } = harness()
 
 const NOW = Date.parse('2026-12-02T02:00:00Z')
@@ -80,7 +81,7 @@ function fakeNode(tag, cls, text) {
     setAttribute(key, value) { this.attrs[key] = value }
   }
 }
-const renderHarness = new Function('make', 'GO_QUOTA_WINDOWS', source.slice(renderAt, renderEnd) + 'return { goQuotaNode };')
+  const renderHarness = new Function('make', 'GO_QUOTA_WINDOWS', i18nPrelude() + source.slice(renderAt, renderEnd) + 'return { goQuotaNode };')
 const { goQuotaNode } = renderHarness(fakeNode, ['rolling', 'weekly', 'monthly'].map(key => ({ key })))
 
 test('未装或读不到额度时整块不画', () => {

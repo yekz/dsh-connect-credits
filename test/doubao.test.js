@@ -9,6 +9,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { i18nPrelude } from './helpers/i18n.js'
 
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 
@@ -34,7 +35,7 @@ function makeHarness(fetchImpl) {
   const body = source.slice(startAt, endAt) +
     helpers +
     'return { readDoubao, doubaoProfileName };'
-  return new Function('fetch', 'FETCH_TIMEOUT_MS', body)(fetchImpl, 10000)
+  return new Function('fetch', 'FETCH_TIMEOUT_MS', i18nPrelude() + body)(fetchImpl, 10000)
 }
 
 function okResponse(data) {

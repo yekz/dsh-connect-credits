@@ -840,3 +840,47 @@ POST 给 Host，本机照旧先写 localStorage，所以 Host 不在/路由缺�
   `innerWidth/innerHeight` 都会变，像素值会跑到屏幕外，比例不会。
   存储键 `dsh-connect-credits:position`。
 - **夹取边界与拖拽算法必须一致**（都是 `innerWidth - width`、贴边不留白）。早期版本
+
+## 多语言（15 种）
+
+界面文案（设置页、积分面板、迷你卡、图片查看层、失败原因）全部收口在 `client.js`
+里 `// >>> dcc-i18n-catalog` 与 `// <<< dcc-i18n-catalog` 之间的单源块：173 个 key、
+15 种语言（zh / en / ja / ko / ru / hi / es / fr / ar / bn / pt / ur / id / de / tr）。
+渲染代码只调 `t('key', {占位符})`，不再出现用户可见的中文硬编码。
+
+语言**只跟随 DSH locale**，插件不保存独立偏好：
+
+- `ctx.locale.register('credits', I18N)` 注册 15 份词典；DSH 自带 ja/es/fr/de/ru/pt，
+  其余（ko/hi/ar/bn/ur/id/tr）在启动时用 `ctx.locale.addLanguage({ fallback: 'en' })` 补齐。
+- 当前语言由 `ctx.locale.getLocale().active` 读取；未支持的语言（例如意大利语）回退中文，
+  而不是英文——中文是母版，key 缺失时也回退中文。
+- 语言切换订阅 `ctx.locale.subscribe`：面板、模型行胶囊、取数时固化的失败原因会重画/刷新；
+  设置页自身用 `useState` + `subscribe` 跟随快照重渲染。
+
+### 页头一键切换
+
+设置页顶部（页头 3px 分割线之上的 `dcc-set-topbar`）是 15 个短标签，位置与
+`dsh-pocket-plugin` 设置页一致。短标签来自 `I18N_SHORT`（中 / EN / 日 / 한 / RU / HI …），
+`title` 与 `aria-label` 用 `I18N_LABELS` 的完整语言名；点击直接 `locale.setLocale(id)`，
+不写插件自己的 localStorage。当前语言加 `data-active="true"` 与 `aria-pressed`。
+
+### 长译文的版式护栏
+
+面板只有 264px，德语/俄语/葡萄牙语/印地语明显更长，所以：
+
+- 地域标签用短写 `region.cnShort` / `region.intlShort`（≤4 字符，完整名放 `title`），
+  `.dcc-tag` 固定 `max-width:52px` + 省略号，账号名与积分列不会被挤走。
+- 标题、列头、限流徽标都允许 `text-overflow:ellipsis`；页脚允许 `flex-wrap`。
+- 设置页语言栏允许换行，不折叠成下拉；15 项在窄屏分两行也保持一次点击。
+- 阿拉伯语/乌尔都语给面板挂 `dir="rtl"`；宿主本身没有 RTL 模式，所以只翻转插件自己的面板。
+
+### 市场元数据与翻译流程
+
+`locale/<lang>.json` 由 `npm run gen:locales` 从同一份单源生成，**禁手改**；
+改文案只改 `client.js` 的单源块，再跑生成脚本。`node tools/gen-locales.mjs --check` 与
+`test/i18n.test.js` 会拦住过期生成物。
+
+新增 key：先在 zh 与 en 都补上，再补其余 13 种；`test/i18n.test.js` 会校验键集合与
+占位符完全一致。新增语言：扩 `I18N_LOCALES` / `I18N_LABELS` / `I18N_SHORT`，补词典与
+`README.<lang>.md`，再跑生成脚本；`test/i18n-source.test.js` 校验 README 15 份互链与
+单源块唯一。

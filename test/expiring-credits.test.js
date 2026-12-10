@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { i18nPrelude } from './helpers/i18n.js'
 
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 
@@ -29,11 +30,11 @@ const endAt = source.indexOf(END, startAt)
 assert.ok(startAt > 0 && endAt > startAt, 'client.js 里找不到 buildGroups')
 
 // buildGroups() 是按 SOURCES 的顺序给 results 配对的，空数组等于一个分组都不建。
-const SOURCES = [{ channel: 'workbuddy', channelLabel: 'WorkBuddy', regionLabel: '国内' }]
+const SOURCES = [{ channel: 'workbuddy', channelLabel: 'WorkBuddy', regionCode: 'cn' }]
 
 function build(results, extraGroups) {
   const body = source.slice(startAt, endAt) + 'return { buildGroups };'
-  const factory = new Function('SOURCES', 'ACCOUNT_LEVEL_LIMITS', helpers + body)
+  const factory = new Function('SOURCES', 'ACCOUNT_LEVEL_LIMITS', i18nPrelude() + helpers + body)
   const api = factory(SOURCES, { 'out-of-credit': true, 'credential-rejected': true, 'account-restricted': true })
   return api.buildGroups(results, extraGroups)
 }

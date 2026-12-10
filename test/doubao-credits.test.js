@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { i18nPrelude } from './helpers/i18n.js'
 
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 
@@ -25,7 +26,7 @@ const helpers =
 
 const harness = new Function(
   'SOURCES', 'OFM_CHANNELS',
-  helpers + 'return { providerCredits };',
+  i18nPrelude() + helpers + 'return { providerCredits };',
 )([], [])
 
 function doubaoGroup(accounts, ok = true) {

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { i18nPrelude } from './helpers/i18n.js'
 
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 
@@ -33,7 +34,10 @@ test('usage 路由 404 标 missingPlugin，400（区域无效）不标', () => {
 
 test('channel-pack RPC 不可用时识别成渠道包没装', () => {
   assert.match(source, /missingPlugin: missing/)
-  assert.match(source, /宿主未提供连接服务\|not a function\|unknown method/)
+  // 缺连接服务改成内部 code 判定，不再拿译文做字符串匹配。
+  assert.match(source, /code: 'no-connection'/)
+  assert.match(source, /statuses\.code === 'no-connection'/)
+  assert.match(source, /not a function\|unknown method/)
 })
 
 test('刷新时收集缺依赖，并在交给 buildGroups 前把它们摘掉', () => {
@@ -51,12 +55,12 @@ test('面板不再显示插件安装提示（已移入设置页插件状态）',
 })
 
 test('addMissingPlugin 按 entry 去重（两区域同渠道只提示一次）', () => {
-  const code = slice('function missingPlugin(entry)', '// 每个渠道的每个区域')
+  const code = slice('function pluginLabel(entry)', '// 每个渠道的每个区域')
   const labels = {
-    'dsh-connect-workbuddy': 'WorkBuddy 连接器',
-    'dsh-connect-doubao': '豆包连接器',
+    'dsh-connect-workbuddy': 'plugin.workbuddy',
+    'dsh-connect-doubao': 'plugin.doubao',
   }
-  const { addMissingPlugin } = new Function('PLUGIN_LABELS', code + 'return { addMissingPlugin };')(labels)
+  const { addMissingPlugin } = new Function('PLUGIN_LABELS', i18nPrelude() + code + 'return { addMissingPlugin };')(labels)
   const list = []
   addMissingPlugin(list, 'dsh-connect-workbuddy')
   addMissingPlugin(list, 'dsh-connect-workbuddy')

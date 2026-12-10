@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.12.30';
+    var BUILD = '1.13.0';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -23,21 +23,2783 @@ window.__ModuleLoader__.load({
     var CREDITS_CACHE_KEY = 'dsh-connect-credits:cache';
     var POLL_MS = 120000;
     var FETCH_TIMEOUT_MS = 10000;
+    // ═══════════════════════════════════════════════════════════════════════
+    // i18n 单源：所有用户可见文案只在这里定义，语言只跟随 DSH locale。
+    // 工具与测试按下面两行标记切出本段（tools/gen-locales.mjs），标记不要改。
+    // >>> dcc-i18n-catalog
+    /** 注册给 DSH locale 的命名空间。 */
+    var I18N_NS = 'credits';
+    /** 插件完整支持的语言；顺序即设置页页头切换顺序。 */
+    var I18N_LOCALES = ["zh","en","ja","ko","ru","hi","es","fr","ar","bn","pt","ur","id","de","tr"];
+    /** 缺译文时回退的语言。 */
+    var I18N_FALLBACK = 'zh';
+    /** 从右往左书写的语言。 */
+    var I18N_RTL = ['ar', 'ur'];
+    /** 语言自身的名称（用该语言书写），用于 title / aria-label。 */
+    var I18N_LABELS = {
+      zh: "中文",
+      en: "English",
+      ja: "日本語",
+      ko: "한국어",
+      ru: "Русский",
+      hi: "हिन्दी",
+      es: "Español",
+      fr: "Français",
+      ar: "العربية",
+      bn: "বাংলা",
+      pt: "Português",
+      ur: "اردو",
+      id: "Bahasa Indonesia",
+      de: "Deutsch",
+      tr: "Türkçe",
+    };
+    /** 页头一键切换用的短标签。 */
+    var I18N_SHORT = {
+      zh: "中",
+      en: "EN",
+      ja: "日",
+      ko: "한",
+      ru: "RU",
+      hi: "HI",
+      es: "ES",
+      fr: "FR",
+      ar: "AR",
+      bn: "BN",
+      pt: "PT",
+      ur: "UR",
+      id: "ID",
+      de: "DE",
+      tr: "TR",
+    };
+    /** 当前 DSH locale 服务；apply() 注入，未注入时按中文渲染。 */
+    var localeRuntime = null;
+    /** 词典：locale -> 扁平 key。zh 是回退母版。 */
+    var I18N = {
+      zh: {
+        "channel.doubao": "豆包",
+        "channel.qwenwork": "千问办公",
+        "channel.qwenworkIntl": "千问办公国际版",
+        "goReset.in": "{countdown} 重置",
+        "goReset.now": "即将重置",
+        "host.account": "账号",
+        "host.accountAlt": "账户",
+        "host.collapseSidebar": "收起侧边栏",
+        "host.openSidebar": "打开侧边栏",
+        "host.right": "右侧",
+        "host.settings": "设置",
+        "image.close": "关闭",
+        "image.copied": "已复制图片",
+        "image.copy": "复制图片",
+        "image.copyFailed": "复制失败，可改用下载",
+        "image.download": "下载图片",
+        "image.downloadStarted": "已开始下载",
+        "image.insert": "插入输入框",
+        "image.insertFailed": "插入失败，可改用复制",
+        "image.insertRejected": "输入框这会儿不收图，稍后再试或先复制",
+        "image.inserted": "已插入输入框",
+        "image.next": "下一张",
+        "image.prev": "上一张",
+        "image.session": "会话图片",
+        "image.sessionN": "会话图片 {n}",
+        "limit.busyBusy": "轻微拥堵",
+        "limit.busyCongested": "极度拥堵",
+        "limit.busyTitle": "上游报的拥堵档位：{level}",
+        "limit.busyUnavailable": "不可用",
+        "limit.model": "这台模型：{model}",
+        "limit.modelBusy": "拥堵",
+        "limit.modelMany": "这台模型上 {n} 个账号都被限流",
+        "limit.modelManyUntil": "这台模型上 {n} 个账号都被限流，最早 {time} 恢复",
+        "limit.modelOne": "探测过的账号在这台模型上被限流",
+        "limit.modelOneUntil": "探测过的账号在这台模型上被限流，最早 {time} 恢复",
+        "limit.outOfCredit": "耗尽",
+        "limit.queue": "队列 {n}",
+        "limit.queued": "排队",
+        "limit.rateLimited": "限流",
+        "limit.resetAt": "{time} 重置（{countdown}后）",
+        "limit.sourceWide": "这个渠道的 {n} 个会员账号都不可用",
+        "limit.sourceWideUntil": "这个渠道的 {n} 个会员账号都不可用，最早 {time} 恢复",
+        "ofm.buddy": "WorkBuddy 国内版",
+        "ofm.qodercn": "Qoder 中国版",
+        "ofm.workbuddy": "WorkBuddy 国际版",
+        "org.alibaba": "阿里",
+        "org.bytedance": "字节",
+        "org.huawei": "华为云",
+        "org.iflytek": "讯飞",
+        "org.sensetime": "商汤",
+        "org.tencent": "腾讯",
+        "org.youdao": "有道",
+        "org.zhipu": "智谱",
+        "panel.accountsCount": "账号 {n}",
+        "panel.aria": "连接器积分总览",
+        "panel.colChannel": "渠道 · 账号",
+        "panel.colCredits": "积分",
+        "panel.colExpiring": "临期",
+        "panel.collapse": "收起",
+        "panel.credits": "积分",
+        "panel.currentAccount": "当前账号",
+        "panel.currentInUse": "当前使用中",
+        "panel.expand": "展开",
+        "panel.expandOverview": "展开积分总览",
+        "panel.expiringFull": "即将过期积分",
+        "panel.expiringShort": "临期",
+        "panel.expiringUnknown": "即将过期积分（连接器没给这个账号的临期读数）",
+        "panel.footPhone": "在手机上查看使用 ↗",
+        "panel.footUpdated": "更新 {time} · v{version}",
+        "panel.freeModel": "免模型渠道：{reason}",
+        "panel.freeModelUnavailable": "不可用",
+        "panel.gear": "积分总览设置",
+        "panel.goUpdated": "{time} 更新",
+        "panel.goUsed": "{label}已用 {percent}%",
+        "panel.groupAccounts": "{label} · 账号 {n}",
+        "panel.groupExpiring": "账号 {n} · 即将过期 {value}",
+        "panel.groupTotal": "账号 {n} · 合计 {value}",
+        "panel.limited": "限",
+        "panel.limitedAllHint": "当前被限流、拥堵或排队的账号 {n}（这些渠道已经没有可用账号）",
+        "panel.limitedCount": "{n} 限流",
+        "panel.limitedFor": "限{countdown}",
+        "panel.limitedGroup": "当前被限流或排队的账号 {n}",
+        "panel.limitedHint": "当前被限流、拥堵或排队的账号 {n}",
+        "panel.limitedTitle": "{label} · 被限流或排队的会员账号 {n}",
+        "panel.limitedTitleUntil": "{label} · 被限流或排队的会员账号 {n}，最早 {time} 解除",
+        "panel.loading": "正在读取",
+        "panel.loadingExpiring": "正在读取临期积分",
+        "panel.loadingGoQuota": "正在读取三窗口额度",
+        "panel.member": "会员账号",
+        "panel.mobileExpand": "点击展开积分明细",
+        "panel.monthlyHigh": "月度额度已用 {percent}%",
+        "panel.noAccounts": "没有读到账号",
+        "panel.noCredits": "还没有读到积分",
+        "panel.noExpiring": "没有临期积分",
+        "panel.notRead": "未读到",
+        "panel.notSelected": "未选中",
+        "panel.phone": "在手机上使用 DSH",
+        "panel.refresh": "刷新积分",
+        "panel.title": "积分总览",
+        "panel.totalExpiringAll": "全部渠道合计即将过期 {value}",
+        "panel.totalLoading": "正在读取",
+        "panel.unnamedAccount": "未命名账号",
+        "panel.usable": "可用{n}",
+        "panel.usableTitle": "{label} · 还能用的会员账号 {n}",
+        "plugin.doubao": "豆包连接器",
+        "plugin.freeModel": "免费模型渠道包",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Qoder 连接器",
+        "plugin.qwenwork": "千问办公连接器",
+        "plugin.trae": "Trae 连接器",
+        "plugin.workbuddy": "WorkBuddy 连接器",
+        "reason.balanceFailed": "余额读取失败",
+        "reason.balanceTimeout": "余额读取超时",
+        "reason.channelStatus": "渠道状态响应缺字段",
+        "reason.creditsUnavailable": "积分不可用",
+        "reason.doubaoMissing": "未安装豆包连接器（dsh-connect-doubao）",
+        "reason.exhausted": "可用额度已耗尽",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "未返回账号",
+        "reason.noConnection": "宿主未提供连接服务",
+        "reason.notRead": "未读取",
+        "reason.quotaReset": "额度 {time} 重置",
+        "reason.quotaUnavailable": "额度不可用",
+        "reason.qwenworkMissing": "未安装千问办公连接器（dsh-qwenwork-connect）",
+        "reason.readFailed": "读取失败",
+        "reason.rejected": "调用被拒绝",
+        "reason.signedOut": "未登录",
+        "reason.stale": "积分读数可能不是最新的",
+        "reason.statusUnavailable": "状态不可用",
+        "reason.timeout": "读取超时",
+        "reason.unreadable": "无法读取",
+        "region.cn": "国内",
+        "region.cnShort": "国内",
+        "region.intl": "国际",
+        "region.intlShort": "国际",
+        "settings.enable": "启用",
+        "settings.features": "功能开关",
+        "settings.footnote": "配置仅保存在本机 DSH · 桌面与手机共用同一份配置",
+        "settings.group": "第 {n} 组",
+        "settings.guide": "需要接入其他的连接器？把这个指南给你的 AI 看 ↗",
+        "settings.imageStrip": "会话图片条",
+        "settings.imageStripDesc": "在输入框上方并排显示当前会话产出的图片。",
+        "settings.introAfter": "，不会上传到任何服务。",
+        "settings.introBefore": "控制积分面板上的功能显示，以及模型列表里的关键词着色。设置保存在",
+        "settings.keyword": "模型关键词高亮",
+        "settings.keywordDesc": "按词表给模型列表里的模型名着色。",
+        "settings.keywordHint": "词表用逗号、换行或顿号分隔，不区分大小写；命中片段会在模型名里着色。桌面与手机共用同一份配置。",
+        "settings.keywordPlaceholder": "例如：flash, pro, 免费",
+        "settings.language": "语言",
+        "settings.local": "本机 DSH",
+        "settings.overview": "概览",
+        "settings.plugins": "插件状态",
+        "settings.pluginsHint": "积分数据来自下列插件。未安装时只隐藏对应渠道，不会报错。",
+        "settings.pluginsOff": "未安装",
+        "settings.pluginsOn": "已启用",
+        "settings.pluginsRead": "未读到",
+        "settings.pocketDesc": "dsh-pocket-app — 手机上无缝同步使用 DSH 与积分，设置一次两端生效。",
+        "settings.pocketTitle": "把 DSH 装进口袋",
+        "settings.wordCount": "{n} 个词",
+        "tag.discount": "{value} 折",
+        "tag.discountTitle": "闲时/活动折扣：按 {value} 折计费",
+        "tag.discountTitleWindow": "闲时/活动折扣：按 {value} 折计费（{window}）",
+        "tag.free": "免费",
+        "tag.freeTitle": "该模型当前按 0 倍率计费",
+        "tag.limitedDiscount": "限时 {value} 折",
+        "tag.offPeakDiscount": "闲时 {value} 折",
+        "tooltip.credits": "积分 {value}",
+        "tooltip.expiring": "即将过期 {value}",
+        "tooltip.expiringAmong": "其中 {value} 即将过期",
+        "tooltip.providerAccounts": "账号 {n}",
+        "window.monthly": "每月",
+        "window.rolling": "5 小时",
+        "window.weekly": "每周",
+      },
+      en: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work International",
+        "goReset.in": "Resets in {countdown}",
+        "goReset.now": "Resetting soon",
+        "host.account": "Account",
+        "host.accountAlt": "Profile",
+        "host.collapseSidebar": "Collapse sidebar",
+        "host.openSidebar": "Open sidebar",
+        "host.right": "right",
+        "host.settings": "Settings",
+        "image.close": "Close",
+        "image.copied": "Image copied",
+        "image.copy": "Copy image",
+        "image.copyFailed": "Copy failed, try downloading instead",
+        "image.download": "Download image",
+        "image.downloadStarted": "Download started",
+        "image.insert": "Insert into composer",
+        "image.insertFailed": "Insert failed, try copying instead",
+        "image.insertRejected": "The composer is not accepting images right now; retry later or copy instead",
+        "image.inserted": "Inserted into composer",
+        "image.next": "Next",
+        "image.prev": "Previous",
+        "image.session": "Session image",
+        "image.sessionN": "Session image {n}",
+        "limit.busyBusy": "Light congestion",
+        "limit.busyCongested": "Heavily congested",
+        "limit.busyTitle": "Upstream congestion level: {level}",
+        "limit.busyUnavailable": "Unavailable",
+        "limit.model": "this model: {model}",
+        "limit.modelBusy": "Congested",
+        "limit.modelMany": "All {n} accounts are rate-limited on this model",
+        "limit.modelManyUntil": "All {n} accounts are rate-limited on this model, earliest recovery {time}",
+        "limit.modelOne": "Probed accounts are rate-limited on this model",
+        "limit.modelOneUntil": "Probed accounts are rate-limited on this model, earliest recovery {time}",
+        "limit.outOfCredit": "Exhausted",
+        "limit.queue": "Queue {n}",
+        "limit.queued": "Queued",
+        "limit.rateLimited": "Rate limited",
+        "limit.resetAt": "resets {time} (in {countdown})",
+        "limit.sourceWide": "No member account on this channel is usable ({n})",
+        "limit.sourceWideUntil": "No member account on this channel is usable ({n}), earliest recovery {time}",
+        "ofm.buddy": "WorkBuddy (China)",
+        "ofm.qodercn": "Qoder (China)",
+        "ofm.workbuddy": "WorkBuddy (International)",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "Accounts: {n}",
+        "panel.aria": "Connector credits overview",
+        "panel.colChannel": "Channel · Account",
+        "panel.colCredits": "Credits",
+        "panel.colExpiring": "Expiring",
+        "panel.collapse": "Collapse",
+        "panel.credits": "Credits",
+        "panel.currentAccount": "Current account",
+        "panel.currentInUse": "In use",
+        "panel.expand": "Expand",
+        "panel.expandOverview": "Expand credits overview",
+        "panel.expiringFull": "Expiring credits",
+        "panel.expiringShort": "Expiring",
+        "panel.expiringUnknown": "Expiring credits (this account has no expiring reading)",
+        "panel.footPhone": "Use DSH on your phone ↗",
+        "panel.footUpdated": "Updated {time} · v{version}",
+        "panel.freeModel": "Free-model channels: {reason}",
+        "panel.freeModelUnavailable": "unavailable",
+        "panel.gear": "Credits overview settings",
+        "panel.goUpdated": "Updated {time}",
+        "panel.goUsed": "{label} used {percent}%",
+        "panel.groupAccounts": "{label} · Accounts: {n}",
+        "panel.groupExpiring": "Accounts: {n} · Expiring {value}",
+        "panel.groupTotal": "Accounts: {n} · Total {value}",
+        "panel.limited": "Lim",
+        "panel.limitedAllHint": "Limited, congested or queued accounts: {n} (no usable account on these channels)",
+        "panel.limitedCount": "{n} limited",
+        "panel.limitedFor": "Lim {countdown}",
+        "panel.limitedGroup": "Limited or queued accounts: {n}",
+        "panel.limitedHint": "Limited, congested or queued accounts: {n}",
+        "panel.limitedTitle": "{label} · limited or queued member accounts: {n}",
+        "panel.limitedTitleUntil": "{label} · limited or queued member accounts: {n}, earliest {time}",
+        "panel.loading": "Loading",
+        "panel.loadingExpiring": "Loading expiring credits",
+        "panel.loadingGoQuota": "Loading three-window quota",
+        "panel.member": "Member account",
+        "panel.mobileExpand": "Tap to expand credits",
+        "panel.monthlyHigh": "Monthly quota used {percent}%",
+        "panel.noAccounts": "No accounts found",
+        "panel.noCredits": "No credits yet",
+        "panel.noExpiring": "No expiring credits",
+        "panel.notRead": "Not read",
+        "panel.notSelected": "Not selected",
+        "panel.phone": "Use DSH on your phone",
+        "panel.refresh": "Refresh credits",
+        "panel.title": "Credits overview",
+        "panel.totalExpiringAll": "All channels expiring: {value}",
+        "panel.totalLoading": "Loading",
+        "panel.unnamedAccount": "Unnamed account",
+        "panel.usable": "Open {n}",
+        "panel.usableTitle": "{label} · open member accounts: {n}",
+        "plugin.doubao": "Doubao connector",
+        "plugin.freeModel": "Free-model channel pack",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Qoder connector",
+        "plugin.qwenwork": "Qwen Work connector",
+        "plugin.trae": "Trae connector",
+        "plugin.workbuddy": "WorkBuddy connector",
+        "reason.balanceFailed": "Balance read failed",
+        "reason.balanceTimeout": "Balance read timed out",
+        "reason.channelStatus": "Channel status response is missing fields",
+        "reason.creditsUnavailable": "Credits unavailable",
+        "reason.doubaoMissing": "Doubao connector not installed (dsh-connect-doubao)",
+        "reason.exhausted": "Available quota exhausted",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "No account returned",
+        "reason.noConnection": "Host connection service unavailable",
+        "reason.notRead": "Not read",
+        "reason.quotaReset": "Quota resets {time}",
+        "reason.quotaUnavailable": "Quota unavailable",
+        "reason.qwenworkMissing": "Qwen Work connector not installed (dsh-qwenwork-connect)",
+        "reason.readFailed": "Read failed",
+        "reason.rejected": "Call rejected",
+        "reason.signedOut": "Signed out",
+        "reason.stale": "Credit reading may be out of date",
+        "reason.statusUnavailable": "Status unavailable",
+        "reason.timeout": "Read timed out",
+        "reason.unreadable": "Unable to read",
+        "region.cn": "Mainland China",
+        "region.cnShort": "CN",
+        "region.intl": "International",
+        "region.intlShort": "INT",
+        "settings.enable": "Enable",
+        "settings.features": "Features",
+        "settings.footnote": "Stored on this machine only · desktop and phone share one configuration",
+        "settings.group": "Group {n}",
+        "settings.guide": "Need another connector? Show this guide to your AI ↗",
+        "settings.imageStrip": "Session image strip",
+        "settings.imageStripDesc": "Shows images produced in this session above the composer, side by side.",
+        "settings.introAfter": "and never uploaded.",
+        "settings.introBefore": "Controls which panel features are shown and the keyword coloring in the model list. Settings are stored on",
+        "settings.keyword": "Model keyword highlighting",
+        "settings.keywordDesc": "Colors model names in the model list by your keyword lists.",
+        "settings.keywordHint": "Separate words with commas, newlines or the Chinese enumeration comma; matching is case-insensitive and matches are colored in model names. Desktop and phone share one configuration.",
+        "settings.keywordPlaceholder": "e.g. flash, pro, free",
+        "settings.language": "Language",
+        "settings.local": "this machine",
+        "settings.overview": "Overview",
+        "settings.plugins": "Plugin status",
+        "settings.pluginsHint": "Credits come from the plugins below. Missing ones only hide their channels; no errors are raised.",
+        "settings.pluginsOff": "Not installed",
+        "settings.pluginsOn": "Enabled",
+        "settings.pluginsRead": "Not read",
+        "settings.pocketDesc": "dsh-pocket-app — sync DSH and credits to your phone; set it once for both ends.",
+        "settings.pocketTitle": "Put DSH in your pocket",
+        "settings.wordCount": "Words: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "Off-peak/promo discount: {value}",
+        "tag.discountTitleWindow": "Off-peak/promo discount: {value} ({window})",
+        "tag.free": "Free",
+        "tag.freeTitle": "This model is billed at 0× right now",
+        "tag.limitedDiscount": "Limited-time {value}",
+        "tag.offPeakDiscount": "Off-peak {value}",
+        "tooltip.credits": "Credits {value}",
+        "tooltip.expiring": "Expiring {value}",
+        "tooltip.expiringAmong": "{value} of it expiring",
+        "tooltip.providerAccounts": "Accounts: {n}",
+        "window.monthly": "Monthly",
+        "window.rolling": "5 hours",
+        "window.weekly": "Weekly",
+      },
+      ja: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work International",
+        "goReset.in": "{countdown}後にリセット",
+        "goReset.now": "まもなくリセット",
+        "host.account": "アカウント",
+        "host.accountAlt": "プロフィール",
+        "host.collapseSidebar": "サイドバーを折りたたむ",
+        "host.openSidebar": "サイドバーを開く",
+        "host.right": "右",
+        "host.settings": "設定",
+        "image.close": "閉じる",
+        "image.copied": "画像をコピーしました",
+        "image.copy": "画像をコピー",
+        "image.copyFailed": "コピーに失敗しました。ダウンロードをお試しください",
+        "image.download": "画像をダウンロード",
+        "image.downloadStarted": "ダウンロードを開始しました",
+        "image.insert": "入力欄に挿入",
+        "image.insertFailed": "挿入に失敗しました。コピーをお試しください",
+        "image.insertRejected": "入力欄は現在画像を受け付けません。後で再試行するか、コピーしてください",
+        "image.inserted": "入力欄に挿入しました",
+        "image.next": "次へ",
+        "image.prev": "前へ",
+        "image.session": "セッション画像",
+        "image.sessionN": "セッション画像 {n}",
+        "limit.busyBusy": "やや混雑",
+        "limit.busyCongested": "非常に混雑",
+        "limit.busyTitle": "上流の混雑レベル：{level}",
+        "limit.busyUnavailable": "利用不可",
+        "limit.model": "このモデル：{model}",
+        "limit.modelBusy": "混雑",
+        "limit.modelMany": "このモデルでは {n} アカウントすべてがレート制限中",
+        "limit.modelManyUntil": "このモデルでは {n} アカウントすべてがレート制限中、最短 {time} に復旧",
+        "limit.modelOne": "確認済みのアカウントがこのモデルでレート制限中",
+        "limit.modelOneUntil": "確認済みのアカウントがこのモデルでレート制限中、最短 {time} に復旧",
+        "limit.outOfCredit": "使い切り",
+        "limit.queue": "キュー {n}",
+        "limit.queued": "待機中",
+        "limit.rateLimited": "レート制限",
+        "limit.resetAt": "{time} にリセット（{countdown}後）",
+        "limit.sourceWide": "このチャネルの会員アカウントはすべて利用不可（{n}）",
+        "limit.sourceWideUntil": "このチャネルの会員アカウントはすべて利用不可（{n}）、最短 {time} に復旧",
+        "ofm.buddy": "WorkBuddy（中国版）",
+        "ofm.qodercn": "Qoder（中国版）",
+        "ofm.workbuddy": "WorkBuddy（国際版）",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "アカウント: {n}",
+        "panel.aria": "コネクターのクレジット概要",
+        "panel.colChannel": "チャネル・アカウント",
+        "panel.colCredits": "クレジット",
+        "panel.colExpiring": "期限間近",
+        "panel.collapse": "折りたたむ",
+        "panel.credits": "クレジット",
+        "panel.currentAccount": "現在のアカウント",
+        "panel.currentInUse": "使用中",
+        "panel.expand": "展開",
+        "panel.expandOverview": "クレジット概要を展開",
+        "panel.expiringFull": "失効間近のクレジット",
+        "panel.expiringShort": "期限間近",
+        "panel.expiringUnknown": "失効間近のクレジット（このアカウントの失効データなし）",
+        "panel.footPhone": "スマホで DSH を使う ↗",
+        "panel.footUpdated": "更新 {time} · v{version}",
+        "panel.freeModel": "無料モデルチャネル：{reason}",
+        "panel.freeModelUnavailable": "利用不可",
+        "panel.gear": "クレジット概要の設定",
+        "panel.goUpdated": "{time} 更新",
+        "panel.goUsed": "{label} 使用率 {percent}%",
+        "panel.groupAccounts": "{label} · アカウント: {n}",
+        "panel.groupExpiring": "アカウント: {n} · 期限間近 {value}",
+        "panel.groupTotal": "アカウント: {n} · 合計 {value}",
+        "panel.limited": "制限",
+        "panel.limitedAllHint": "制限中・混雑・待機のアカウント: {n}（これらのチャネルに使えるアカウントなし）",
+        "panel.limitedCount": "{n} 制限",
+        "panel.limitedFor": "制限 {countdown}",
+        "panel.limitedGroup": "制限中または待機中のアカウント: {n}",
+        "panel.limitedHint": "制限中・混雑・待機のアカウント: {n}",
+        "panel.limitedTitle": "{label} · 制限または待機中の会員アカウント: {n}",
+        "panel.limitedTitleUntil": "{label} · 制限または待機中の会員アカウント: {n}、最短 {time}",
+        "panel.loading": "読み込み中",
+        "panel.loadingExpiring": "失効間近のクレジットを読み込み中",
+        "panel.loadingGoQuota": "3 つの枠のクォータを読み込み中",
+        "panel.member": "会員アカウント",
+        "panel.mobileExpand": "タップしてクレジットを表示",
+        "panel.monthlyHigh": "月間クォータ使用率 {percent}%",
+        "panel.noAccounts": "アカウントなし",
+        "panel.noCredits": "クレジットなし",
+        "panel.noExpiring": "失効間近のクレジットなし",
+        "panel.notRead": "未取得",
+        "panel.notSelected": "未選択",
+        "panel.phone": "スマホで DSH を使う",
+        "panel.refresh": "クレジットを更新",
+        "panel.title": "クレジット概要",
+        "panel.totalExpiringAll": "全チャネルの失効間近合計: {value}",
+        "panel.totalLoading": "読み込み中",
+        "panel.unnamedAccount": "名称未設定のアカウント",
+        "panel.usable": "可用 {n}",
+        "panel.usableTitle": "{label} · 利用可能な会員アカウント: {n}",
+        "plugin.doubao": "Doubao コネクター",
+        "plugin.freeModel": "無料モデルチャネルパック",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Qoder コネクター",
+        "plugin.qwenwork": "Qwen Work コネクター",
+        "plugin.trae": "Trae コネクター",
+        "plugin.workbuddy": "WorkBuddy コネクター",
+        "reason.balanceFailed": "残高の取得に失敗",
+        "reason.balanceTimeout": "残高の取得がタイムアウト",
+        "reason.channelStatus": "チャネル状態の応答に項目が不足",
+        "reason.creditsUnavailable": "クレジットは利用不可",
+        "reason.doubaoMissing": "Doubao コネクター未インストール（dsh-connect-doubao）",
+        "reason.exhausted": "利用可能なクォータを使い切り",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "アカウントが返されない",
+        "reason.noConnection": "ホストの接続サービスが利用不可",
+        "reason.notRead": "未取得",
+        "reason.quotaReset": "クォータは {time} にリセット",
+        "reason.quotaUnavailable": "クォータは利用不可",
+        "reason.qwenworkMissing": "Qwen Work コネクター未インストール（dsh-qwenwork-connect）",
+        "reason.readFailed": "取得に失敗",
+        "reason.rejected": "呼び出しが拒否された",
+        "reason.signedOut": "未ログイン",
+        "reason.stale": "クレジットの値が最新でない可能性",
+        "reason.statusUnavailable": "ステータスは利用不可",
+        "reason.timeout": "取得がタイムアウト",
+        "reason.unreadable": "読み取れません",
+        "region.cn": "中国本土",
+        "region.cnShort": "中国",
+        "region.intl": "海外",
+        "region.intlShort": "海外",
+        "settings.enable": "有効化",
+        "settings.features": "機能",
+        "settings.footnote": "この端末にのみ保存 · デスクトップとスマホで同じ設定を共有",
+        "settings.group": "グループ {n}",
+        "settings.guide": "別のコネクターが必要ですか？このガイドを AI に見せてください ↗",
+        "settings.imageStrip": "セッション画像バー",
+        "settings.imageStripDesc": "このセッションで生成された画像を入力欄の上に並べて表示します。",
+        "settings.introAfter": "にのみ保存され、アップロードされません。",
+        "settings.introBefore": "パネルの表示機能とモデル一覧のキーワード着色を制御します。設定は",
+        "settings.keyword": "モデルキーワードのハイライト",
+        "settings.keywordDesc": "キーワード一覧に従ってモデル一覧のモデル名を着色します。",
+        "settings.keywordHint": "キーワードはカンマ、改行、読点で区切ります。大文字と小文字は区別せず、一致した部分がモデル名の中で着色されます。デスクトップとスマホで同じ設定を共有します。",
+        "settings.keywordPlaceholder": "例: flash, pro, free",
+        "settings.language": "言語",
+        "settings.local": "この端末",
+        "settings.overview": "概要",
+        "settings.plugins": "プラグインの状態",
+        "settings.pluginsHint": "クレジットは以下のプラグインから取得します。未導入のものは対応チャネルを隠すだけで、エラーにはなりません。",
+        "settings.pluginsOff": "未インストール",
+        "settings.pluginsOn": "有効",
+        "settings.pluginsRead": "未取得",
+        "settings.pocketDesc": "dsh-pocket-app — DSH とクレジットをスマホに同期。一度設定すれば両端に反映されます。",
+        "settings.pocketTitle": "DSH をポケットに",
+        "settings.wordCount": "語数: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "閑散時間/キャンペーン割引: {value}",
+        "tag.discountTitleWindow": "閑散時間/キャンペーン割引: {value}（{window}）",
+        "tag.free": "無料",
+        "tag.freeTitle": "このモデルは現在 0 倍で課金されます",
+        "tag.limitedDiscount": "期間限定 {value}",
+        "tag.offPeakDiscount": "閑散時間 {value}",
+        "tooltip.credits": "クレジット {value}",
+        "tooltip.expiring": "期限間近 {value}",
+        "tooltip.expiringAmong": "うち {value} が期限間近",
+        "tooltip.providerAccounts": "アカウント: {n}",
+        "window.monthly": "月間",
+        "window.rolling": "5 時間",
+        "window.weekly": "週間",
+      },
+      ko: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work International",
+        "goReset.in": "{countdown} 후 재설정",
+        "goReset.now": "곧 재설정",
+        "host.account": "계정",
+        "host.accountAlt": "프로필",
+        "host.collapseSidebar": "사이드바 접기",
+        "host.openSidebar": "사이드바 열기",
+        "host.right": "오른쪽",
+        "host.settings": "설정",
+        "image.close": "닫기",
+        "image.copied": "이미지 복사됨",
+        "image.copy": "이미지 복사",
+        "image.copyFailed": "복사하지 못했습니다. 대신 다운로드해 보세요",
+        "image.download": "이미지 다운로드",
+        "image.downloadStarted": "다운로드 시작됨",
+        "image.insert": "입력창에 삽입",
+        "image.insertFailed": "삽입하지 못했습니다. 대신 복사해 보세요",
+        "image.insertRejected": "지금은 입력창에서 이미지를 받지 않습니다. 나중에 다시 시도하거나 복사하세요",
+        "image.inserted": "입력창에 삽입됨",
+        "image.next": "다음",
+        "image.prev": "이전",
+        "image.session": "세션 이미지",
+        "image.sessionN": "세션 이미지 {n}",
+        "limit.busyBusy": "약간 혼잡",
+        "limit.busyCongested": "매우 혼잡",
+        "limit.busyTitle": "업스트림 혼잡도: {level}",
+        "limit.busyUnavailable": "사용 불가",
+        "limit.model": "이 모델: {model}",
+        "limit.modelBusy": "혼잡",
+        "limit.modelMany": "이 모델에서 계정 {n}개가 모두 속도 제한 중",
+        "limit.modelManyUntil": "이 모델에서 계정 {n}개가 모두 속도 제한 중, 최단 {time} 복구",
+        "limit.modelOne": "확인한 계정이 이 모델에서 속도 제한 중",
+        "limit.modelOneUntil": "확인한 계정이 이 모델에서 속도 제한 중, 최단 {time} 복구",
+        "limit.outOfCredit": "소진됨",
+        "limit.queue": "대기열 {n}",
+        "limit.queued": "대기 중",
+        "limit.rateLimited": "속도 제한",
+        "limit.resetAt": "{time} 재설정 ({countdown} 후)",
+        "limit.sourceWide": "이 채널의 멤버 계정을 모두 사용할 수 없음 ({n})",
+        "limit.sourceWideUntil": "이 채널의 멤버 계정을 모두 사용할 수 없음 ({n}), 최단 {time} 복구",
+        "ofm.buddy": "WorkBuddy (중국)",
+        "ofm.qodercn": "Qoder (중국)",
+        "ofm.workbuddy": "WorkBuddy (국제)",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "계정: {n}",
+        "panel.aria": "커넥터 크레딧 개요",
+        "panel.colChannel": "채널 · 계정",
+        "panel.colCredits": "크레딧",
+        "panel.colExpiring": "만료 예정",
+        "panel.collapse": "접기",
+        "panel.credits": "크레딧",
+        "panel.currentAccount": "현재 계정",
+        "panel.currentInUse": "사용 중",
+        "panel.expand": "펼치기",
+        "panel.expandOverview": "크레딧 개요 펼치기",
+        "panel.expiringFull": "만료 예정 크레딧",
+        "panel.expiringShort": "만료 예정",
+        "panel.expiringUnknown": "만료 예정 크레딧 (이 계정의 만료 데이터 없음)",
+        "panel.footPhone": "휴대폰에서 DSH 사용 ↗",
+        "panel.footUpdated": "업데이트 {time} · v{version}",
+        "panel.freeModel": "무료 모델 채널: {reason}",
+        "panel.freeModelUnavailable": "사용 불가",
+        "panel.gear": "크레딧 개요 설정",
+        "panel.goUpdated": "{time} 업데이트",
+        "panel.goUsed": "{label} 사용 {percent}%",
+        "panel.groupAccounts": "{label} · 계정: {n}",
+        "panel.groupExpiring": "계정: {n} · 만료 예정 {value}",
+        "panel.groupTotal": "계정: {n} · 합계 {value}",
+        "panel.limited": "제한",
+        "panel.limitedAllHint": "제한·혼잡·대기 중인 계정: {n} (이 채널에 사용 가능한 계정 없음)",
+        "panel.limitedCount": "{n} 제한",
+        "panel.limitedFor": "제한 {countdown}",
+        "panel.limitedGroup": "제한 또는 대기 중인 계정: {n}",
+        "panel.limitedHint": "제한·혼잡·대기 중인 계정: {n}",
+        "panel.limitedTitle": "{label} · 제한 또는 대기 중인 멤버 계정: {n}",
+        "panel.limitedTitleUntil": "{label} · 제한 또는 대기 중인 멤버 계정: {n}, 최단 {time}",
+        "panel.loading": "불러오는 중",
+        "panel.loadingExpiring": "만료 예정 크레딧 불러오는 중",
+        "panel.loadingGoQuota": "세 구간 할당량 불러오는 중",
+        "panel.member": "멤버 계정",
+        "panel.mobileExpand": "탭하여 크레딧 펼치기",
+        "panel.monthlyHigh": "월간 할당량 사용 {percent}%",
+        "panel.noAccounts": "계정 없음",
+        "panel.noCredits": "크레딧 없음",
+        "panel.noExpiring": "만료 예정 크레딧 없음",
+        "panel.notRead": "읽지 못함",
+        "panel.notSelected": "선택 안 됨",
+        "panel.phone": "휴대폰에서 DSH 사용",
+        "panel.refresh": "크레딧 새로고침",
+        "panel.title": "크레딧 개요",
+        "panel.totalExpiringAll": "전체 채널 만료 예정: {value}",
+        "panel.totalLoading": "불러오는 중",
+        "panel.unnamedAccount": "이름 없는 계정",
+        "panel.usable": "사용 가능 {n}",
+        "panel.usableTitle": "{label} · 사용 가능한 멤버 계정: {n}",
+        "plugin.doubao": "Doubao 커넥터",
+        "plugin.freeModel": "무료 모델 채널 팩",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Qoder 커넥터",
+        "plugin.qwenwork": "Qwen Work 커넥터",
+        "plugin.trae": "Trae 커넥터",
+        "plugin.workbuddy": "WorkBuddy 커넥터",
+        "reason.balanceFailed": "잔액을 읽지 못함",
+        "reason.balanceTimeout": "잔액 읽기 시간 초과",
+        "reason.channelStatus": "채널 상태 응답에 필드가 없음",
+        "reason.creditsUnavailable": "크레딧 사용 불가",
+        "reason.doubaoMissing": "Doubao 커넥터 미설치 (dsh-connect-doubao)",
+        "reason.exhausted": "사용 가능한 할당량 소진",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "반환된 계정 없음",
+        "reason.noConnection": "호스트 연결 서비스 사용 불가",
+        "reason.notRead": "읽지 않음",
+        "reason.quotaReset": "할당량 {time} 재설정",
+        "reason.quotaUnavailable": "할당량 사용 불가",
+        "reason.qwenworkMissing": "Qwen Work 커넥터 미설치 (dsh-qwenwork-connect)",
+        "reason.readFailed": "읽기 실패",
+        "reason.rejected": "호출 거부됨",
+        "reason.signedOut": "로그아웃됨",
+        "reason.stale": "크레딧 값이 최신이 아닐 수 있음",
+        "reason.statusUnavailable": "상태 사용 불가",
+        "reason.timeout": "읽기 시간 초과",
+        "reason.unreadable": "읽을 수 없음",
+        "region.cn": "중국 본토",
+        "region.cnShort": "중국",
+        "region.intl": "해외",
+        "region.intlShort": "해외",
+        "settings.enable": "사용",
+        "settings.features": "기능",
+        "settings.footnote": "이 기기에만 저장 · 데스크톱과 휴대폰이 같은 설정 공유",
+        "settings.group": "그룹 {n}",
+        "settings.guide": "다른 커넥터가 필요하신가요? 이 가이드를 AI에게 보여 주세요 ↗",
+        "settings.imageStrip": "세션 이미지 바",
+        "settings.imageStripDesc": "이 세션에서 생성된 이미지를 입력창 위에 나란히 표시합니다.",
+        "settings.introAfter": "에만 저장되며 업로드되지 않습니다.",
+        "settings.introBefore": "패널 기능 표시와 모델 목록의 키워드 색상을 제어합니다. 설정은",
+        "settings.keyword": "모델 키워드 강조",
+        "settings.keywordDesc": "키워드 목록에 따라 모델 목록의 모델 이름에 색을 입힙니다.",
+        "settings.keywordHint": "키워드는 쉼표, 줄바꿈, 가운뎃점으로 구분합니다. 대소문자를 구분하지 않으며 일치하는 부분이 모델 이름에 색칠됩니다. 데스크톱과 휴대폰이 같은 설정을 공유합니다.",
+        "settings.keywordPlaceholder": "예: flash, pro, free",
+        "settings.language": "언어",
+        "settings.local": "이 기기",
+        "settings.overview": "개요",
+        "settings.plugins": "플러그인 상태",
+        "settings.pluginsHint": "크레딧은 아래 플러그인에서 가져옵니다. 없는 플러그인은 해당 채널만 숨기며 오류는 발생하지 않습니다.",
+        "settings.pluginsOff": "미설치",
+        "settings.pluginsOn": "사용 중",
+        "settings.pluginsRead": "읽지 못함",
+        "settings.pocketDesc": "dsh-pocket-app — DSH와 크레딧을 휴대폰으로 동기화하고, 한 번만 설정하면 양쪽에 적용됩니다.",
+        "settings.pocketTitle": "DSH를 주머니에",
+        "settings.wordCount": "단어: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "한가한 시간/이벤트 할인: {value}",
+        "tag.discountTitleWindow": "한가한 시간/이벤트 할인: {value} ({window})",
+        "tag.free": "무료",
+        "tag.freeTitle": "이 모델은 현재 0배로 과금됩니다",
+        "tag.limitedDiscount": "기간 한정 {value}",
+        "tag.offPeakDiscount": "한가한 시간 {value}",
+        "tooltip.credits": "크레딧 {value}",
+        "tooltip.expiring": "만료 예정 {value}",
+        "tooltip.expiringAmong": "그중 {value} 만료 예정",
+        "tooltip.providerAccounts": "계정: {n}",
+        "window.monthly": "월간",
+        "window.rolling": "5시간",
+        "window.weekly": "주간",
+      },
+      ru: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work International",
+        "goReset.in": "Сброс через {countdown}",
+        "goReset.now": "Скоро сброс",
+        "host.account": "Аккаунт",
+        "host.accountAlt": "Профиль",
+        "host.collapseSidebar": "Свернуть боковую панель",
+        "host.openSidebar": "Открыть боковую панель",
+        "host.right": "справа",
+        "host.settings": "Настройки",
+        "image.close": "Закрыть",
+        "image.copied": "Изображение скопировано",
+        "image.copy": "Копировать изображение",
+        "image.copyFailed": "Не удалось скопировать. Попробуйте скачать",
+        "image.download": "Скачать изображение",
+        "image.downloadStarted": "Загрузка начата",
+        "image.insert": "Вставить в поле ввода",
+        "image.insertFailed": "Не удалось вставить. Попробуйте скопировать",
+        "image.insertRejected": "Поле ввода сейчас не принимает изображения. Повторите позже или скопируйте",
+        "image.inserted": "Вставлено в поле ввода",
+        "image.next": "Следующее",
+        "image.prev": "Предыдущее",
+        "image.session": "Изображение сессии",
+        "image.sessionN": "Изображение сессии {n}",
+        "limit.busyBusy": "Слабая перегрузка",
+        "limit.busyCongested": "Сильная перегрузка",
+        "limit.busyTitle": "Перегрузка апстрима: {level}",
+        "limit.busyUnavailable": "Недоступно",
+        "limit.model": "эта модель: {model}",
+        "limit.modelBusy": "Перегрузка",
+        "limit.modelMany": "Все аккаунты ({n}) с ограничением на этой модели",
+        "limit.modelManyUntil": "Все аккаунты ({n}) с ограничением на этой модели, ближайшее восстановление {time}",
+        "limit.modelOne": "Проверенные аккаунты с ограничением на этой модели",
+        "limit.modelOneUntil": "Проверенные аккаунты с ограничением на этой модели, ближайшее восстановление {time}",
+        "limit.outOfCredit": "Исчерпано",
+        "limit.queue": "Очередь {n}",
+        "limit.queued": "В очереди",
+        "limit.rateLimited": "Ограничено",
+        "limit.resetAt": "сброс {time} (через {countdown})",
+        "limit.sourceWide": "Нет доступных аккаунтов участника на этом канале ({n})",
+        "limit.sourceWideUntil": "Нет доступных аккаунтов участника на этом канале ({n}), ближайшее восстановление {time}",
+        "ofm.buddy": "WorkBuddy (Китай)",
+        "ofm.qodercn": "Qoder (Китай)",
+        "ofm.workbuddy": "WorkBuddy (Международный)",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "Аккаунты: {n}",
+        "panel.aria": "Обзор кредитов коннекторов",
+        "panel.colChannel": "Канал · Аккаунт",
+        "panel.colCredits": "Кредиты",
+        "panel.colExpiring": "Истекают",
+        "panel.collapse": "Свернуть",
+        "panel.credits": "Кредиты",
+        "panel.currentAccount": "Текущий аккаунт",
+        "panel.currentInUse": "Используется",
+        "panel.expand": "Развернуть",
+        "panel.expandOverview": "Развернуть обзор кредитов",
+        "panel.expiringFull": "Истекающие кредиты",
+        "panel.expiringShort": "Истекают",
+        "panel.expiringUnknown": "Истекающие кредиты (для этого аккаунта нет данных об истечении)",
+        "panel.footPhone": "DSH на телефоне ↗",
+        "panel.footUpdated": "Обновлено {time} · v{version}",
+        "panel.freeModel": "Каналы бесплатных моделей: {reason}",
+        "panel.freeModelUnavailable": "недоступно",
+        "panel.gear": "Настройки обзора кредитов",
+        "panel.goUpdated": "Обновлено {time}",
+        "panel.goUsed": "{label}: использовано {percent}%",
+        "panel.groupAccounts": "{label} · Аккаунты: {n}",
+        "panel.groupExpiring": "Аккаунты: {n} · Истекают {value}",
+        "panel.groupTotal": "Аккаунты: {n} · Всего {value}",
+        "panel.limited": "Огр.",
+        "panel.limitedAllHint": "Аккаунты с ограничением, перегрузкой или в очереди: {n} (на этих каналах нет доступных аккаунтов)",
+        "panel.limitedCount": "{n} огр.",
+        "panel.limitedFor": "Огр. {countdown}",
+        "panel.limitedGroup": "Аккаунты с ограничением или в очереди: {n}",
+        "panel.limitedHint": "Аккаунты с ограничением, перегрузкой или в очереди: {n}",
+        "panel.limitedTitle": "{label} · аккаунты участника с ограничением или в очереди: {n}",
+        "panel.limitedTitleUntil": "{label} · аккаунты участника с ограничением или в очереди: {n}, ближайшее {time}",
+        "panel.loading": "Загрузка",
+        "panel.loadingExpiring": "Загрузка истекающих кредитов",
+        "panel.loadingGoQuota": "Загрузка квоты по трём окнам",
+        "panel.member": "Аккаунт участника",
+        "panel.mobileExpand": "Нажмите, чтобы развернуть кредиты",
+        "panel.monthlyHigh": "Месячная квота использована на {percent}%",
+        "panel.noAccounts": "Аккаунты не найдены",
+        "panel.noCredits": "Кредитов пока нет",
+        "panel.noExpiring": "Нет истекающих кредитов",
+        "panel.notRead": "Не прочитано",
+        "panel.notSelected": "Не выбрано",
+        "panel.phone": "DSH на телефоне",
+        "panel.refresh": "Обновить кредиты",
+        "panel.title": "Обзор кредитов",
+        "panel.totalExpiringAll": "Истекают по всем каналам: {value}",
+        "panel.totalLoading": "Загрузка",
+        "panel.unnamedAccount": "Аккаунт без имени",
+        "panel.usable": "Доступно {n}",
+        "panel.usableTitle": "{label} · доступные аккаунты участника: {n}",
+        "plugin.doubao": "Коннектор Doubao",
+        "plugin.freeModel": "Пакет каналов бесплатных моделей",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Коннектор Qoder",
+        "plugin.qwenwork": "Коннектор Qwen Work",
+        "plugin.trae": "Коннектор Trae",
+        "plugin.workbuddy": "Коннектор WorkBuddy",
+        "reason.balanceFailed": "Не удалось прочитать баланс",
+        "reason.balanceTimeout": "Таймаут чтения баланса",
+        "reason.channelStatus": "В ответе о состоянии канала не хватает полей",
+        "reason.creditsUnavailable": "Кредиты недоступны",
+        "reason.doubaoMissing": "Коннектор Doubao не установлен (dsh-connect-doubao)",
+        "reason.exhausted": "Доступная квота исчерпана",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "Аккаунт не получен",
+        "reason.noConnection": "Служба подключения хоста недоступна",
+        "reason.notRead": "Не прочитано",
+        "reason.quotaReset": "Квота сбросится {time}",
+        "reason.quotaUnavailable": "Квота недоступна",
+        "reason.qwenworkMissing": "Коннектор Qwen Work не установлен (dsh-qwenwork-connect)",
+        "reason.readFailed": "Ошибка чтения",
+        "reason.rejected": "Вызов отклонён",
+        "reason.signedOut": "Вход не выполнен",
+        "reason.stale": "Данные о кредитах могли устареть",
+        "reason.statusUnavailable": "Статус недоступен",
+        "reason.timeout": "Таймаут чтения",
+        "reason.unreadable": "Не удаётся прочитать",
+        "region.cn": "Материковый Китай",
+        "region.cnShort": "КНР",
+        "region.intl": "Международный",
+        "region.intlShort": "INT",
+        "settings.enable": "Включить",
+        "settings.features": "Функции",
+        "settings.footnote": "Хранится только на этом устройстве · компьютер и телефон используют одну конфигурацию",
+        "settings.group": "Группа {n}",
+        "settings.guide": "Нужен другой коннектор? Покажите это руководство своему ИИ ↗",
+        "settings.imageStrip": "Полоса изображений сессии",
+        "settings.imageStripDesc": "Показывает изображения из этой сессии над полем ввода, рядом друг с другом.",
+        "settings.introAfter": "и никуда не отправляются.",
+        "settings.introBefore": "Управляет отображением функций панели и подсветкой ключевых слов в списке моделей. Настройки хранятся на",
+        "settings.keyword": "Подсветка ключевых слов моделей",
+        "settings.keywordDesc": "Окрашивает названия моделей в списке по вашим спискам ключевых слов.",
+        "settings.keywordHint": "Разделяйте слова запятыми или переводами строк; регистр не учитывается, совпадения подсвечиваются в названиях моделей. Компьютер и телефон используют одну конфигурацию.",
+        "settings.keywordPlaceholder": "например: flash, pro, free",
+        "settings.language": "Язык",
+        "settings.local": "этом устройстве",
+        "settings.overview": "Обзор",
+        "settings.plugins": "Состояние плагинов",
+        "settings.pluginsHint": "Кредиты берутся из плагинов ниже. Отсутствующие просто скрывают свои каналы; ошибок не возникает.",
+        "settings.pluginsOff": "Не установлен",
+        "settings.pluginsOn": "Включён",
+        "settings.pluginsRead": "Не прочитано",
+        "settings.pocketDesc": "dsh-pocket-app — синхронизирует DSH и кредиты с телефоном; настройте один раз для обеих сторон.",
+        "settings.pocketTitle": "DSH в кармане",
+        "settings.wordCount": "Слов: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "Скидка в непиковые часы/по акции: {value}",
+        "tag.discountTitleWindow": "Скидка в непиковые часы/по акции: {value} ({window})",
+        "tag.free": "Бесплатно",
+        "tag.freeTitle": "Сейчас эта модель тарифицируется с коэффициентом 0×",
+        "tag.limitedDiscount": "Временно {value}",
+        "tag.offPeakDiscount": "Непик {value}",
+        "tooltip.credits": "Кредиты {value}",
+        "tooltip.expiring": "Истекают {value}",
+        "tooltip.expiringAmong": "из них истекают {value}",
+        "tooltip.providerAccounts": "Аккаунты: {n}",
+        "window.monthly": "Месяц",
+        "window.rolling": "5 часов",
+        "window.weekly": "Неделя",
+      },
+      hi: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work (अंतर्राष्ट्रीय)",
+        "goReset.in": "{countdown} में रीसेट",
+        "goReset.now": "जल्द रीसेट",
+        "host.account": "खाता",
+        "host.accountAlt": "प्रोफ़ाइल",
+        "host.collapseSidebar": "साइडबार समेटें",
+        "host.openSidebar": "साइडबार खोलें",
+        "host.right": "दाएँ",
+        "host.settings": "सेटिंग्स",
+        "image.close": "बंद करें",
+        "image.copied": "छवि कॉपी हो गई",
+        "image.copy": "छवि कॉपी करें",
+        "image.copyFailed": "कॉपी नहीं हुई, डाउनलोड आज़माएँ",
+        "image.download": "छवि डाउनलोड करें",
+        "image.downloadStarted": "डाउनलोड शुरू",
+        "image.insert": "इनपुट बॉक्स में डालें",
+        "image.insertFailed": "डालना नहीं हुआ, कॉपी आज़माएँ",
+        "image.insertRejected": "इनपुट बॉक्स अभी छवियाँ नहीं ले रहा; बाद में फिर आज़माएँ या कॉपी करें",
+        "image.inserted": "इनपुट बॉक्स में डाल दी",
+        "image.next": "अगली",
+        "image.prev": "पिछली",
+        "image.session": "सत्र छवि",
+        "image.sessionN": "सत्र छवि {n}",
+        "limit.busyBusy": "हल्की भीड़",
+        "limit.busyCongested": "भारी भीड़",
+        "limit.busyTitle": "अपस्ट्रीम भीड़ स्तर: {level}",
+        "limit.busyUnavailable": "अनुपलब्ध",
+        "limit.model": "इस मॉडल पर: {model}",
+        "limit.modelBusy": "भीड़",
+        "limit.modelMany": "इस मॉडल पर सभी {n} खाते सीमित हैं",
+        "limit.modelManyUntil": "इस मॉडल पर सभी {n} खाते सीमित हैं, सबसे पहले {time} पर खुलेंगे",
+        "limit.modelOne": "जाँचे गए खाते इस मॉडल पर सीमित हैं",
+        "limit.modelOneUntil": "जाँचे गए खाते इस मॉडल पर सीमित हैं, सबसे पहले {time} पर खुलेंगे",
+        "limit.outOfCredit": "खत्म",
+        "limit.queue": "कतार {n}",
+        "limit.queued": "कतार में",
+        "limit.rateLimited": "सीमित",
+        "limit.resetAt": "{time} पर रीसेट ({countdown} में)",
+        "limit.sourceWide": "इस चैनल का कोई सदस्य खाता उपलब्ध नहीं ({n})",
+        "limit.sourceWideUntil": "इस चैनल का कोई सदस्य खाता उपलब्ध नहीं ({n}), सबसे पहले {time} पर",
+        "ofm.buddy": "WorkBuddy (चीन)",
+        "ofm.qodercn": "Qoder (चीन)",
+        "ofm.workbuddy": "WorkBuddy (अंतर्राष्ट्रीय)",
+        "org.alibaba": "अलीबाबा",
+        "org.bytedance": "बाइटडांस",
+        "org.huawei": "हुआवे क्लाउड",
+        "org.iflytek": "आईफ़्लाईटेक",
+        "org.sensetime": "सेंसटाइम",
+        "org.tencent": "टेनसेंट",
+        "org.youdao": "नेटईज़ यूडाओ",
+        "org.zhipu": "ज़िपु",
+        "panel.accountsCount": "खाते: {n}",
+        "panel.aria": "कनेक्टर क्रेडिट अवलोकन",
+        "panel.colChannel": "चैनल · खाता",
+        "panel.colCredits": "क्रेडिट",
+        "panel.colExpiring": "समाप्ति",
+        "panel.collapse": "समेटें",
+        "panel.credits": "क्रेडिट",
+        "panel.currentAccount": "मौजूदा खाता",
+        "panel.currentInUse": "उपयोग में",
+        "panel.expand": "फैलाएँ",
+        "panel.expandOverview": "क्रेडिट अवलोकन फैलाएँ",
+        "panel.expiringFull": "समाप्त होने वाले क्रेडिट",
+        "panel.expiringShort": "समाप्ति",
+        "panel.expiringUnknown": "समाप्त होने वाले क्रेडिट (इस खाते के लिए समाप्ति रीडिंग नहीं)",
+        "panel.footPhone": "फ़ोन पर DSH चलाएँ ↗",
+        "panel.footUpdated": "अपडेट {time} · v{version}",
+        "panel.freeModel": "मुफ़्त मॉडल चैनल: {reason}",
+        "panel.freeModelUnavailable": "अनुपलब्ध",
+        "panel.gear": "क्रेडिट अवलोकन सेटिंग्स",
+        "panel.goUpdated": "{time} पर अपडेट",
+        "panel.goUsed": "{label} इस्तेमाल {percent}%",
+        "panel.groupAccounts": "{label} · खाते: {n}",
+        "panel.groupExpiring": "खाते: {n} · समाप्ति {value}",
+        "panel.groupTotal": "खाते: {n} · कुल {value}",
+        "panel.limited": "सीमा",
+        "panel.limitedAllHint": "सीमित, भीड़ वाले या कतार में खाते: {n} (इन चैनलों पर कोई खाता उपलब्ध नहीं)",
+        "panel.limitedCount": "{n} सीमित",
+        "panel.limitedFor": "सीमा {countdown}",
+        "panel.limitedGroup": "सीमित या कतार में खाते: {n}",
+        "panel.limitedHint": "सीमित, भीड़ वाले या कतार में खाते: {n}",
+        "panel.limitedTitle": "{label} · सीमित या कतार में सदस्य खाते: {n}",
+        "panel.limitedTitleUntil": "{label} · सीमित या कतार में सदस्य खाते: {n}, सबसे पहले {time}",
+        "panel.loading": "लोडिंग",
+        "panel.loadingExpiring": "समाप्ति क्रेडिट लोड हो रहे हैं",
+        "panel.loadingGoQuota": "तीन-विंडो कोटा लोड हो रहा है",
+        "panel.member": "सदस्य खाता",
+        "panel.mobileExpand": "क्रेडिट देखने के लिए टैप करें",
+        "panel.monthlyHigh": "मासिक कोटा इस्तेमाल {percent}%",
+        "panel.noAccounts": "कोई खाता नहीं मिला",
+        "panel.noCredits": "अभी कोई क्रेडिट नहीं",
+        "panel.noExpiring": "कोई समाप्ति क्रेडिट नहीं",
+        "panel.notRead": "नहीं पढ़ा",
+        "panel.notSelected": "चुना नहीं गया",
+        "panel.phone": "फ़ोन पर DSH चलाएँ",
+        "panel.refresh": "क्रेडिट रीफ़्रेश करें",
+        "panel.title": "क्रेडिट अवलोकन",
+        "panel.totalExpiringAll": "सभी चैनलों की समाप्ति: {value}",
+        "panel.totalLoading": "लोडिंग",
+        "panel.unnamedAccount": "बिना नाम का खाता",
+        "panel.usable": "खुले {n}",
+        "panel.usableTitle": "{label} · खुले सदस्य खाते: {n}",
+        "plugin.doubao": "Doubao कनेक्टर",
+        "plugin.freeModel": "मुफ़्त मॉडल चैनल पैक",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Qoder कनेक्टर",
+        "plugin.qwenwork": "Qwen Work कनेक्टर",
+        "plugin.trae": "Trae कनेक्टर",
+        "plugin.workbuddy": "WorkBuddy कनेक्टर",
+        "reason.balanceFailed": "बैलेंस पढ़ना नहीं हुआ",
+        "reason.balanceTimeout": "बैलेंस पढ़ने में समय बीता",
+        "reason.channelStatus": "चैनल स्थिति प्रतिक्रिया में फ़ील्ड छूटे हैं",
+        "reason.creditsUnavailable": "क्रेडिट अनुपलब्ध",
+        "reason.doubaoMissing": "Doubao कनेक्टर इंस्टॉल नहीं (dsh-connect-doubao)",
+        "reason.exhausted": "उपलब्ध कोटा खत्म",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "कोई खाता नहीं लौटा",
+        "reason.noConnection": "होस्ट कनेक्शन सेवा अनुपलब्ध",
+        "reason.notRead": "नहीं पढ़ा",
+        "reason.quotaReset": "कोटा {time} पर रीसेट",
+        "reason.quotaUnavailable": "कोटा अनुपलब्ध",
+        "reason.qwenworkMissing": "Qwen Work कनेक्टर इंस्टॉल नहीं (dsh-qwenwork-connect)",
+        "reason.readFailed": "पढ़ना नहीं हुआ",
+        "reason.rejected": "कॉल अस्वीकार",
+        "reason.signedOut": "साइन आउट",
+        "reason.stale": "क्रेडिट रीडिंग पुरानी हो सकती है",
+        "reason.statusUnavailable": "स्थिति अनुपलब्ध",
+        "reason.timeout": "पढ़ने में समय बीता",
+        "reason.unreadable": "पढ़ा नहीं जा सका",
+        "region.cn": "मुख्यभूमि चीन",
+        "region.cnShort": "चीन",
+        "region.intl": "अंतर्राष्ट्रीय",
+        "region.intlShort": "इंट",
+        "settings.enable": "सक्षम करें",
+        "settings.features": "सुविधाएँ",
+        "settings.footnote": "सिर्फ़ इस मशीन पर सहेजा जाता है · डेस्कटॉप और फ़ोन एक ही कॉन्फ़िग साझा करते हैं",
+        "settings.group": "समूह {n}",
+        "settings.guide": "कोई और कनेक्टर चाहिए? यह गाइड अपने AI को दिखाएँ ↗",
+        "settings.imageStrip": "सत्र छवि पट्टी",
+        "settings.imageStripDesc": "इस सत्र में बनी छवियाँ इनपुट बॉक्स के ऊपर साथ-साथ दिखाता है।",
+        "settings.introAfter": "सहेजी जाती हैं, कभी अपलोड नहीं होतीं।",
+        "settings.introBefore": "पैनल में कौन सी सुविधाएँ दिखें और मॉडल सूची में कीवर्ड कैसे रंगें, यह तय करता है। सेटिंग्स सिर्फ़",
+        "settings.keyword": "मॉडल कीवर्ड हाइलाइट",
+        "settings.keywordDesc": "आपकी कीवर्ड सूचियों के हिसाब से मॉडल सूची में नाम रंगता है।",
+        "settings.keywordHint": "शब्दों को कॉमा, नई पंक्ति या चीनी डंडा (、) से अलग करें; मिलान बिना केस का है और मेल खाने वाले हिस्से मॉडल नाम में रंगे दिखते हैं। डेस्कटॉप और फ़ोन एक ही कॉन्फ़िग साझा करते हैं।",
+        "settings.keywordPlaceholder": "जैसे: flash, pro, free",
+        "settings.language": "भाषा",
+        "settings.local": "इस मशीन पर",
+        "settings.overview": "अवलोकन",
+        "settings.plugins": "प्लगइन स्थिति",
+        "settings.pluginsHint": "क्रेडिट नीचे दिए प्लगइन से आते हैं। न होने पर सिर्फ़ उनके चैनल छिपते हैं; कोई त्रुटि नहीं आती।",
+        "settings.pluginsOff": "इंस्टॉल नहीं",
+        "settings.pluginsOn": "सक्षम",
+        "settings.pluginsRead": "नहीं पढ़ा",
+        "settings.pocketDesc": "dsh-pocket-app — DSH और क्रेडिट फ़ोन पर सिंक करें; एक बार सेट करें, दोनों सिरों पर लागू।",
+        "settings.pocketTitle": "DSH को जेब में रखें",
+        "settings.wordCount": "शब्द: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "ऑफ़-पीक/प्रोमो छूट: {value}",
+        "tag.discountTitleWindow": "ऑफ़-पीक/प्रोमो छूट: {value} ({window})",
+        "tag.free": "मुफ़्त",
+        "tag.freeTitle": "यह मॉडल अभी 0× पर बिल होता है",
+        "tag.limitedDiscount": "सीमित समय {value}",
+        "tag.offPeakDiscount": "ऑफ़-पीक {value}",
+        "tooltip.credits": "क्रेडिट {value}",
+        "tooltip.expiring": "समाप्ति {value}",
+        "tooltip.expiringAmong": "इसमें से {value} समाप्त होने वाले",
+        "tooltip.providerAccounts": "खाते: {n}",
+        "window.monthly": "मासिक",
+        "window.rolling": "5 घंटे",
+        "window.weekly": "साप्ताहिक",
+      },
+      es: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work Internacional",
+        "goReset.in": "Se reinicia en {countdown}",
+        "goReset.now": "Se reinicia pronto",
+        "host.account": "Cuenta",
+        "host.accountAlt": "Perfil",
+        "host.collapseSidebar": "Contraer barra lateral",
+        "host.openSidebar": "Abrir barra lateral",
+        "host.right": "derecha",
+        "host.settings": "Ajustes",
+        "image.close": "Cerrar",
+        "image.copied": "Imagen copiada",
+        "image.copy": "Copiar imagen",
+        "image.copyFailed": "No se pudo copiar; prueba a descargar",
+        "image.download": "Descargar imagen",
+        "image.downloadStarted": "Descarga iniciada",
+        "image.insert": "Insertar en el compositor",
+        "image.insertFailed": "No se pudo insertar; prueba a copiar",
+        "image.insertRejected": "El compositor no acepta imágenes ahora mismo; reinténtalo más tarde o copia",
+        "image.inserted": "Insertado en el compositor",
+        "image.next": "Siguiente",
+        "image.prev": "Anterior",
+        "image.session": "Imagen de la sesión",
+        "image.sessionN": "Imagen de la sesión {n}",
+        "limit.busyBusy": "Congestión leve",
+        "limit.busyCongested": "Congestión grave",
+        "limit.busyTitle": "Nivel de congestión del proveedor: {level}",
+        "limit.busyUnavailable": "No disponible",
+        "limit.model": "este modelo: {model}",
+        "limit.modelBusy": "Congestionado",
+        "limit.modelMany": "Cuentas limitadas en este modelo: {n}",
+        "limit.modelManyUntil": "Cuentas limitadas en este modelo: {n}, recuperación más próxima {time}",
+        "limit.modelOne": "Las cuentas sondeadas están limitadas en este modelo",
+        "limit.modelOneUntil": "Las cuentas sondeadas están limitadas en este modelo, recuperación más próxima {time}",
+        "limit.outOfCredit": "Agotado",
+        "limit.queue": "Cola {n}",
+        "limit.queued": "En cola",
+        "limit.rateLimited": "Limitado",
+        "limit.resetAt": "se restablece {time} (en {countdown})",
+        "limit.sourceWide": "Ninguna cuenta de miembro utilizable en este canal ({n})",
+        "limit.sourceWideUntil": "Ninguna cuenta de miembro utilizable en este canal ({n}), recuperación más próxima {time}",
+        "ofm.buddy": "WorkBuddy (China)",
+        "ofm.qodercn": "Qoder (China)",
+        "ofm.workbuddy": "WorkBuddy (Internacional)",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "Cuentas: {n}",
+        "panel.aria": "Resumen de créditos de conectores",
+        "panel.colChannel": "Canal · Cuenta",
+        "panel.colCredits": "Créditos",
+        "panel.colExpiring": "Caduca",
+        "panel.collapse": "Contraer",
+        "panel.credits": "Créditos",
+        "panel.currentAccount": "Cuenta actual",
+        "panel.currentInUse": "En uso",
+        "panel.expand": "Expandir",
+        "panel.expandOverview": "Expandir resumen de créditos",
+        "panel.expiringFull": "Créditos que caducan",
+        "panel.expiringShort": "Caduca",
+        "panel.expiringUnknown": "Créditos que caducan (sin lectura de caducidad para esta cuenta)",
+        "panel.footPhone": "Usa DSH en tu móvil ↗",
+        "panel.footUpdated": "Actualizado {time} · v{version}",
+        "panel.freeModel": "Canales de modelos gratuitos: {reason}",
+        "panel.freeModelUnavailable": "no disponible",
+        "panel.gear": "Ajustes del resumen de créditos",
+        "panel.goUpdated": "Actualizado {time}",
+        "panel.goUsed": "{label}: {percent}% usado",
+        "panel.groupAccounts": "{label} · Cuentas: {n}",
+        "panel.groupExpiring": "Cuentas: {n} · Caduca {value}",
+        "panel.groupTotal": "Cuentas: {n} · Total {value}",
+        "panel.limited": "Lim",
+        "panel.limitedAllHint": "Cuentas limitadas, congestionadas o en cola: {n} (sin cuentas utilizables en estos canales)",
+        "panel.limitedCount": "{n} limitadas",
+        "panel.limitedFor": "Lim {countdown}",
+        "panel.limitedGroup": "Cuentas limitadas o en cola: {n}",
+        "panel.limitedHint": "Cuentas limitadas, congestionadas o en cola: {n}",
+        "panel.limitedTitle": "{label} · cuentas de miembro limitadas o en cola: {n}",
+        "panel.limitedTitleUntil": "{label} · cuentas de miembro limitadas o en cola: {n}, recuperación más próxima {time}",
+        "panel.loading": "Cargando",
+        "panel.loadingExpiring": "Cargando créditos que caducan",
+        "panel.loadingGoQuota": "Cargando cuota de tres ventanas",
+        "panel.member": "Cuenta de miembro",
+        "panel.mobileExpand": "Toca para ver los créditos",
+        "panel.monthlyHigh": "Cuota mensual usada: {percent}%",
+        "panel.noAccounts": "No se encontraron cuentas",
+        "panel.noCredits": "Aún no hay créditos",
+        "panel.noExpiring": "No hay créditos que caduquen",
+        "panel.notRead": "Sin leer",
+        "panel.notSelected": "No seleccionado",
+        "panel.phone": "Usa DSH en tu móvil",
+        "panel.refresh": "Actualizar créditos",
+        "panel.title": "Resumen de créditos",
+        "panel.totalExpiringAll": "Total que caduca en todos los canales: {value}",
+        "panel.totalLoading": "Cargando",
+        "panel.unnamedAccount": "Cuenta sin nombre",
+        "panel.usable": "Disponibles {n}",
+        "panel.usableTitle": "{label} · cuentas de miembro disponibles: {n}",
+        "plugin.doubao": "Conector Doubao",
+        "plugin.freeModel": "Paquete de canales de modelos gratuitos",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Conector Qoder",
+        "plugin.qwenwork": "Conector Qwen Work",
+        "plugin.trae": "Conector Trae",
+        "plugin.workbuddy": "Conector WorkBuddy",
+        "reason.balanceFailed": "Error al leer el saldo",
+        "reason.balanceTimeout": "Se agotó el tiempo al leer el saldo",
+        "reason.channelStatus": "La respuesta de estado del canal no trae campos",
+        "reason.creditsUnavailable": "Créditos no disponibles",
+        "reason.doubaoMissing": "Conector Doubao no instalado (dsh-connect-doubao)",
+        "reason.exhausted": "Cuota disponible agotada",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "No se devolvió cuenta",
+        "reason.noConnection": "Servicio de conexión del host no disponible",
+        "reason.notRead": "Sin leer",
+        "reason.quotaReset": "La cuota se restablece {time}",
+        "reason.quotaUnavailable": "Cuota no disponible",
+        "reason.qwenworkMissing": "Conector Qwen Work no instalado (dsh-qwenwork-connect)",
+        "reason.readFailed": "Error de lectura",
+        "reason.rejected": "Llamada rechazada",
+        "reason.signedOut": "Sesión cerrada",
+        "reason.stale": "La lectura de créditos puede estar desactualizada",
+        "reason.statusUnavailable": "Estado no disponible",
+        "reason.timeout": "Se agotó el tiempo de lectura",
+        "reason.unreadable": "No se puede leer",
+        "region.cn": "China continental",
+        "region.cnShort": "CN",
+        "region.intl": "Internacional",
+        "region.intlShort": "INT",
+        "settings.enable": "Activar",
+        "settings.features": "Funciones",
+        "settings.footnote": "Solo se guarda en este equipo · escritorio y móvil comparten configuración",
+        "settings.group": "Grupo {n}",
+        "settings.guide": "¿Necesitas otro conector? Muestra esta guía a tu IA ↗",
+        "settings.imageStrip": "Tira de imágenes de la sesión",
+        "settings.imageStripDesc": "Muestra las imágenes generadas en esta sesión sobre el compositor, una al lado de otra.",
+        "settings.introAfter": "y nunca se suben.",
+        "settings.introBefore": "Controla qué funciones del panel se muestran y el coloreado por palabras clave en la lista de modelos. Los ajustes se guardan en",
+        "settings.keyword": "Resaltado de palabras clave en modelos",
+        "settings.keywordDesc": "Colorea los nombres de los modelos en la lista según tus listas de palabras clave.",
+        "settings.keywordHint": "Separa las palabras con comas, saltos de línea o la coma de enumeración china; la búsqueda no distingue mayúsculas y las coincidencias se colorean en los nombres de los modelos. Escritorio y móvil comparten la misma configuración.",
+        "settings.keywordPlaceholder": "p. ej. flash, pro, gratis",
+        "settings.language": "Idioma",
+        "settings.local": "este equipo",
+        "settings.overview": "Resumen",
+        "settings.plugins": "Estado de los plugins",
+        "settings.pluginsHint": "Los créditos vienen de los plugins siguientes. Si falta alguno, solo se ocultan sus canales; no se produce ningún error.",
+        "settings.pluginsOff": "No instalado",
+        "settings.pluginsOn": "Activado",
+        "settings.pluginsRead": "Sin leer",
+        "settings.pocketDesc": "dsh-pocket-app — sincroniza DSH y los créditos con tu móvil; configúralo una vez para ambos extremos.",
+        "settings.pocketTitle": "Lleva DSH en el bolsillo",
+        "settings.wordCount": "Palabras: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "Descuento por franja valle/promoción: {value}",
+        "tag.discountTitleWindow": "Descuento por franja valle/promoción: {value} ({window})",
+        "tag.free": "Gratis",
+        "tag.freeTitle": "Este modelo se factura a 0× ahora mismo",
+        "tag.limitedDiscount": "Por tiempo limitado {value}",
+        "tag.offPeakDiscount": "Franja valle {value}",
+        "tooltip.credits": "Créditos {value}",
+        "tooltip.expiring": "Caduca {value}",
+        "tooltip.expiringAmong": "De ellos caduca {value}",
+        "tooltip.providerAccounts": "Cuentas: {n}",
+        "window.monthly": "Mensual",
+        "window.rolling": "5 horas",
+        "window.weekly": "Semanal",
+      },
+      fr: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work International",
+        "goReset.in": "Réinitialisation dans {countdown}",
+        "goReset.now": "Réinitialisation imminente",
+        "host.account": "Compte",
+        "host.accountAlt": "Profil",
+        "host.collapseSidebar": "Réduire la barre latérale",
+        "host.openSidebar": "Ouvrir la barre latérale",
+        "host.right": "droite",
+        "host.settings": "Paramètres",
+        "image.close": "Fermer",
+        "image.copied": "Image copiée",
+        "image.copy": "Copier l’image",
+        "image.copyFailed": "Échec de la copie, essayez de télécharger",
+        "image.download": "Télécharger l’image",
+        "image.downloadStarted": "Téléchargement lancé",
+        "image.insert": "Insérer dans la zone de saisie",
+        "image.insertFailed": "Échec de l’insertion, essayez de copier",
+        "image.insertRejected": "La zone de saisie n’accepte pas d’images pour l’instant ; réessayez plus tard ou copiez",
+        "image.inserted": "Inséré dans la zone de saisie",
+        "image.next": "Suivante",
+        "image.prev": "Précédente",
+        "image.session": "Image de la session",
+        "image.sessionN": "Image de la session {n}",
+        "limit.busyBusy": "Légère congestion",
+        "limit.busyCongested": "Forte congestion",
+        "limit.busyTitle": "Niveau de congestion du fournisseur : {level}",
+        "limit.busyUnavailable": "Indisponible",
+        "limit.model": "ce modèle : {model}",
+        "limit.modelBusy": "Congestionné",
+        "limit.modelMany": "Comptes limités sur ce modèle : {n}",
+        "limit.modelManyUntil": "Comptes limités sur ce modèle : {n}, rétablissement au plus tôt {time}",
+        "limit.modelOne": "Les comptes sondés sont limités sur ce modèle",
+        "limit.modelOneUntil": "Les comptes sondés sont limités sur ce modèle, rétablissement au plus tôt {time}",
+        "limit.outOfCredit": "Épuisé",
+        "limit.queue": "File {n}",
+        "limit.queued": "En file",
+        "limit.rateLimited": "Limité",
+        "limit.resetAt": "réinitialisation {time} (dans {countdown})",
+        "limit.sourceWide": "Aucun compte membre utilisable sur ce canal ({n})",
+        "limit.sourceWideUntil": "Aucun compte membre utilisable sur ce canal ({n}), rétablissement au plus tôt {time}",
+        "ofm.buddy": "WorkBuddy (Chine)",
+        "ofm.qodercn": "Qoder (Chine)",
+        "ofm.workbuddy": "WorkBuddy (International)",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "Comptes : {n}",
+        "panel.aria": "Aperçu des crédits des connecteurs",
+        "panel.colChannel": "Canal · Compte",
+        "panel.colCredits": "Crédits",
+        "panel.colExpiring": "Expire",
+        "panel.collapse": "Réduire",
+        "panel.credits": "Crédits",
+        "panel.currentAccount": "Compte actuel",
+        "panel.currentInUse": "Utilisé",
+        "panel.expand": "Développer",
+        "panel.expandOverview": "Développer l’aperçu des crédits",
+        "panel.expiringFull": "Crédits arrivant à expiration",
+        "panel.expiringShort": "Expire",
+        "panel.expiringUnknown": "Crédits arrivant à expiration (aucune lecture d’expiration pour ce compte)",
+        "panel.footPhone": "DSH sur votre téléphone ↗",
+        "panel.footUpdated": "Mis à jour {time} · v{version}",
+        "panel.freeModel": "Canaux de modèles gratuits : {reason}",
+        "panel.freeModelUnavailable": "indisponible",
+        "panel.gear": "Paramètres de l’aperçu des crédits",
+        "panel.goUpdated": "Mis à jour {time}",
+        "panel.goUsed": "{label} : {percent} % utilisé",
+        "panel.groupAccounts": "{label} · Comptes : {n}",
+        "panel.groupExpiring": "Comptes : {n} · Expire {value}",
+        "panel.groupTotal": "Comptes : {n} · Total {value}",
+        "panel.limited": "Lim",
+        "panel.limitedAllHint": "Comptes limités, congestionnés ou en file : {n} (aucun compte utilisable sur ces canaux)",
+        "panel.limitedCount": "{n} limités",
+        "panel.limitedFor": "Lim {countdown}",
+        "panel.limitedGroup": "Comptes limités ou en file : {n}",
+        "panel.limitedHint": "Comptes limités, congestionnés ou en file : {n}",
+        "panel.limitedTitle": "{label} · comptes membres limités ou en file : {n}",
+        "panel.limitedTitleUntil": "{label} · comptes membres limités ou en file : {n}, rétablissement au plus tôt {time}",
+        "panel.loading": "Chargement",
+        "panel.loadingExpiring": "Chargement des crédits expirant",
+        "panel.loadingGoQuota": "Chargement du quota à trois fenêtres",
+        "panel.member": "Compte membre",
+        "panel.mobileExpand": "Touchez pour voir les crédits",
+        "panel.monthlyHigh": "Quota mensuel utilisé : {percent} %",
+        "panel.noAccounts": "Aucun compte trouvé",
+        "panel.noCredits": "Pas encore de crédits",
+        "panel.noExpiring": "Aucun crédit n’expire",
+        "panel.notRead": "Non lu",
+        "panel.notSelected": "Non sélectionné",
+        "panel.phone": "DSH sur votre téléphone",
+        "panel.refresh": "Actualiser les crédits",
+        "panel.title": "Aperçu des crédits",
+        "panel.totalExpiringAll": "Total expirant, tous canaux : {value}",
+        "panel.totalLoading": "Chargement",
+        "panel.unnamedAccount": "Compte sans nom",
+        "panel.usable": "Ouverts {n}",
+        "panel.usableTitle": "{label} · comptes membres ouverts : {n}",
+        "plugin.doubao": "Connecteur Doubao",
+        "plugin.freeModel": "Pack de canaux de modèles gratuits",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Connecteur Qoder",
+        "plugin.qwenwork": "Connecteur Qwen Work",
+        "plugin.trae": "Connecteur Trae",
+        "plugin.workbuddy": "Connecteur WorkBuddy",
+        "reason.balanceFailed": "Échec de la lecture du solde",
+        "reason.balanceTimeout": "Délai dépassé pour la lecture du solde",
+        "reason.channelStatus": "Réponse d’état du canal incomplète",
+        "reason.creditsUnavailable": "Crédits indisponibles",
+        "reason.doubaoMissing": "Connecteur Doubao non installé (dsh-connect-doubao)",
+        "reason.exhausted": "Quota disponible épuisé",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "Aucun compte renvoyé",
+        "reason.noConnection": "Service de connexion de l’hôte indisponible",
+        "reason.notRead": "Non lu",
+        "reason.quotaReset": "Quota réinitialisé {time}",
+        "reason.quotaUnavailable": "Quota indisponible",
+        "reason.qwenworkMissing": "Connecteur Qwen Work non installé (dsh-qwenwork-connect)",
+        "reason.readFailed": "Échec de la lecture",
+        "reason.rejected": "Appel rejeté",
+        "reason.signedOut": "Déconnecté",
+        "reason.stale": "La lecture des crédits peut être obsolète",
+        "reason.statusUnavailable": "État indisponible",
+        "reason.timeout": "Délai de lecture dépassé",
+        "reason.unreadable": "Lecture impossible",
+        "region.cn": "Chine continentale",
+        "region.cnShort": "CN",
+        "region.intl": "International",
+        "region.intlShort": "INT",
+        "settings.enable": "Activer",
+        "settings.features": "Fonctionnalités",
+        "settings.footnote": "Stocké uniquement sur cette machine · ordinateur et téléphone partagent la même configuration",
+        "settings.group": "Groupe {n}",
+        "settings.guide": "Besoin d’un autre connecteur ? Montrez ce guide à votre IA ↗",
+        "settings.imageStrip": "Bande d’images de la session",
+        "settings.imageStripDesc": "Affiche côte à côte les images produites dans cette session au-dessus de la zone de saisie.",
+        "settings.introAfter": "et ne sont jamais envoyés.",
+        "settings.introBefore": "Détermine les fonctions affichées dans le panneau et la coloration par mots-clés dans la liste des modèles. Les réglages sont stockés sur",
+        "settings.keyword": "Coloration des mots-clés des modèles",
+        "settings.keywordDesc": "Colore les noms de modèles dans la liste selon vos listes de mots-clés.",
+        "settings.keywordHint": "Séparez les mots par des virgules, des retours à la ligne ou la virgule d’énumération chinoise ; la correspondance ignore la casse et les occurrences sont colorées dans les noms de modèles. Ordinateur et téléphone partagent la même configuration.",
+        "settings.keywordPlaceholder": "p. ex. flash, pro, gratuit",
+        "settings.language": "Langue",
+        "settings.local": "cette machine",
+        "settings.overview": "Aperçu",
+        "settings.plugins": "État des plugins",
+        "settings.pluginsHint": "Les crédits proviennent des plugins ci-dessous. Un plugin manquant masque simplement ses canaux, sans erreur.",
+        "settings.pluginsOff": "Non installé",
+        "settings.pluginsOn": "Activé",
+        "settings.pluginsRead": "Non lu",
+        "settings.pocketDesc": "dsh-pocket-app — synchronisez DSH et les crédits sur votre téléphone ; configurez une fois pour les deux côtés.",
+        "settings.pocketTitle": "DSH dans votre poche",
+        "settings.wordCount": "Mots : {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "Remise heures creuses/promo : {value}",
+        "tag.discountTitleWindow": "Remise heures creuses/promo : {value} ({window})",
+        "tag.free": "Gratuit",
+        "tag.freeTitle": "Ce modèle est facturé à 0× en ce moment",
+        "tag.limitedDiscount": "Durée limitée {value}",
+        "tag.offPeakDiscount": "Heures creuses {value}",
+        "tooltip.credits": "Crédits {value}",
+        "tooltip.expiring": "Expire {value}",
+        "tooltip.expiringAmong": "dont {value} expirant",
+        "tooltip.providerAccounts": "Comptes : {n}",
+        "window.monthly": "Mensuel",
+        "window.rolling": "5 heures",
+        "window.weekly": "Hebdomadaire",
+      },
+      ar: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work (دولي)",
+        "goReset.in": "إعادة الضبط خلال {countdown}",
+        "goReset.now": "إعادة ضبط قريبًا",
+        "host.account": "الحساب",
+        "host.accountAlt": "الملف الشخصي",
+        "host.collapseSidebar": "طيّ الشريط الجانبي",
+        "host.openSidebar": "فتح الشريط الجانبي",
+        "host.right": "يمين",
+        "host.settings": "الإعدادات",
+        "image.close": "إغلاق",
+        "image.copied": "تم نسخ الصورة",
+        "image.copy": "نسخ الصورة",
+        "image.copyFailed": "فشل النسخ، جرّب التنزيل بدلًا منه",
+        "image.download": "تنزيل الصورة",
+        "image.downloadStarted": "بدأ التنزيل",
+        "image.insert": "إدراج في حقل الكتابة",
+        "image.insertFailed": "فشل الإدراج، جرّب النسخ بدلًا منه",
+        "image.insertRejected": "حقل الكتابة لا يقبل الصور الآن؛ أعد المحاولة لاحقًا أو انسخ بدلًا من ذلك",
+        "image.inserted": "أُدرجت في حقل الكتابة",
+        "image.next": "التالي",
+        "image.prev": "السابق",
+        "image.session": "صورة الجلسة",
+        "image.sessionN": "صورة الجلسة {n}",
+        "limit.busyBusy": "ازدحام خفيف",
+        "limit.busyCongested": "ازدحام شديد",
+        "limit.busyTitle": "مستوى ازدحام المصدر: {level}",
+        "limit.busyUnavailable": "غير متاح",
+        "limit.model": "هذا النموذج: {model}",
+        "limit.modelBusy": "ازدحام",
+        "limit.modelMany": "الحسابات ({n}) كلها مُقيَّدة على هذا النموذج",
+        "limit.modelManyUntil": "الحسابات ({n}) كلها مُقيَّدة على هذا النموذج، أقرب تعافٍ {time}",
+        "limit.modelOne": "الحسابات التي جُربت مُقيَّدة على هذا النموذج",
+        "limit.modelOneUntil": "الحسابات التي جُربت مُقيَّدة على هذا النموذج، أقرب تعافٍ {time}",
+        "limit.outOfCredit": "نفدت",
+        "limit.queue": "الصف {n}",
+        "limit.queued": "في الصف",
+        "limit.rateLimited": "مُقيَّد",
+        "limit.resetAt": "إعادة الضبط {time} (خلال {countdown})",
+        "limit.sourceWide": "لا حساب عضو صالح على هذه القناة ({n})",
+        "limit.sourceWideUntil": "لا حساب عضو صالح على هذه القناة ({n})، أقرب تعافٍ {time}",
+        "ofm.buddy": "WorkBuddy (الصين)",
+        "ofm.qodercn": "Qoder (الصين)",
+        "ofm.workbuddy": "WorkBuddy (دولي)",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "الحسابات: {n}",
+        "panel.aria": "نظرة عامة على أرصدة الموصلات",
+        "panel.colChannel": "القناة · الحساب",
+        "panel.colCredits": "الأرصدة",
+        "panel.colExpiring": "قريب الانتهاء",
+        "panel.collapse": "طيّ",
+        "panel.credits": "الأرصدة",
+        "panel.currentAccount": "الحساب الحالي",
+        "panel.currentInUse": "قيد الاستخدام",
+        "panel.expand": "توسيع",
+        "panel.expandOverview": "توسيع نظرة الأرصدة",
+        "panel.expiringFull": "أرصدة قريبة الانتهاء",
+        "panel.expiringShort": "قريب الانتهاء",
+        "panel.expiringUnknown": "أرصدة قريبة الانتهاء (لا قراءة لهذا الحساب)",
+        "panel.footPhone": "استخدم DSH على هاتفك ↗",
+        "panel.footUpdated": "تحديث {time} · v{version}",
+        "panel.freeModel": "قنوات النماذج المجانية: {reason}",
+        "panel.freeModelUnavailable": "غير متاح",
+        "panel.gear": "إعدادات نظرة الأرصدة",
+        "panel.goUpdated": "تحديث {time}",
+        "panel.goUsed": "{label} استُخدم {percent}%",
+        "panel.groupAccounts": "{label} · الحسابات: {n}",
+        "panel.groupExpiring": "الحسابات: {n} · قريب الانتهاء {value}",
+        "panel.groupTotal": "الحسابات: {n} · الإجمالي {value}",
+        "panel.limited": "مقيد",
+        "panel.limitedAllHint": "حسابات مُقيَّدة أو مزدحمة أو في الصف: {n} (لا حساب صالح على هذه القنوات)",
+        "panel.limitedCount": "{n} مُقيَّد",
+        "panel.limitedFor": "مقيد {countdown}",
+        "panel.limitedGroup": "حسابات مُقيَّدة أو في الصف: {n}",
+        "panel.limitedHint": "حسابات مُقيَّدة أو مزدحمة أو في الصف: {n}",
+        "panel.limitedTitle": "{label} · حسابات الأعضاء المُقيَّدة أو في الصف: {n}",
+        "panel.limitedTitleUntil": "{label} · حسابات الأعضاء المُقيَّدة أو في الصف: {n}، الأقرب {time}",
+        "panel.loading": "جارٍ التحميل",
+        "panel.loadingExpiring": "جارٍ تحميل الأرصدة قريبة الانتهاء",
+        "panel.loadingGoQuota": "جارٍ تحميل حصة النوافذ الثلاث",
+        "panel.member": "حساب عضو",
+        "panel.mobileExpand": "اضغط لتوسيع الأرصدة",
+        "panel.monthlyHigh": "استُخدم {percent}% من الحصة الشهرية",
+        "panel.noAccounts": "لا توجد حسابات",
+        "panel.noCredits": "لا أرصدة بعد",
+        "panel.noExpiring": "لا أرصدة قريبة الانتهاء",
+        "panel.notRead": "لم تُقرأ",
+        "panel.notSelected": "غير محدد",
+        "panel.phone": "استخدم DSH على هاتفك",
+        "panel.refresh": "تحديث الأرصدة",
+        "panel.title": "نظرة عامة على الأرصدة",
+        "panel.totalExpiringAll": "كل القنوات قريبة الانتهاء: {value}",
+        "panel.totalLoading": "جارٍ التحميل",
+        "panel.unnamedAccount": "حساب بلا اسم",
+        "panel.usable": "متاح {n}",
+        "panel.usableTitle": "{label} · حسابات الأعضاء المتاحة: {n}",
+        "plugin.doubao": "موصل Doubao",
+        "plugin.freeModel": "حزمة قنوات النماذج المجانية",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "موصل Qoder",
+        "plugin.qwenwork": "موصل Qwen Work",
+        "plugin.trae": "موصل Trae",
+        "plugin.workbuddy": "موصل WorkBuddy",
+        "reason.balanceFailed": "فشل قراءة الرصيد",
+        "reason.balanceTimeout": "انتهت مهلة قراءة الرصيد",
+        "reason.channelStatus": "استجابة حالة القناة تنقصها حقول",
+        "reason.creditsUnavailable": "الأرصدة غير متاحة",
+        "reason.doubaoMissing": "موصل Doubao غير مثبَّت (dsh-connect-doubao)",
+        "reason.exhausted": "نفدت الحصة المتاحة",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "لم يُرجَع أي حساب",
+        "reason.noConnection": "خدمة اتصال المضيف غير متاحة",
+        "reason.notRead": "لم تُقرأ",
+        "reason.quotaReset": "إعادة ضبط الحصة {time}",
+        "reason.quotaUnavailable": "الحصة غير متاحة",
+        "reason.qwenworkMissing": "موصل Qwen Work غير مثبَّت (dsh-qwenwork-connect)",
+        "reason.readFailed": "فشلت القراءة",
+        "reason.rejected": "رُفض الاستدعاء",
+        "reason.signedOut": "غير مسجَّل الدخول",
+        "reason.stale": "قراءة الأرصدة قد لا تكون حديثة",
+        "reason.statusUnavailable": "الحالة غير متاحة",
+        "reason.timeout": "انتهت مهلة القراءة",
+        "reason.unreadable": "تعذّرت القراءة",
+        "region.cn": "الصين القارية",
+        "region.cnShort": "CN",
+        "region.intl": "دولي",
+        "region.intlShort": "INT",
+        "settings.enable": "تفعيل",
+        "settings.features": "الميزات",
+        "settings.footnote": "محفوظ على هذا الجهاز فقط · سطح المكتب والهاتف يتشاركان إعدادًا واحدًا",
+        "settings.group": "المجموعة {n}",
+        "settings.guide": "تحتاج موصلًا آخر؟ اعرض هذا الدليل على الذكاء الاصطناعي ↗",
+        "settings.imageStrip": "شريط صور الجلسة",
+        "settings.imageStripDesc": "يعرض الصور الناتجة في هذه الجلسة فوق حقل الكتابة، جنبًا إلى جنب.",
+        "settings.introAfter": "ولا تُرفع إلى أي خدمة.",
+        "settings.introBefore": "يتحكم في الميزات الظاهرة في لوحة الأرصدة وفي تلوين الكلمات المفتاحية في قائمة النماذج. تُحفظ الإعدادات على",
+        "settings.keyword": "تلوين كلمات النماذج المفتاحية",
+        "settings.keywordDesc": "يلوّن أسماء النماذج في القائمة حسب قوائم كلماتك المفتاحية.",
+        "settings.keywordHint": "افصل الكلمات بفواصل أو أسطر جديدة أو الفاصلة الصينية (、)؛ المطابقة غير حساسة لحالة الأحرف وتُلوَّن داخل أسماء النماذج. سطح المكتب والهاتف يتشاركان إعدادًا واحدًا.",
+        "settings.keywordPlaceholder": "مثال: flash, pro, free",
+        "settings.language": "اللغة",
+        "settings.local": "هذا الجهاز",
+        "settings.overview": "نظرة عامة",
+        "settings.plugins": "حالة الإضافات",
+        "settings.pluginsHint": "تأتي الأرصدة من الإضافات أدناه. الإضافات الناقصة تخفي قنواتها فقط ولا تُطلق أخطاء.",
+        "settings.pluginsOff": "غير مثبَّت",
+        "settings.pluginsOn": "مُفعَّل",
+        "settings.pluginsRead": "لم تُقرأ",
+        "settings.pocketDesc": "dsh-pocket-app — زامن DSH والأرصدة إلى هاتفك؛ اضبطه مرة واحدة للطرفين.",
+        "settings.pocketTitle": "ضع DSH في جيبك",
+        "settings.wordCount": "الكلمات: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "خصم خارج الذروة/العرض: {value}",
+        "tag.discountTitleWindow": "خصم خارج الذروة/العرض: {value} ({window})",
+        "tag.free": "مجاني",
+        "tag.freeTitle": "يُحتسب هذا النموذج بمعامل 0× الآن",
+        "tag.limitedDiscount": "{value} لفترة محدودة",
+        "tag.offPeakDiscount": "{value} خارج الذروة",
+        "tooltip.credits": "الأرصدة {value}",
+        "tooltip.expiring": "قريب الانتهاء {value}",
+        "tooltip.expiringAmong": "منها {value} قريب الانتهاء",
+        "tooltip.providerAccounts": "الحسابات: {n}",
+        "window.monthly": "شهري",
+        "window.rolling": "5 ساعات",
+        "window.weekly": "أسبوعي",
+      },
+      bn: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work (আন্তর্জাতিক)",
+        "goReset.in": "{countdown} পরে রিসেট",
+        "goReset.now": "শিগগির রিসেট",
+        "host.account": "অ্যাকাউন্ট",
+        "host.accountAlt": "প্রোফাইল",
+        "host.collapseSidebar": "সাইডবার গুটিয়ে নিন",
+        "host.openSidebar": "সাইডবার খুলুন",
+        "host.right": "ডানে",
+        "host.settings": "সেটিংস",
+        "image.close": "বন্ধ করুন",
+        "image.copied": "ছবি কপি হয়েছে",
+        "image.copy": "ছবি কপি করুন",
+        "image.copyFailed": "কপি হয়নি, ডাউনলোড করে দেখুন",
+        "image.download": "ছবি ডাউনলোড করুন",
+        "image.downloadStarted": "ডাউনলোড শুরু হয়েছে",
+        "image.insert": "ইনপুট বক্সে ঢোকান",
+        "image.insertFailed": "ঢোকানো যায়নি, কপি করে দেখুন",
+        "image.insertRejected": "ইনপুট বক্স এখন ছবি নিচ্ছে না; পরে আবার চেষ্টা করুন বা কপি করুন",
+        "image.inserted": "ইনপুট বক্সে ঢোকানো হয়েছে",
+        "image.next": "পরের",
+        "image.prev": "আগের",
+        "image.session": "সেশনের ছবি",
+        "image.sessionN": "সেশনের ছবি {n}",
+        "limit.busyBusy": "হালকা ভিড়",
+        "limit.busyCongested": "ভীষণ ভিড়",
+        "limit.busyTitle": "আপস্ট্রিম ভিড়ের মাত্রা: {level}",
+        "limit.busyUnavailable": "অনুপলব্ধ",
+        "limit.model": "এই মডেলে: {model}",
+        "limit.modelBusy": "ভিড়",
+        "limit.modelMany": "এই মডেলে {n}টি অ্যাকাউন্টই রেট-লিমিটেড",
+        "limit.modelManyUntil": "এই মডেলে {n}টি অ্যাকাউন্টই রেট-লিমিটেড, সবচেয়ে আগে {time}-এ খুলবে",
+        "limit.modelOne": "যাচাই করা অ্যাকাউন্টগুলো এই মডেলে রেট-লিমিটেড",
+        "limit.modelOneUntil": "যাচাই করা অ্যাকাউন্টগুলো এই মডেলে রেট-লিমিটেড, সবচেয়ে আগে {time}-এ খুলবে",
+        "limit.outOfCredit": "শেষ",
+        "limit.queue": "সারি {n}",
+        "limit.queued": "সারিতে",
+        "limit.rateLimited": "রেট-লিমিটেড",
+        "limit.resetAt": "{time}-এ রিসেট ({countdown} পরে)",
+        "limit.sourceWide": "এই চ্যানেলের কোনো সদস্য অ্যাকাউন্ট ব্যবহারযোগ্য নয় ({n})",
+        "limit.sourceWideUntil": "এই চ্যানেলের কোনো সদস্য অ্যাকাউন্ট ব্যবহারযোগ্য নয় ({n}), সবচেয়ে আগে {time}-এ",
+        "ofm.buddy": "WorkBuddy (চীন)",
+        "ofm.qodercn": "Qoder (চীন)",
+        "ofm.workbuddy": "WorkBuddy (আন্তর্জাতিক)",
+        "org.alibaba": "আলিবাবা",
+        "org.bytedance": "বাইটড্যান্স",
+        "org.huawei": "হুয়াওয়ে ক্লাউড",
+        "org.iflytek": "আইফ্লাইটেক",
+        "org.sensetime": "সেন্সটাইম",
+        "org.tencent": "টেনসেন্ট",
+        "org.youdao": "নেটইজ ইউডাও",
+        "org.zhipu": "ঝিপু",
+        "panel.accountsCount": "অ্যাকাউন্ট: {n}",
+        "panel.aria": "কানেক্টর ক্রেডিট ওভারভিউ",
+        "panel.colChannel": "চ্যানেল · অ্যাকাউন্ট",
+        "panel.colCredits": "ক্রেডিট",
+        "panel.colExpiring": "মেয়াদ",
+        "panel.collapse": "গুটিয়ে নিন",
+        "panel.credits": "ক্রেডিট",
+        "panel.currentAccount": "বর্তমান অ্যাকাউন্ট",
+        "panel.currentInUse": "ব্যবহারে",
+        "panel.expand": "খুলুন",
+        "panel.expandOverview": "ক্রেডিট ওভারভিউ খুলুন",
+        "panel.expiringFull": "মেয়াদ শেষ হতে চলা ক্রেডিট",
+        "panel.expiringShort": "মেয়াদ",
+        "panel.expiringUnknown": "মেয়াদ শেষ হতে চলা ক্রেডিট (এই অ্যাকাউন্টের মেয়াদ পড়া যায়নি)",
+        "panel.footPhone": "ফোনে DSH ব্যবহার করুন ↗",
+        "panel.footUpdated": "আপডেট {time} · v{version}",
+        "panel.freeModel": "ফ্রি-মডেল চ্যানেল: {reason}",
+        "panel.freeModelUnavailable": "অনুপলব্ধ",
+        "panel.gear": "ক্রেডিট ওভারভিউ সেটিংস",
+        "panel.goUpdated": "{time}-এ আপডেট",
+        "panel.goUsed": "{label} ব্যবহৃত {percent}%",
+        "panel.groupAccounts": "{label} · অ্যাকাউন্ট: {n}",
+        "panel.groupExpiring": "অ্যাকাউন্ট: {n} · মেয়াদ {value}",
+        "panel.groupTotal": "অ্যাকাউন্ট: {n} · মোট {value}",
+        "panel.limited": "সীমা",
+        "panel.limitedAllHint": "রেট-লিমিটেড, ভিড় বা সারিতে থাকা অ্যাকাউন্ট: {n} (এই চ্যানেলগুলোতে ব্যবহারযোগ্য অ্যাকাউন্ট নেই)",
+        "panel.limitedCount": "{n} সীমিত",
+        "panel.limitedFor": "সীমা {countdown}",
+        "panel.limitedGroup": "রেট-লিমিটেড বা সারিতে থাকা অ্যাকাউন্ট: {n}",
+        "panel.limitedHint": "রেট-লিমিটেড, ভিড় বা সারিতে থাকা অ্যাকাউন্ট: {n}",
+        "panel.limitedTitle": "{label} · রেট-লিমিটেড বা সারিতে থাকা সদস্য অ্যাকাউন্ট: {n}",
+        "panel.limitedTitleUntil": "{label} · রেট-লিমিটেড বা সারিতে থাকা সদস্য অ্যাকাউন্ট: {n}, সবচেয়ে আগে {time}",
+        "panel.loading": "লোড হচ্ছে",
+        "panel.loadingExpiring": "মেয়াদী ক্রেডিট লোড হচ্ছে",
+        "panel.loadingGoQuota": "তিন-উইন্ডো কোটা লোড হচ্ছে",
+        "panel.member": "সদস্য অ্যাকাউন্ট",
+        "panel.mobileExpand": "ক্রেডিট দেখতে ট্যাপ করুন",
+        "panel.monthlyHigh": "মাসিক কোটা ব্যবহৃত {percent}%",
+        "panel.noAccounts": "কোনো অ্যাকাউন্ট পাওয়া যায়নি",
+        "panel.noCredits": "এখনও কোনো ক্রেডিট নেই",
+        "panel.noExpiring": "মেয়াদ শেষ হতে চলা ক্রেডিট নেই",
+        "panel.notRead": "পড়া হয়নি",
+        "panel.notSelected": "নির্বাচিত নয়",
+        "panel.phone": "ফোনে DSH ব্যবহার করুন",
+        "panel.refresh": "ক্রেডিট রিফ্রেশ করুন",
+        "panel.title": "ক্রেডিট ওভারভিউ",
+        "panel.totalExpiringAll": "সব চ্যানেলে মেয়াদ শেষ: {value}",
+        "panel.totalLoading": "লোড হচ্ছে",
+        "panel.unnamedAccount": "নামহীন অ্যাকাউন্ট",
+        "panel.usable": "খোলা {n}",
+        "panel.usableTitle": "{label} · খোলা সদস্য অ্যাকাউন্ট: {n}",
+        "plugin.doubao": "Doubao কানেক্টর",
+        "plugin.freeModel": "ফ্রি-মডেল চ্যানেল প্যাক",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Qoder কানেক্টর",
+        "plugin.qwenwork": "Qwen Work কানেক্টর",
+        "plugin.trae": "Trae কানেক্টর",
+        "plugin.workbuddy": "WorkBuddy কানেক্টর",
+        "reason.balanceFailed": "ব্যালেন্স পড়া যায়নি",
+        "reason.balanceTimeout": "ব্যালেন্স পড়ার সময় শেষ",
+        "reason.channelStatus": "চ্যানেল স্ট্যাটাস উত্তরে ফিল্ড অনুপস্থিত",
+        "reason.creditsUnavailable": "ক্রেডিট অনুপলব্ধ",
+        "reason.doubaoMissing": "Doubao কানেক্টর ইনস্টল নেই (dsh-connect-doubao)",
+        "reason.exhausted": "উপলব্ধ কোটা শেষ",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "কোনো অ্যাকাউন্ট ফেরত আসেনি",
+        "reason.noConnection": "হোস্ট কানেকশন সার্ভিস অনুপলব্ধ",
+        "reason.notRead": "পড়া হয়নি",
+        "reason.quotaReset": "কোটা {time}-এ রিসেট",
+        "reason.quotaUnavailable": "কোটা অনুপলব্ধ",
+        "reason.qwenworkMissing": "Qwen Work কানেক্টর ইনস্টল নেই (dsh-qwenwork-connect)",
+        "reason.readFailed": "পড়া যায়নি",
+        "reason.rejected": "কল প্রত্যাখ্যাত",
+        "reason.signedOut": "সাইন আউট",
+        "reason.stale": "ক্রেডিট রিডিং পুরোনো হতে পারে",
+        "reason.statusUnavailable": "স্ট্যাটাস অনুপলব্ধ",
+        "reason.timeout": "পড়ার সময় শেষ",
+        "reason.unreadable": "পড়া সম্ভব নয়",
+        "region.cn": "মূল ভূখণ্ড চীন",
+        "region.cnShort": "চীন",
+        "region.intl": "আন্তর্জাতিক",
+        "region.intlShort": "ইন্ট",
+        "settings.enable": "চালু করুন",
+        "settings.features": "ফিচার",
+        "settings.footnote": "শুধু এই মেশিনে সংরক্ষিত · ডেস্কটপ ও ফোন একই কনফিগ ভাগ করে",
+        "settings.group": "গ্রুপ {n}",
+        "settings.guide": "আরেকটি কানেক্টর দরকার? এই গাইডটি আপনার AI-কে দেখান ↗",
+        "settings.imageStrip": "সেশন ছবির স্ট্রিপ",
+        "settings.imageStripDesc": "এই সেশনে তৈরি ছবিগুলো ইনপুট বক্সের উপরে পাশাপাশি দেখায়।",
+        "settings.introAfter": "সংরক্ষিত হয়, কখনও আপলোড হয় না।",
+        "settings.introBefore": "প্যানেলে কোন ফিচার দেখাবে আর মডেল তালিকায় কীওয়ার্ডের রং কেমন হবে, তা নিয়ন্ত্রণ করে। সেটিংস শুধু",
+        "settings.keyword": "মডেল কীওয়ার্ড হাইলাইট",
+        "settings.keywordDesc": "আপনার কীওয়ার্ড তালিকা অনুযায়ী মডেল তালিকার নাম রাঙায়।",
+        "settings.keywordHint": "শব্দগুলো কমা, নতুন লাইন বা চীনা ডান্ডা (、) দিয়ে আলাদা করুন; মিল বড়-ছোট হাতের অক্ষরে একই ধরনের, এবং মিলে যাওয়া অংশ মডেল নামে রঙিন হয়। ডেস্কটপ ও ফোন একই কনফিগ ভাগ করে।",
+        "settings.keywordPlaceholder": "যেমন: flash, pro, free",
+        "settings.language": "ভাষা",
+        "settings.local": "এই মেশিনে",
+        "settings.overview": "ওভারভিউ",
+        "settings.plugins": "প্লাগইন স্ট্যাটাস",
+        "settings.pluginsHint": "ক্রেডিট নিচের প্লাগইনগুলো থেকে আসে। না থাকলে শুধু সংশ্লিষ্ট চ্যানেল লুকায়; কোনো ত্রুটি দেখায় না।",
+        "settings.pluginsOff": "ইনস্টল নেই",
+        "settings.pluginsOn": "সক্রিয়",
+        "settings.pluginsRead": "পড়া হয়নি",
+        "settings.pocketDesc": "dsh-pocket-app — DSH ও ক্রেডিট ফোনে সিঙ্ক করুন; একবার সেট করলেই দুই প্রান্তে কাজ করবে।",
+        "settings.pocketTitle": "DSH পকেটে নিন",
+        "settings.wordCount": "শব্দ: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "অফ-পিক/প্রোমো ছাড়: {value}",
+        "tag.discountTitleWindow": "অফ-পিক/প্রোমো ছাড়: {value} ({window})",
+        "tag.free": "ফ্রি",
+        "tag.freeTitle": "এই মডেল এখন 0× হারে বিল হয়",
+        "tag.limitedDiscount": "সীমিত সময় {value}",
+        "tag.offPeakDiscount": "অফ-পিক {value}",
+        "tooltip.credits": "ক্রেডিট {value}",
+        "tooltip.expiring": "মেয়াদ {value}",
+        "tooltip.expiringAmong": "এর মধ্যে {value} মেয়াদ শেষ হবে",
+        "tooltip.providerAccounts": "অ্যাকাউন্ট: {n}",
+        "window.monthly": "মাসিক",
+        "window.rolling": "5 ঘণ্টা",
+        "window.weekly": "সাপ্তাহিক",
+      },
+      pt: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work Internacional",
+        "goReset.in": "Reinicia em {countdown}",
+        "goReset.now": "Reinicia em breve",
+        "host.account": "Conta",
+        "host.accountAlt": "Perfil",
+        "host.collapseSidebar": "Recolher barra lateral",
+        "host.openSidebar": "Abrir barra lateral",
+        "host.right": "direita",
+        "host.settings": "Configurações",
+        "image.close": "Fechar",
+        "image.copied": "Imagem copiada",
+        "image.copy": "Copiar imagem",
+        "image.copyFailed": "Falha ao copiar; tente baixar",
+        "image.download": "Baixar imagem",
+        "image.downloadStarted": "Download iniciado",
+        "image.insert": "Inserir no campo de mensagem",
+        "image.insertFailed": "Falha ao inserir; tente copiar",
+        "image.insertRejected": "O campo de mensagem não aceita imagens agora; tente mais tarde ou copie",
+        "image.inserted": "Inserido no campo de mensagem",
+        "image.next": "Próxima",
+        "image.prev": "Anterior",
+        "image.session": "Imagem da sessão",
+        "image.sessionN": "Imagem da sessão {n}",
+        "limit.busyBusy": "Congestão leve",
+        "limit.busyCongested": "Congestão alta",
+        "limit.busyTitle": "Nível de congestão da origem: {level}",
+        "limit.busyUnavailable": "Indisponível",
+        "limit.model": "este modelo: {model}",
+        "limit.modelBusy": "Congestionado",
+        "limit.modelMany": "Contas limitadas neste modelo: {n}",
+        "limit.modelManyUntil": "Contas limitadas neste modelo: {n}, recuperação mais próxima {time}",
+        "limit.modelOne": "As contas verificadas estão limitadas neste modelo",
+        "limit.modelOneUntil": "As contas verificadas estão limitadas neste modelo, recuperação mais próxima {time}",
+        "limit.outOfCredit": "Esgotado",
+        "limit.queue": "Fila {n}",
+        "limit.queued": "Na fila",
+        "limit.rateLimited": "Limitado",
+        "limit.resetAt": "reinicia {time} (em {countdown})",
+        "limit.sourceWide": "Nenhuma conta de membro utilizável neste canal ({n})",
+        "limit.sourceWideUntil": "Nenhuma conta de membro utilizável neste canal ({n}), recuperação mais próxima {time}",
+        "ofm.buddy": "WorkBuddy (China)",
+        "ofm.qodercn": "Qoder (China)",
+        "ofm.workbuddy": "WorkBuddy (Internacional)",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "Contas: {n}",
+        "panel.aria": "Visão geral dos créditos dos conectores",
+        "panel.colChannel": "Canal · Conta",
+        "panel.colCredits": "Créditos",
+        "panel.colExpiring": "Expira",
+        "panel.collapse": "Recolher",
+        "panel.credits": "Créditos",
+        "panel.currentAccount": "Conta atual",
+        "panel.currentInUse": "Em uso",
+        "panel.expand": "Expandir",
+        "panel.expandOverview": "Expandir visão geral dos créditos",
+        "panel.expiringFull": "Créditos a expirar",
+        "panel.expiringShort": "Expira",
+        "panel.expiringUnknown": "Créditos a expirar (sem leitura de expiração para esta conta)",
+        "panel.footPhone": "Use o DSH no celular ↗",
+        "panel.footUpdated": "Atualizado {time} · v{version}",
+        "panel.freeModel": "Canais de modelos gratuitos: {reason}",
+        "panel.freeModelUnavailable": "indisponível",
+        "panel.gear": "Configurações da visão geral dos créditos",
+        "panel.goUpdated": "Atualizado {time}",
+        "panel.goUsed": "{label}: {percent}% usado",
+        "panel.groupAccounts": "{label} · Contas: {n}",
+        "panel.groupExpiring": "Contas: {n} · Expira {value}",
+        "panel.groupTotal": "Contas: {n} · Total {value}",
+        "panel.limited": "Lim",
+        "panel.limitedAllHint": "Contas limitadas, congestionadas ou na fila: {n} (sem conta utilizável nestes canais)",
+        "panel.limitedCount": "{n} limitadas",
+        "panel.limitedFor": "Lim {countdown}",
+        "panel.limitedGroup": "Contas limitadas ou na fila: {n}",
+        "panel.limitedHint": "Contas limitadas, congestionadas ou na fila: {n}",
+        "panel.limitedTitle": "{label} · contas de membro limitadas ou na fila: {n}",
+        "panel.limitedTitleUntil": "{label} · contas de membro limitadas ou na fila: {n}, recuperação mais próxima {time}",
+        "panel.loading": "Carregando",
+        "panel.loadingExpiring": "Carregando créditos a expirar",
+        "panel.loadingGoQuota": "Carregando cota de três janelas",
+        "panel.member": "Conta de membro",
+        "panel.mobileExpand": "Toque para ver os créditos",
+        "panel.monthlyHigh": "Cota mensal usada: {percent}%",
+        "panel.noAccounts": "Nenhuma conta encontrada",
+        "panel.noCredits": "Ainda sem créditos",
+        "panel.noExpiring": "Nenhum crédito a expirar",
+        "panel.notRead": "Não lido",
+        "panel.notSelected": "Não selecionado",
+        "panel.phone": "Use o DSH no celular",
+        "panel.refresh": "Atualizar créditos",
+        "panel.title": "Visão geral dos créditos",
+        "panel.totalExpiringAll": "Total a expirar em todos os canais: {value}",
+        "panel.totalLoading": "Carregando",
+        "panel.unnamedAccount": "Conta sem nome",
+        "panel.usable": "Abertas {n}",
+        "panel.usableTitle": "{label} · contas de membro abertas: {n}",
+        "plugin.doubao": "Conector Doubao",
+        "plugin.freeModel": "Pacote de canais de modelos gratuitos",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Conector Qoder",
+        "plugin.qwenwork": "Conector Qwen Work",
+        "plugin.trae": "Conector Trae",
+        "plugin.workbuddy": "Conector WorkBuddy",
+        "reason.balanceFailed": "Falha ao ler o saldo",
+        "reason.balanceTimeout": "Tempo esgotado ao ler o saldo",
+        "reason.channelStatus": "Resposta de status do canal incompleta",
+        "reason.creditsUnavailable": "Créditos indisponíveis",
+        "reason.doubaoMissing": "Conector Doubao não instalado (dsh-connect-doubao)",
+        "reason.exhausted": "Cota disponível esgotada",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "Nenhuma conta retornada",
+        "reason.noConnection": "Serviço de conexão do host indisponível",
+        "reason.notRead": "Não lido",
+        "reason.quotaReset": "Cota reinicia {time}",
+        "reason.quotaUnavailable": "Cota indisponível",
+        "reason.qwenworkMissing": "Conector Qwen Work não instalado (dsh-qwenwork-connect)",
+        "reason.readFailed": "Falha na leitura",
+        "reason.rejected": "Chamada rejeitada",
+        "reason.signedOut": "Sessão encerrada",
+        "reason.stale": "A leitura de créditos pode estar desatualizada",
+        "reason.statusUnavailable": "Status indisponível",
+        "reason.timeout": "Tempo de leitura esgotado",
+        "reason.unreadable": "Não é possível ler",
+        "region.cn": "China continental",
+        "region.cnShort": "CN",
+        "region.intl": "Internacional",
+        "region.intlShort": "INT",
+        "settings.enable": "Ativar",
+        "settings.features": "Recursos",
+        "settings.footnote": "Salvo apenas neste computador · desktop e celular compartilham a configuração",
+        "settings.group": "Grupo {n}",
+        "settings.guide": "Precisa de outro conector? Mostre este guia à sua IA ↗",
+        "settings.imageStrip": "Faixa de imagens da sessão",
+        "settings.imageStripDesc": "Mostra as imagens geradas nesta sessão acima do campo de mensagem, lado a lado.",
+        "settings.introAfter": "e nunca são enviadas.",
+        "settings.introBefore": "Controla quais recursos do painel aparecem e a coloração por palavras-chave na lista de modelos. As configurações são salvas",
+        "settings.keyword": "Destaque de palavras-chave em modelos",
+        "settings.keywordDesc": "Colore os nomes dos modelos na lista conforme suas listas de palavras-chave.",
+        "settings.keywordHint": "Separe as palavras com vírgulas, quebras de linha ou a vírgula de enumeração chinesa; a correspondência ignora maiúsculas e minúsculas e os trechos encontrados são coloridos nos nomes dos modelos. Desktop e celular compartilham a mesma configuração.",
+        "settings.keywordPlaceholder": "ex.: flash, pro, grátis",
+        "settings.language": "Idioma",
+        "settings.local": "neste computador",
+        "settings.overview": "Visão geral",
+        "settings.plugins": "Status dos plugins",
+        "settings.pluginsHint": "Os créditos vêm dos plugins abaixo. Plugins ausentes apenas ocultam seus canais; nenhum erro é exibido.",
+        "settings.pluginsOff": "Não instalado",
+        "settings.pluginsOn": "Ativado",
+        "settings.pluginsRead": "Não lido",
+        "settings.pocketDesc": "dsh-pocket-app — sincronize o DSH e os créditos com o celular; configure uma vez para os dois lados.",
+        "settings.pocketTitle": "Leve o DSH no bolso",
+        "settings.wordCount": "Palavras: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "Desconto fora de pico/promoção: {value}",
+        "tag.discountTitleWindow": "Desconto fora de pico/promoção: {value} ({window})",
+        "tag.free": "Grátis",
+        "tag.freeTitle": "Este modelo é cobrado a 0× agora",
+        "tag.limitedDiscount": "Por tempo limitado {value}",
+        "tag.offPeakDiscount": "Fora de pico {value}",
+        "tooltip.credits": "Créditos {value}",
+        "tooltip.expiring": "Expira {value}",
+        "tooltip.expiringAmong": "sendo {value} a expirar",
+        "tooltip.providerAccounts": "Contas: {n}",
+        "window.monthly": "Mensal",
+        "window.rolling": "5 horas",
+        "window.weekly": "Semanal",
+      },
+      ur: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work (بین الاقوامی)",
+        "goReset.in": "{countdown} میں ری سیٹ",
+        "goReset.now": "جلد ری سیٹ",
+        "host.account": "اکاؤنٹ",
+        "host.accountAlt": "پروفائل",
+        "host.collapseSidebar": "سائیڈبار سمیٹیں",
+        "host.openSidebar": "سائیڈبار کھولیں",
+        "host.right": "دائیں",
+        "host.settings": "ترتیبات",
+        "image.close": "بند کریں",
+        "image.copied": "تصویر کاپی ہو گئی",
+        "image.copy": "تصویر کاپی کریں",
+        "image.copyFailed": "کاپی نہیں ہوئی، ڈاؤن لوڈ آزمائیں",
+        "image.download": "تصویر ڈاؤن لوڈ کریں",
+        "image.downloadStarted": "ڈاؤن لوڈ شروع",
+        "image.insert": "ان پٹ باکس میں ڈالیں",
+        "image.insertFailed": "ڈالنا نہیں ہوا، کاپی آزمائیں",
+        "image.insertRejected": "ان پٹ باکس ابھی تصویریں نہیں لے رہا؛ بعد میں دوبارہ کوشش کریں یا کاپی کریں",
+        "image.inserted": "ان پٹ باکس میں ڈال دیا",
+        "image.next": "اگلی",
+        "image.prev": "پچھلی",
+        "image.session": "سیشن تصویر",
+        "image.sessionN": "سیشن تصویر {n}",
+        "limit.busyBusy": "ہلکی بھیڑ",
+        "limit.busyCongested": "شدید بھیڑ",
+        "limit.busyTitle": "اپ اسٹریم بھیڑ کی سطح: {level}",
+        "limit.busyUnavailable": "دستیاب نہیں",
+        "limit.model": "اس ماڈل پر: {model}",
+        "limit.modelBusy": "بھیڑ",
+        "limit.modelMany": "اس ماڈل پر تمام {n} اکاؤنٹس ریٹ لمٹ ہیں",
+        "limit.modelManyUntil": "اس ماڈل پر تمام {n} اکاؤنٹس ریٹ لمٹ ہیں، سب سے پہلے {time} پر کھلیں گے",
+        "limit.modelOne": "جانچے گئے اکاؤنٹس اس ماڈل پر ریٹ لمٹ ہیں",
+        "limit.modelOneUntil": "جانچے گئے اکاؤنٹس اس ماڈل پر ریٹ لمٹ ہیں، سب سے پہلے {time} پر کھلیں گے",
+        "limit.outOfCredit": "ختم",
+        "limit.queue": "قطار {n}",
+        "limit.queued": "قطار میں",
+        "limit.rateLimited": "ریٹ لمٹ",
+        "limit.resetAt": "{time} پر ری سیٹ ({countdown} میں)",
+        "limit.sourceWide": "اس چینل کا کوئی ممبر اکاؤنٹ قابل استعمال نہیں ({n})",
+        "limit.sourceWideUntil": "اس چینل کا کوئی ممبر اکاؤنٹ قابل استعمال نہیں ({n})، سب سے پہلے {time}",
+        "ofm.buddy": "WorkBuddy (چین)",
+        "ofm.qodercn": "Qoder (چین)",
+        "ofm.workbuddy": "WorkBuddy (بین الاقوامی)",
+        "org.alibaba": "علی بابا",
+        "org.bytedance": "بائٹ ڈانس",
+        "org.huawei": "ہواوے کلاؤڈ",
+        "org.iflytek": "آئی فلائی ٹیک",
+        "org.sensetime": "سینس ٹائم",
+        "org.tencent": "ٹینسنٹ",
+        "org.youdao": "نیٹ ایز یوڈاؤ",
+        "org.zhipu": "زی پو",
+        "panel.accountsCount": "اکاؤنٹس: {n}",
+        "panel.aria": "کنیکٹر کریڈٹس کا جائزہ",
+        "panel.colChannel": "چینل · اکاؤنٹ",
+        "panel.colCredits": "کریڈٹس",
+        "panel.colExpiring": "میعاد",
+        "panel.collapse": "سمیٹیں",
+        "panel.credits": "کریڈٹس",
+        "panel.currentAccount": "موجودہ اکاؤنٹ",
+        "panel.currentInUse": "استعمال میں",
+        "panel.expand": "پھیلائیں",
+        "panel.expandOverview": "کریڈٹس کا جائزہ کھولیں",
+        "panel.expiringFull": "میعاد ختم ہونے والے کریڈٹس",
+        "panel.expiringShort": "میعاد",
+        "panel.expiringUnknown": "میعاد ختم ہونے والے کریڈٹس (اس اکاؤنٹ کی میعاد نہیں پڑھی گئی)",
+        "panel.footPhone": "فون پر DSH استعمال کریں ↗",
+        "panel.footUpdated": "اپ ڈیٹ {time} · v{version}",
+        "panel.freeModel": "مفت ماڈل چینلز: {reason}",
+        "panel.freeModelUnavailable": "دستیاب نہیں",
+        "panel.gear": "کریڈٹس جائزے کی ترتیبات",
+        "panel.goUpdated": "{time} پر اپ ڈیٹ",
+        "panel.goUsed": "{label} استعمال {percent}%",
+        "panel.groupAccounts": "{label} · اکاؤنٹس: {n}",
+        "panel.groupExpiring": "اکاؤنٹس: {n} · میعاد {value}",
+        "panel.groupTotal": "اکاؤنٹس: {n} · کل {value}",
+        "panel.limited": "حد",
+        "panel.limitedAllHint": "ریٹ لمٹ، بھیڑ یا قطار والے اکاؤنٹس: {n} (ان چینلز پر کوئی قابل استعمال اکاؤنٹ نہیں)",
+        "panel.limitedCount": "{n} محدود",
+        "panel.limitedFor": "حد {countdown}",
+        "panel.limitedGroup": "ریٹ لمٹ یا قطار والے اکاؤنٹس: {n}",
+        "panel.limitedHint": "ریٹ لمٹ، بھیڑ یا قطار والے اکاؤنٹس: {n}",
+        "panel.limitedTitle": "{label} · ریٹ لمٹ یا قطار والے ممبر اکاؤنٹس: {n}",
+        "panel.limitedTitleUntil": "{label} · ریٹ لمٹ یا قطار والے ممبر اکاؤنٹس: {n}، سب سے پہلے {time}",
+        "panel.loading": "لوڈ ہو رہا ہے",
+        "panel.loadingExpiring": "میعاد والے کریڈٹس لوڈ ہو رہے ہیں",
+        "panel.loadingGoQuota": "تین ونڈو کوٹہ لوڈ ہو رہا ہے",
+        "panel.member": "ممبر اکاؤنٹ",
+        "panel.mobileExpand": "کریڈٹس دیکھنے کے لیے ٹیپ کریں",
+        "panel.monthlyHigh": "ماہانہ کوٹہ استعمال {percent}%",
+        "panel.noAccounts": "کوئی اکاؤنٹ نہیں ملا",
+        "panel.noCredits": "ابھی کوئی کریڈٹ نہیں",
+        "panel.noExpiring": "میعاد ختم ہونے والے کریڈٹس نہیں",
+        "panel.notRead": "نہیں پڑھا",
+        "panel.notSelected": "منتخب نہیں",
+        "panel.phone": "فون پر DSH استعمال کریں",
+        "panel.refresh": "کریڈٹس ریفریش کریں",
+        "panel.title": "کریڈٹس کا جائزہ",
+        "panel.totalExpiringAll": "تمام چینلز کی میعاد: {value}",
+        "panel.totalLoading": "لوڈ ہو رہا ہے",
+        "panel.unnamedAccount": "بے نام اکاؤنٹ",
+        "panel.usable": "کھلے {n}",
+        "panel.usableTitle": "{label} · کھلے ممبر اکاؤنٹس: {n}",
+        "plugin.doubao": "Doubao کنیکٹر",
+        "plugin.freeModel": "مفت ماڈل چینل پیک",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Qoder کنیکٹر",
+        "plugin.qwenwork": "Qwen Work کنیکٹر",
+        "plugin.trae": "Trae کنیکٹر",
+        "plugin.workbuddy": "WorkBuddy کنیکٹر",
+        "reason.balanceFailed": "بیلنس پڑھنا ناکام",
+        "reason.balanceTimeout": "بیلنس پڑھنے کا وقت ختم",
+        "reason.channelStatus": "چینل اسٹیٹس جواب میں فیلڈز غائب ہیں",
+        "reason.creditsUnavailable": "کریڈٹس دستیاب نہیں",
+        "reason.doubaoMissing": "Doubao کنیکٹر انسٹال نہیں (dsh-connect-doubao)",
+        "reason.exhausted": "دستیاب کوٹہ ختم",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "کوئی اکاؤنٹ واپس نہیں آیا",
+        "reason.noConnection": "ہوسٹ کنکشن سروس دستیاب نہیں",
+        "reason.notRead": "نہیں پڑھا",
+        "reason.quotaReset": "کوٹہ {time} پر ری سیٹ",
+        "reason.quotaUnavailable": "کوٹہ دستیاب نہیں",
+        "reason.qwenworkMissing": "Qwen Work کنیکٹر انسٹال نہیں (dsh-qwenwork-connect)",
+        "reason.readFailed": "پڑھنا ناکام",
+        "reason.rejected": "کال مسترد",
+        "reason.signedOut": "سائن آؤٹ",
+        "reason.stale": "کریڈٹ ریڈنگ پرانی ہو سکتی ہے",
+        "reason.statusUnavailable": "اسٹیٹس دستیاب نہیں",
+        "reason.timeout": "پڑھنے کا وقت ختم",
+        "reason.unreadable": "پڑھا نہیں جا سکا",
+        "region.cn": "مین لینڈ چین",
+        "region.cnShort": "چین",
+        "region.intl": "بین الاقوامی",
+        "region.intlShort": "انٹر",
+        "settings.enable": "فعال کریں",
+        "settings.features": "خصوصیات",
+        "settings.footnote": "صرف اسی مشین پر محفوظ · ڈیسک ٹاپ اور فون ایک ہی کنفیگ شیئر کرتے ہیں",
+        "settings.group": "گروپ {n}",
+        "settings.guide": "کوئی اور کنیکٹر چاہیے؟ یہ گائیڈ اپنے AI کو دکھائیں ↗",
+        "settings.imageStrip": "سیشن تصویر پٹی",
+        "settings.imageStripDesc": "اس سیشن میں بنی تصویریں ان پٹ باکس کے اوپر ساتھ ساتھ دکھاتا ہے۔",
+        "settings.introAfter": "محفوظ ہوتی ہیں، کبھی اپ لوڈ نہیں ہوتیں۔",
+        "settings.introBefore": "یہ طے کرتا ہے کہ پینل میں کون سی خصوصیات دکھیں اور ماڈل فہرست میں کلیدی الفاظ کی رنگت کیسی ہو۔ ترتیبات صرف",
+        "settings.keyword": "ماڈل کلیدی لفظ نمایاں کرنا",
+        "settings.keywordDesc": "آپ کی کلیدی لفظ فہرستوں کے مطابق ماڈل فہرست میں ناموں کو رنگتا ہے۔",
+        "settings.keywordHint": "الفاظ کو کوما، نئی سطر یا چینی ڈنڈا (、) سے الگ کریں؛ موازنہ بڑے اور چھوٹے حروف میں ایک جیسا ہے اور ملنے والے حصے ماڈل نام میں رنگے جاتے ہیں۔ ڈیسک ٹاپ اور فون ایک ہی کنفیگ شیئر کرتے ہیں۔",
+        "settings.keywordPlaceholder": "مثلاً: flash, pro, free",
+        "settings.language": "زبان",
+        "settings.local": "اسی مشین پر",
+        "settings.overview": "جائزہ",
+        "settings.plugins": "پلگ ان اسٹیٹس",
+        "settings.pluginsHint": "کریڈٹس نیچے دیے پلگ انز سے آتے ہیں۔ نہ ہونے پر صرف ان کے چینل چھپتے ہیں؛ کوئی خرابی نہیں آتی۔",
+        "settings.pluginsOff": "انسٹال نہیں",
+        "settings.pluginsOn": "فعال",
+        "settings.pluginsRead": "نہیں پڑھا",
+        "settings.pocketDesc": "dsh-pocket-app — DSH اور کریڈٹس فون پر سنک کریں؛ ایک بار سیٹ کریں، دونوں طرف لاگو۔",
+        "settings.pocketTitle": "DSH کو جیب میں رکھیں",
+        "settings.wordCount": "الفاظ: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "آف پیک/پرومو رعایت: {value}",
+        "tag.discountTitleWindow": "آف پیک/پرومو رعایت: {value} ({window})",
+        "tag.free": "مفت",
+        "tag.freeTitle": "یہ ماڈل ابھی 0× پر بل ہوتا ہے",
+        "tag.limitedDiscount": "محدود وقت {value}",
+        "tag.offPeakDiscount": "آف پیک {value}",
+        "tooltip.credits": "کریڈٹس {value}",
+        "tooltip.expiring": "میعاد {value}",
+        "tooltip.expiringAmong": "اس میں سے {value} کی میعاد ختم",
+        "tooltip.providerAccounts": "اکاؤنٹس: {n}",
+        "window.monthly": "ماہانہ",
+        "window.rolling": "5 گھنٹے",
+        "window.weekly": "ہفتہ وار",
+      },
+      id: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work (Internasional)",
+        "goReset.in": "Reset dalam {countdown}",
+        "goReset.now": "Segera reset",
+        "host.account": "Akun",
+        "host.accountAlt": "Profil",
+        "host.collapseSidebar": "Ciutkan bilah sisi",
+        "host.openSidebar": "Buka bilah sisi",
+        "host.right": "kanan",
+        "host.settings": "Pengaturan",
+        "image.close": "Tutup",
+        "image.copied": "Gambar disalin",
+        "image.copy": "Salin gambar",
+        "image.copyFailed": "Gagal menyalin, coba unduh saja",
+        "image.download": "Unduh gambar",
+        "image.downloadStarted": "Unduhan dimulai",
+        "image.insert": "Sisipkan ke kolom input",
+        "image.insertFailed": "Gagal menyisipkan, coba salin saja",
+        "image.insertRejected": "Kolom input sedang tidak menerima gambar; coba lagi nanti atau salin saja",
+        "image.inserted": "Disisipkan ke kolom input",
+        "image.next": "Berikutnya",
+        "image.prev": "Sebelumnya",
+        "image.session": "Gambar sesi",
+        "image.sessionN": "Gambar sesi {n}",
+        "limit.busyBusy": "Kemacetan ringan",
+        "limit.busyCongested": "Kemacetan berat",
+        "limit.busyTitle": "Tingkat kemacetan upstream: {level}",
+        "limit.busyUnavailable": "Tidak tersedia",
+        "limit.model": "model ini: {model}",
+        "limit.modelBusy": "Macet",
+        "limit.modelMany": "Semua {n} akun dibatasi pada model ini",
+        "limit.modelManyUntil": "Semua {n} akun dibatasi pada model ini, pemulihan tercepat {time}",
+        "limit.modelOne": "Akun yang diuji dibatasi pada model ini",
+        "limit.modelOneUntil": "Akun yang diuji dibatasi pada model ini, pemulihan tercepat {time}",
+        "limit.outOfCredit": "Habis",
+        "limit.queue": "Antrean {n}",
+        "limit.queued": "Antre",
+        "limit.rateLimited": "Dibatasi",
+        "limit.resetAt": "reset {time} (dalam {countdown})",
+        "limit.sourceWide": "Tidak ada akun anggota yang bisa dipakai di kanal ini ({n})",
+        "limit.sourceWideUntil": "Tidak ada akun anggota yang bisa dipakai di kanal ini ({n}), pemulihan tercepat {time}",
+        "ofm.buddy": "WorkBuddy (Tiongkok)",
+        "ofm.qodercn": "Qoder (Tiongkok)",
+        "ofm.workbuddy": "WorkBuddy (Internasional)",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "Akun: {n}",
+        "panel.aria": "Ringkasan kredit konektor",
+        "panel.colChannel": "Kanal · Akun",
+        "panel.colCredits": "Kredit",
+        "panel.colExpiring": "Segera habis",
+        "panel.collapse": "Ciutkan",
+        "panel.credits": "Kredit",
+        "panel.currentAccount": "Akun saat ini",
+        "panel.currentInUse": "Sedang dipakai",
+        "panel.expand": "Perluas",
+        "panel.expandOverview": "Perluas ringkasan kredit",
+        "panel.expiringFull": "Kredit segera habis",
+        "panel.expiringShort": "Segera habis",
+        "panel.expiringUnknown": "Kredit segera habis (akun ini tidak punya bacaan)",
+        "panel.footPhone": "Pakai DSH di ponsel ↗",
+        "panel.footUpdated": "Diperbarui {time} · v{version}",
+        "panel.freeModel": "Kanal model gratis: {reason}",
+        "panel.freeModelUnavailable": "tidak tersedia",
+        "panel.gear": "Pengaturan ringkasan kredit",
+        "panel.goUpdated": "Diperbarui {time}",
+        "panel.goUsed": "{label} terpakai {percent}%",
+        "panel.groupAccounts": "{label} · Akun: {n}",
+        "panel.groupExpiring": "Akun: {n} · Segera habis {value}",
+        "panel.groupTotal": "Akun: {n} · Total {value}",
+        "panel.limited": "Limit",
+        "panel.limitedAllHint": "Akun dibatasi, macet, atau antre: {n} (tidak ada akun yang bisa dipakai di kanal ini)",
+        "panel.limitedCount": "{n} dibatasi",
+        "panel.limitedFor": "Limit {countdown}",
+        "panel.limitedGroup": "Akun dibatasi atau antre: {n}",
+        "panel.limitedHint": "Akun dibatasi, macet, atau antre: {n}",
+        "panel.limitedTitle": "{label} · akun anggota dibatasi atau antre: {n}",
+        "panel.limitedTitleUntil": "{label} · akun anggota dibatasi atau antre: {n}, paling awal {time}",
+        "panel.loading": "Memuat",
+        "panel.loadingExpiring": "Memuat kredit segera habis",
+        "panel.loadingGoQuota": "Memuat kuota tiga jendela",
+        "panel.member": "Akun anggota",
+        "panel.mobileExpand": "Ketuk untuk memperluas kredit",
+        "panel.monthlyHigh": "Kuota bulanan terpakai {percent}%",
+        "panel.noAccounts": "Tidak ada akun",
+        "panel.noCredits": "Belum ada kredit",
+        "panel.noExpiring": "Tidak ada kredit yang segera habis",
+        "panel.notRead": "Belum dibaca",
+        "panel.notSelected": "Belum dipilih",
+        "panel.phone": "Pakai DSH di ponsel",
+        "panel.refresh": "Segarkan kredit",
+        "panel.title": "Ringkasan kredit",
+        "panel.totalExpiringAll": "Semua kanal segera habis: {value}",
+        "panel.totalLoading": "Memuat",
+        "panel.unnamedAccount": "Akun tanpa nama",
+        "panel.usable": "Tersedia {n}",
+        "panel.usableTitle": "{label} · akun anggota tersedia: {n}",
+        "plugin.doubao": "Konektor Doubao",
+        "plugin.freeModel": "Paket kanal model gratis",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Konektor Qoder",
+        "plugin.qwenwork": "Konektor Qwen Work",
+        "plugin.trae": "Konektor Trae",
+        "plugin.workbuddy": "Konektor WorkBuddy",
+        "reason.balanceFailed": "Gagal membaca saldo",
+        "reason.balanceTimeout": "Waktu baca saldo habis",
+        "reason.channelStatus": "Respons status kanal kurang field",
+        "reason.creditsUnavailable": "Kredit tidak tersedia",
+        "reason.doubaoMissing": "Konektor Doubao belum terpasang (dsh-connect-doubao)",
+        "reason.exhausted": "Kuota tersedia habis",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "Tidak ada akun yang dikembalikan",
+        "reason.noConnection": "Layanan koneksi host tidak tersedia",
+        "reason.notRead": "Belum dibaca",
+        "reason.quotaReset": "Kuota reset {time}",
+        "reason.quotaUnavailable": "Kuota tidak tersedia",
+        "reason.qwenworkMissing": "Konektor Qwen Work belum terpasang (dsh-qwenwork-connect)",
+        "reason.readFailed": "Gagal membaca",
+        "reason.rejected": "Panggilan ditolak",
+        "reason.signedOut": "Belum masuk",
+        "reason.stale": "Bacaan kredit mungkin sudah usang",
+        "reason.statusUnavailable": "Status tidak tersedia",
+        "reason.timeout": "Waktu baca habis",
+        "reason.unreadable": "Tidak bisa dibaca",
+        "region.cn": "Tiongkok Daratan",
+        "region.cnShort": "CN",
+        "region.intl": "Internasional",
+        "region.intlShort": "INT",
+        "settings.enable": "Aktifkan",
+        "settings.features": "Fitur",
+        "settings.footnote": "Hanya disimpan di perangkat ini · desktop dan ponsel berbagi satu konfigurasi",
+        "settings.group": "Grup {n}",
+        "settings.guide": "Butuh konektor lain? Tunjukkan panduan ini ke AI Anda ↗",
+        "settings.imageStrip": "Strip gambar sesi",
+        "settings.imageStripDesc": "Menampilkan gambar dari sesi ini di atas kolom input, berdampingan.",
+        "settings.introAfter": "dan tidak pernah diunggah.",
+        "settings.introBefore": "Mengatur fitur panel yang ditampilkan dan pewarnaan kata kunci di daftar model. Pengaturan disimpan di",
+        "settings.keyword": "Penyorotan kata kunci model",
+        "settings.keywordDesc": "Mewarnai nama model di daftar model sesuai daftar kata kunci Anda.",
+        "settings.keywordHint": "Pisahkan kata dengan koma, baris baru, atau koma enumerasi Tionghoa; pencocokan tidak peka huruf besar-kecil dan bagian yang cocok diwarnai di nama model. Desktop dan ponsel berbagi satu konfigurasi.",
+        "settings.keywordPlaceholder": "mis. flash, pro, free",
+        "settings.language": "Bahasa",
+        "settings.local": "perangkat ini",
+        "settings.overview": "Ringkasan",
+        "settings.plugins": "Status plugin",
+        "settings.pluginsHint": "Kredit berasal dari plugin di bawah ini. Yang belum ada hanya menyembunyikan kanalnya; tidak ada galat.",
+        "settings.pluginsOff": "Belum terpasang",
+        "settings.pluginsOn": "Aktif",
+        "settings.pluginsRead": "Belum dibaca",
+        "settings.pocketDesc": "dsh-pocket-app — sinkronkan DSH dan kredit ke ponsel Anda; atur sekali untuk kedua ujung.",
+        "settings.pocketTitle": "Bawa DSH di saku Anda",
+        "settings.wordCount": "Kata: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "Diskon luar sibuk/promo: {value}",
+        "tag.discountTitleWindow": "Diskon luar sibuk/promo: {value} ({window})",
+        "tag.free": "Gratis",
+        "tag.freeTitle": "Model ini ditagih 0× saat ini",
+        "tag.limitedDiscount": "{value} waktu terbatas",
+        "tag.offPeakDiscount": "{value} luar sibuk",
+        "tooltip.credits": "Kredit {value}",
+        "tooltip.expiring": "Segera habis {value}",
+        "tooltip.expiringAmong": "{value} di antaranya segera habis",
+        "tooltip.providerAccounts": "Akun: {n}",
+        "window.monthly": "Bulanan",
+        "window.rolling": "5 jam",
+        "window.weekly": "Mingguan",
+      },
+      de: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work International",
+        "goReset.in": "Zurücksetzen in {countdown}",
+        "goReset.now": "Wird bald zurückgesetzt",
+        "host.account": "Konto",
+        "host.accountAlt": "Profil",
+        "host.collapseSidebar": "Seitenleiste einklappen",
+        "host.openSidebar": "Seitenleiste öffnen",
+        "host.right": "rechts",
+        "host.settings": "Einstellungen",
+        "image.close": "Schließen",
+        "image.copied": "Bild kopiert",
+        "image.copy": "Bild kopieren",
+        "image.copyFailed": "Kopieren fehlgeschlagen, stattdessen herunterladen",
+        "image.download": "Bild herunterladen",
+        "image.downloadStarted": "Download gestartet",
+        "image.insert": "In das Eingabefeld einfügen",
+        "image.insertFailed": "Einfügen fehlgeschlagen, stattdessen kopieren",
+        "image.insertRejected": "Das Eingabefeld nimmt derzeit keine Bilder an; später erneut versuchen oder kopieren",
+        "image.inserted": "In Eingabefeld eingefügt",
+        "image.next": "Weiter",
+        "image.prev": "Zurück",
+        "image.session": "Sitzungsbild",
+        "image.sessionN": "Sitzungsbild {n}",
+        "limit.busyBusy": "Leichte Überlastung",
+        "limit.busyCongested": "Starke Überlastung",
+        "limit.busyTitle": "Überlastungsstufe des Anbieters: {level}",
+        "limit.busyUnavailable": "Nicht verfügbar",
+        "limit.model": "dieses Modell: {model}",
+        "limit.modelBusy": "Überlastet",
+        "limit.modelMany": "Konten mit Ratenlimit für dieses Modell: {n}",
+        "limit.modelManyUntil": "Konten mit Ratenlimit für dieses Modell: {n}, früheste Wiederherstellung {time}",
+        "limit.modelOne": "Geprüfte Konten haben für dieses Modell ein Ratenlimit",
+        "limit.modelOneUntil": "Geprüfte Konten haben für dieses Modell ein Ratenlimit, früheste Wiederherstellung {time}",
+        "limit.outOfCredit": "Erschöpft",
+        "limit.queue": "Warteschlange {n}",
+        "limit.queued": "In Warteschlange",
+        "limit.rateLimited": "Limitiert",
+        "limit.resetAt": "Zurücksetzen {time} (in {countdown})",
+        "limit.sourceWide": "Kein nutzbares Mitgliedskonto in diesem Kanal ({n})",
+        "limit.sourceWideUntil": "Kein nutzbares Mitgliedskonto in diesem Kanal ({n}), früheste Wiederherstellung {time}",
+        "ofm.buddy": "WorkBuddy (China)",
+        "ofm.qodercn": "Qoder (China)",
+        "ofm.workbuddy": "WorkBuddy (International)",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "Konten: {n}",
+        "panel.aria": "Übersicht der Connector-Guthaben",
+        "panel.colChannel": "Kanal · Konto",
+        "panel.colCredits": "Guthaben",
+        "panel.colExpiring": "Verfällt",
+        "panel.collapse": "Einklappen",
+        "panel.credits": "Guthaben",
+        "panel.currentAccount": "Aktuelles Konto",
+        "panel.currentInUse": "In Verwendung",
+        "panel.expand": "Ausklappen",
+        "panel.expandOverview": "Guthabenübersicht ausklappen",
+        "panel.expiringFull": "Verfallendes Guthaben",
+        "panel.expiringShort": "Verfällt",
+        "panel.expiringUnknown": "Verfallendes Guthaben (keine Verfallsanzeige für dieses Konto)",
+        "panel.footPhone": "DSH auf dem Handy nutzen ↗",
+        "panel.footUpdated": "Aktualisiert {time} · v{version}",
+        "panel.freeModel": "Kanäle mit kostenlosen Modellen: {reason}",
+        "panel.freeModelUnavailable": "nicht verfügbar",
+        "panel.gear": "Einstellungen der Guthabenübersicht",
+        "panel.goUpdated": "Aktualisiert {time}",
+        "panel.goUsed": "{label}: {percent} % genutzt",
+        "panel.groupAccounts": "{label} · Konten: {n}",
+        "panel.groupExpiring": "Konten: {n} · Verfällt {value}",
+        "panel.groupTotal": "Konten: {n} · Gesamt {value}",
+        "panel.limited": "Lim",
+        "panel.limitedAllHint": "Limitierte, überlastete oder wartende Konten: {n} (kein nutzbares Konto in diesen Kanälen)",
+        "panel.limitedCount": "{n} limitiert",
+        "panel.limitedFor": "Lim {countdown}",
+        "panel.limitedGroup": "Limitierte oder wartende Konten: {n}",
+        "panel.limitedHint": "Limitierte, überlastete oder wartende Konten: {n}",
+        "panel.limitedTitle": "{label} · limitierte oder wartende Mitgliedskonten: {n}",
+        "panel.limitedTitleUntil": "{label} · limitierte oder wartende Mitgliedskonten: {n}, früheste Wiederherstellung {time}",
+        "panel.loading": "Lädt",
+        "panel.loadingExpiring": "Verfallendes Guthaben wird geladen",
+        "panel.loadingGoQuota": "Kontingent für drei Zeitfenster wird geladen",
+        "panel.member": "Mitgliedskonto",
+        "panel.mobileExpand": "Tippen für Guthaben",
+        "panel.monthlyHigh": "Monatskontingent genutzt: {percent} %",
+        "panel.noAccounts": "Keine Konten gefunden",
+        "panel.noCredits": "Noch kein Guthaben",
+        "panel.noExpiring": "Kein verfallendes Guthaben",
+        "panel.notRead": "Nicht gelesen",
+        "panel.notSelected": "Nicht ausgewählt",
+        "panel.phone": "DSH auf dem Handy nutzen",
+        "panel.refresh": "Guthaben aktualisieren",
+        "panel.title": "Guthabenübersicht",
+        "panel.totalExpiringAll": "Verfällt in allen Kanälen: {value}",
+        "panel.totalLoading": "Lädt",
+        "panel.unnamedAccount": "Unbenanntes Konto",
+        "panel.usable": "Offen {n}",
+        "panel.usableTitle": "{label} · offene Mitgliedskonten: {n}",
+        "plugin.doubao": "Doubao-Connector",
+        "plugin.freeModel": "Paket für Kanäle mit kostenlosen Modellen",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Qoder-Connector",
+        "plugin.qwenwork": "Qwen Work Connector",
+        "plugin.trae": "Trae-Connector",
+        "plugin.workbuddy": "WorkBuddy-Connector",
+        "reason.balanceFailed": "Guthaben konnte nicht gelesen werden",
+        "reason.balanceTimeout": "Zeitüberschreitung beim Lesen des Guthabens",
+        "reason.channelStatus": "Statusantwort des Kanals ist unvollständig",
+        "reason.creditsUnavailable": "Guthaben nicht verfügbar",
+        "reason.doubaoMissing": "Doubao-Connector nicht installiert (dsh-connect-doubao)",
+        "reason.exhausted": "Verfügbares Kontingent erschöpft",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "Kein Konto zurückgegeben",
+        "reason.noConnection": "Verbindungsdienst des Hosts nicht verfügbar",
+        "reason.notRead": "Nicht gelesen",
+        "reason.quotaReset": "Kontingent wird {time} zurückgesetzt",
+        "reason.quotaUnavailable": "Kontingent nicht verfügbar",
+        "reason.qwenworkMissing": "Qwen Work Connector nicht installiert (dsh-qwenwork-connect)",
+        "reason.readFailed": "Lesen fehlgeschlagen",
+        "reason.rejected": "Aufruf abgelehnt",
+        "reason.signedOut": "Abgemeldet",
+        "reason.stale": "Guthabenstand ist möglicherweise veraltet",
+        "reason.statusUnavailable": "Status nicht verfügbar",
+        "reason.timeout": "Zeitüberschreitung beim Lesen",
+        "reason.unreadable": "Nicht lesbar",
+        "region.cn": "Festlandchina",
+        "region.cnShort": "CN",
+        "region.intl": "International",
+        "region.intlShort": "INT",
+        "settings.enable": "Aktivieren",
+        "settings.features": "Funktionen",
+        "settings.footnote": "Nur lokal auf diesem Rechner gespeichert · Desktop und Handy teilen eine Konfiguration",
+        "settings.group": "Gruppe {n}",
+        "settings.guide": "Weiterer Connector gesucht? Zeig diese Anleitung deiner KI ↗",
+        "settings.imageStrip": "Sitzungsbildleiste",
+        "settings.imageStripDesc": "Zeigt die in dieser Sitzung erzeugten Bilder nebeneinander über dem Eingabefeld.",
+        "settings.introAfter": "und nie hochgeladen.",
+        "settings.introBefore": "Steuert, welche Panelfunktionen angezeigt werden und die Keyword-Färbung in der Modellliste. Einstellungen werden gespeichert auf",
+        "settings.keyword": "Keyword-Hervorhebung für Modelle",
+        "settings.keywordDesc": "Färbt Modellnamen in der Modellliste nach deinen Keyword-Listen.",
+        "settings.keywordHint": "Wörter mit Kommas, Zeilenumbrüchen oder dem chinesischen Aufzählungskomma trennen; die Suche ignoriert Groß-/Kleinschreibung und Treffer werden in Modellnamen gefärbt. Desktop und Handy teilen eine Konfiguration.",
+        "settings.keywordPlaceholder": "z. B. flash, pro, gratis",
+        "settings.language": "Sprache",
+        "settings.local": "diesem Rechner",
+        "settings.overview": "Übersicht",
+        "settings.plugins": "Plugin-Status",
+        "settings.pluginsHint": "Die Guthaben stammen von den folgenden Plugins. Fehlende Plugins blenden nur ihre Kanäle aus; es entstehen keine Fehler.",
+        "settings.pluginsOff": "Nicht installiert",
+        "settings.pluginsOn": "Aktiviert",
+        "settings.pluginsRead": "Nicht gelesen",
+        "settings.pocketDesc": "dsh-pocket-app — DSH und Guthaben aufs Handy synchronisieren; einmal für beide Seiten einrichten.",
+        "settings.pocketTitle": "DSH für die Hosentasche",
+        "settings.wordCount": "Wörter: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "Rabatt für Nebenzeiten/Aktion: {value}",
+        "tag.discountTitleWindow": "Rabatt für Nebenzeiten/Aktion: {value} ({window})",
+        "tag.free": "Gratis",
+        "tag.freeTitle": "Dieses Modell wird derzeit mit 0× berechnet",
+        "tag.limitedDiscount": "Zeitlich begrenzt {value}",
+        "tag.offPeakDiscount": "Nebenzeiten {value}",
+        "tooltip.credits": "Guthaben {value}",
+        "tooltip.expiring": "Verfällt {value}",
+        "tooltip.expiringAmong": "davon {value} verfallend",
+        "tooltip.providerAccounts": "Konten: {n}",
+        "window.monthly": "Monatlich",
+        "window.rolling": "5 Stunden",
+        "window.weekly": "Wöchentlich",
+      },
+      tr: {
+        "channel.doubao": "Doubao",
+        "channel.qwenwork": "Qwen Work",
+        "channel.qwenworkIntl": "Qwen Work (Uluslararası)",
+        "goReset.in": "{countdown} sonra sıfırlanır",
+        "goReset.now": "Sıfırlanmak üzere",
+        "host.account": "Hesap",
+        "host.accountAlt": "Profil",
+        "host.collapseSidebar": "Kenar çubuğunu daralt",
+        "host.openSidebar": "Kenar çubuğunu aç",
+        "host.right": "sağ",
+        "host.settings": "Ayarlar",
+        "image.close": "Kapat",
+        "image.copied": "Görsel kopyalandı",
+        "image.copy": "Görseli kopyala",
+        "image.copyFailed": "Kopyalanamadı, indirmeyi deneyin",
+        "image.download": "Görseli indir",
+        "image.downloadStarted": "İndirme başladı",
+        "image.insert": "Giriş alanına ekle",
+        "image.insertFailed": "Eklenemedi, kopyalamayı deneyin",
+        "image.insertRejected": "Giriş alanı şu anda görsel kabul etmiyor; sonra deneyin veya kopyalayın",
+        "image.inserted": "Giriş alanına eklendi",
+        "image.next": "Sonraki",
+        "image.prev": "Önceki",
+        "image.session": "Oturum görseli",
+        "image.sessionN": "Oturum görseli {n}",
+        "limit.busyBusy": "Hafif yoğunluk",
+        "limit.busyCongested": "Ağır yoğunluk",
+        "limit.busyTitle": "Üst kaynak yoğunluk düzeyi: {level}",
+        "limit.busyUnavailable": "Kullanılamıyor",
+        "limit.model": "bu model: {model}",
+        "limit.modelBusy": "Yoğun",
+        "limit.modelMany": "Bu modelde {n} hesabın tümü sınırlı",
+        "limit.modelManyUntil": "Bu modelde {n} hesabın tümü sınırlı, en erken toparlanma {time}",
+        "limit.modelOne": "Denenen hesaplar bu modelde sınırlı",
+        "limit.modelOneUntil": "Denenen hesaplar bu modelde sınırlı, en erken toparlanma {time}",
+        "limit.outOfCredit": "Tükendi",
+        "limit.queue": "Sıra {n}",
+        "limit.queued": "Sırada",
+        "limit.rateLimited": "Sınırlı",
+        "limit.resetAt": "sıfırlanma {time} ({countdown} sonra)",
+        "limit.sourceWide": "Bu kanalda kullanılabilir üye hesap yok ({n})",
+        "limit.sourceWideUntil": "Bu kanalda kullanılabilir üye hesap yok ({n}), en erken toparlanma {time}",
+        "ofm.buddy": "WorkBuddy (Çin)",
+        "ofm.qodercn": "Qoder (Çin)",
+        "ofm.workbuddy": "WorkBuddy (Uluslararası)",
+        "org.alibaba": "Alibaba",
+        "org.bytedance": "ByteDance",
+        "org.huawei": "Huawei Cloud",
+        "org.iflytek": "iFlytek",
+        "org.sensetime": "SenseTime",
+        "org.tencent": "Tencent",
+        "org.youdao": "NetEase Youdao",
+        "org.zhipu": "Zhipu",
+        "panel.accountsCount": "Hesaplar: {n}",
+        "panel.aria": "Bağlayıcı kredi özeti",
+        "panel.colChannel": "Kanal · Hesap",
+        "panel.colCredits": "Kredi",
+        "panel.colExpiring": "Yakında",
+        "panel.collapse": "Daralt",
+        "panel.credits": "Kredi",
+        "panel.currentAccount": "Geçerli hesap",
+        "panel.currentInUse": "Kullanımda",
+        "panel.expand": "Genişlet",
+        "panel.expandOverview": "Kredi özetini genişlet",
+        "panel.expiringFull": "Yakında bitecek kredi",
+        "panel.expiringShort": "Yakında",
+        "panel.expiringUnknown": "Yakında bitecek kredi (bu hesap için okuma yok)",
+        "panel.footPhone": "DSH'yi telefonunda kullan ↗",
+        "panel.footUpdated": "Güncellendi {time} · v{version}",
+        "panel.freeModel": "Ücretsiz model kanalları: {reason}",
+        "panel.freeModelUnavailable": "kullanılamıyor",
+        "panel.gear": "Kredi özeti ayarları",
+        "panel.goUpdated": "Güncellendi {time}",
+        "panel.goUsed": "{label} kullanımı %{percent}",
+        "panel.groupAccounts": "{label} · Hesaplar: {n}",
+        "panel.groupExpiring": "Hesaplar: {n} · Yakında biten {value}",
+        "panel.groupTotal": "Hesaplar: {n} · Toplam {value}",
+        "panel.limited": "Sınır",
+        "panel.limitedAllHint": "Sınırlı, yoğun veya sırada hesaplar: {n} (bu kanallarda kullanılabilir hesap yok)",
+        "panel.limitedCount": "{n} sınırlı",
+        "panel.limitedFor": "Sınır {countdown}",
+        "panel.limitedGroup": "Sınırlı veya sırada hesaplar: {n}",
+        "panel.limitedHint": "Sınırlı, yoğun veya sırada hesaplar: {n}",
+        "panel.limitedTitle": "{label} · sınırlı veya sırada üye hesap: {n}",
+        "panel.limitedTitleUntil": "{label} · sınırlı veya sırada üye hesap: {n}, en erken {time}",
+        "panel.loading": "Yükleniyor",
+        "panel.loadingExpiring": "Yakında bitecek krediler yükleniyor",
+        "panel.loadingGoQuota": "Üç pencere kotası yükleniyor",
+        "panel.member": "Üye hesap",
+        "panel.mobileExpand": "Kredileri genişletmek için dokun",
+        "panel.monthlyHigh": "Aylık kota kullanımı %{percent}",
+        "panel.noAccounts": "Hesap bulunamadı",
+        "panel.noCredits": "Henüz kredi yok",
+        "panel.noExpiring": "Yakında bitecek kredi yok",
+        "panel.notRead": "Okunmadı",
+        "panel.notSelected": "Seçili değil",
+        "panel.phone": "DSH'yi telefonunda kullan",
+        "panel.refresh": "Kredileri yenile",
+        "panel.title": "Kredi özeti",
+        "panel.totalExpiringAll": "Tüm kanallarda yakında biten: {value}",
+        "panel.totalLoading": "Yükleniyor",
+        "panel.unnamedAccount": "Adsız hesap",
+        "panel.usable": "Açık {n}",
+        "panel.usableTitle": "{label} · açık üye hesap: {n}",
+        "plugin.doubao": "Doubao bağlayıcısı",
+        "plugin.freeModel": "Ücretsiz model kanal paketi",
+        "plugin.opencodeGo": "OpenCode Go",
+        "plugin.qoder": "Qoder bağlayıcısı",
+        "plugin.qwenwork": "Qwen Work bağlayıcısı",
+        "plugin.trae": "Trae bağlayıcısı",
+        "plugin.workbuddy": "WorkBuddy bağlayıcısı",
+        "reason.balanceFailed": "Bakiye okunamadı",
+        "reason.balanceTimeout": "Bakiye okuma zaman aşımı",
+        "reason.channelStatus": "Kanal durumu yanıtında alan eksik",
+        "reason.creditsUnavailable": "Kredi kullanılamıyor",
+        "reason.doubaoMissing": "Doubao bağlayıcısı kurulu değil (dsh-connect-doubao)",
+        "reason.exhausted": "Kullanılabilir kota tükendi",
+        "reason.http": "HTTP {status}",
+        "reason.noAccount": "Hesap dönmedi",
+        "reason.noConnection": "Ana makine bağlantı hizmeti kullanılamıyor",
+        "reason.notRead": "Okunmadı",
+        "reason.quotaReset": "Kota {time} sıfırlanır",
+        "reason.quotaUnavailable": "Kota kullanılamıyor",
+        "reason.qwenworkMissing": "Qwen Work bağlayıcısı kurulu değil (dsh-qwenwork-connect)",
+        "reason.readFailed": "Okuma başarısız",
+        "reason.rejected": "Çağrı reddedildi",
+        "reason.signedOut": "Oturum kapalı",
+        "reason.stale": "Kredi okuması eski olabilir",
+        "reason.statusUnavailable": "Durum kullanılamıyor",
+        "reason.timeout": "Okuma zaman aşımı",
+        "reason.unreadable": "Okunamıyor",
+        "region.cn": "Çin Anakarası",
+        "region.cnShort": "CN",
+        "region.intl": "Uluslararası",
+        "region.intlShort": "INT",
+        "settings.enable": "Etkinleştir",
+        "settings.features": "Özellikler",
+        "settings.footnote": "Yalnızca bu makinede saklanır · masaüstü ve telefon aynı yapılandırmayı paylaşır",
+        "settings.group": "Grup {n}",
+        "settings.guide": "Başka bağlayıcı mı gerek? Bu kılavuzu AI'na göster ↗",
+        "settings.imageStrip": "Oturum görsel şeridi",
+        "settings.imageStripDesc": "Bu oturumda üretilen görselleri giriş alanının üstünde yan yana gösterir.",
+        "settings.introAfter": "için geçerlidir ve hiçbir yere yüklenmez.",
+        "settings.introBefore": "Panelde hangi özelliklerin gösterileceğini ve model listesindeki anahtar sözcük renklendirmesini denetler. Ayarlar yalnızca",
+        "settings.keyword": "Model anahtar sözcüğü vurgulama",
+        "settings.keywordDesc": "Model listesindeki model adlarını anahtar sözcük listelerinize göre renklendirir.",
+        "settings.keywordHint": "Sözcükleri virgül, satır sonu veya Çince numaralandırma virgülüyle ayırın; eşleşme büyük-küçük harfe duyarlı değildir ve eşleşen kısımlar model adlarında renklendirilir. Masaüstü ve telefon aynı yapılandırmayı paylaşır.",
+        "settings.keywordPlaceholder": "örn. flash, pro, free",
+        "settings.language": "Dil",
+        "settings.local": "bu makine",
+        "settings.overview": "Genel bakış",
+        "settings.plugins": "Eklenti durumu",
+        "settings.pluginsHint": "Krediler aşağıdaki eklentilerden gelir. Eksik olanlar yalnızca kanallarını gizler; hata vermez.",
+        "settings.pluginsOff": "Kurulu değil",
+        "settings.pluginsOn": "Etkin",
+        "settings.pluginsRead": "Okunmadı",
+        "settings.pocketDesc": "dsh-pocket-app — DSH'yi ve kredileri telefonuna eşitle; iki uç için bir kez ayarla.",
+        "settings.pocketTitle": "DSH'yi cebine koy",
+        "settings.wordCount": "Sözcük: {n}",
+        "tag.discount": "{value}",
+        "tag.discountTitle": "Yoğunluk dışı/kampanya indirimi: {value}",
+        "tag.discountTitleWindow": "Yoğunluk dışı/kampanya indirimi: {value} ({window})",
+        "tag.free": "Ücretsiz",
+        "tag.freeTitle": "Bu model şu anda 0× ücretlendiriliyor",
+        "tag.limitedDiscount": "Sınırlı süre {value}",
+        "tag.offPeakDiscount": "Yoğunluk dışı {value}",
+        "tooltip.credits": "Kredi {value}",
+        "tooltip.expiring": "Yakında biten {value}",
+        "tooltip.expiringAmong": "Bunun {value} kadarı yakında bitiyor",
+        "tooltip.providerAccounts": "Hesaplar: {n}",
+        "window.monthly": "Aylık",
+        "window.rolling": "5 saat",
+        "window.weekly": "Haftalık",
+      },
+    };
+    /** 插件市场元数据（locale/*.json 由 tools/gen-locales.mjs 生成）。 */
+    var I18N_META = {
+      zh: { title: "连接器积分总览", description: "在侧栏底部聚合 WorkBuddy、Trae、Qoder、豆包与免费模型渠道池的积分和临期积分，按渠道-账号分组显示；模型列表补促销胶囊与服务商积分，支持模型名关键词高亮、会话图片条和手机端界面精简，并向 dsh-pocket 提供 opencode-go 三窗口的只读额度字段。数据只读已登录连接器暴露的路由，不碰账号凭据。", detail: 'docs/DETAIL.md' },
+      en: { title: "Connector credits", description: "Aggregates credits and expiring credits from WorkBuddy, Trae, Qoder, Doubao and the free-model channel pool in a sidebar panel, grouped by channel and account; adds promo badges and provider credit totals to the model picker, keyword highlighting, a session image strip and mobile UI tweaks, and exposes read-only opencode-go quota windows for dsh-pocket. Reads only routes already exposed by logged-in connectors.", detail: 'docs/DETAIL.md' },
+      ja: { title: "コネクターのクレジット", description: "WorkBuddy、Trae、Qoder、Doubao と無料モデルチャネルプールのクレジットおよび失効間近のクレジットをサイドバーパネルに集約し、チャネルとアカウント別にグループ表示します。モデル選択画面にキャンペーンバッジとプロバイダー別クレジット合計を追加し、キーワードハイライト、セッション画像バー、モバイル UI の調整も行います。さらに dsh-pocket 向けに opencode-go の 3 つのクォータ枠を読み取り専用で公開します。読み取りはログイン済みコネクターが公開しているルートのみを使用します。", detail: 'docs/DETAIL.md' },
+      ko: { title: "커넥터 크레딧", description: "WorkBuddy, Trae, Qoder, Doubao 및 무료 모델 채널 풀의 크레딧과 만료 예정 크레딧을 사이드바 패널에 모아 채널·계정별로 그룹화합니다. 모델 선택기에 프로모션 배지와 제공자별 크레딧 합계를 더하고, 키워드 강조, 세션 이미지 바, 모바일 UI 조정을 제공하며, dsh-pocket용 opencode-go 할당량 구간을 읽기 전용으로 노출합니다. 로그인된 커넥터가 이미 노출한 라우트만 읽습니다.", detail: 'docs/DETAIL.md' },
+      ru: { title: "Кредиты коннекторов", description: "Собирает кредиты и истекающие кредиты из WorkBuddy, Trae, Qoder, Doubao и пула каналов бесплатных моделей в боковой панели, группируя по каналу и аккаунту; добавляет промо-бейджи и суммы кредитов провайдеров в выбор модели, подсветку ключевых слов, полосу изображений сессии и правки мобильного интерфейса, а также отдаёт dsh-pocket три окна квоты opencode-go только для чтения. Читает только маршруты, уже доступные авторизованным коннекторам.", detail: 'docs/DETAIL.md' },
+      hi: { title: "कनेक्टर क्रेडिट", description: "साइडबार पैनल में WorkBuddy, Trae, Qoder, Doubao और मुफ़्त मॉडल चैनल पूल से क्रेडिट और समाप्त होने वाले क्रेडिट चैनल-खाते के हिसाब से इकट्ठा करता है; मॉडल चयन में प्रोमो बैज और प्रोवाइडर क्रेडिट कुल जोड़ता है, साथ में कीवर्ड हाइलाइट, सत्र छवि पट्टी और मोबाइल UI सुधार देता है, तथा dsh-pocket के लिए opencode-go की तीन विंडो वाला केवल-पढ़ने योग्य कोटा देता है। डेटा सिर्फ़ पहले से लॉग-इन कनेक्टर की खुली रूट से पढ़ता है।", detail: 'docs/DETAIL.md' },
+      es: { title: "Créditos de conectores", description: "Agrega los créditos y los créditos que caducan de WorkBuddy, Trae, Qoder, Doubao y el conjunto de canales de modelos gratuitos en un panel lateral, agrupados por canal y cuenta; añade distintivos de promoción y totales de créditos por proveedor al selector de modelos, resaltado de palabras clave, una tira de imágenes de la sesión y ajustes de interfaz móvil, y expone ventanas de cuota de opencode-go de solo lectura para dsh-pocket. Solo lee rutas que los conectores con sesión iniciada ya exponen.", detail: 'docs/DETAIL.md' },
+      fr: { title: "Crédits des connecteurs", description: "Regroupe les crédits et les crédits expirant de WorkBuddy, Trae, Qoder, Doubao et du vivier de canaux de modèles gratuits dans un panneau latéral, groupés par canal et par compte ; ajoute des badges promo et les totaux de crédits par fournisseur au sélecteur de modèles, la coloration par mots-clés, une bande d’images de session et des ajustements d’interface mobile, et expose en lecture seule les fenêtres de quota opencode-go pour dsh-pocket. Lit uniquement les routes déjà exposées par les connecteurs connectés.", detail: 'docs/DETAIL.md' },
+      ar: { title: "أرصدة الموصلات", description: "يجمع الأرصدة والأرصدة القريبة من الانتهاء من WorkBuddy وTrae وQoder وDoubao ومجموعة قنوات النماذج المجانية في لوحة على الشريط الجانبي، مجمَّعة حسب القناة والحساب؛ ويضيف شارات العروض وإجماليات أرصدة المزوّدين إلى منتقي النماذج، وتلوين الكلمات المفتاحية، وشريط صور الجلسة، وتعديلات واجهة الهاتف، ويعرّض نوافذ حصة opencode-go للقراءة فقط لـ dsh-pocket. لا يقرأ إلا المسارات التي تعرّضها الموصلات المسجّل دخولها بالفعل.", detail: 'docs/DETAIL.md' },
+      bn: { title: "কানেক্টর ক্রেডিট", description: "সাইডবার প্যানেলে WorkBuddy, Trae, Qoder, Doubao ও ফ্রি-মডেল চ্যানেল পুলের ক্রেডিট এবং মেয়াদ শেষ হতে চলা ক্রেডিট চ্যানেল-অ্যাকাউন্ট অনুযায়ী গুছিয়ে দেখায়; মডেল নির্বাচনে প্রোমো ব্যাজ ও প্রোভাইডার ক্রেডিট মোট যোগ করে, সাথে কীওয়ার্ড হাইলাইট, সেশন ছবির স্ট্রিপ ও মোবাইল UI সমন্বয় দেয়, এবং dsh-pocket-এর জন্য opencode-go-র তিন উইন্ডোর রিড-অনলি কোটা দেয়। ডেটা শুধু আগে থেকেই লগ-ইন করা কানেক্টরের খোলা রুট থেকে পড়ে।", detail: 'docs/DETAIL.md' },
+      pt: { title: "Créditos dos conectores", description: "Agrega créditos e créditos a expirar de WorkBuddy, Trae, Qoder, Doubao e do conjunto de canais de modelos gratuitos em um painel lateral, agrupados por canal e conta; adiciona selos promocionais e totais de créditos por provedor ao seletor de modelos, destaque de palavras-chave, uma faixa de imagens da sessão e ajustes de interface mobile, e expõe janelas de cota do opencode-go somente leitura para o dsh-pocket. Lê apenas rotas já expostas por conectores com sessão iniciada.", detail: 'docs/DETAIL.md' },
+      ur: { title: "کنیکٹر کریڈٹس", description: "سائیڈبار پینل میں WorkBuddy، Trae، Qoder، Doubao اور مفت ماڈل چینل پول سے کریڈٹس اور میعاد ختم ہونے والے کریڈٹس چینل اور اکاؤنٹ کے حساب سے یکجا دکھاتا ہے؛ ماڈل چناؤ میں پرومو بیج اور پرووائیڈر کریڈٹس کا کل جوڑتا ہے، ساتھ میں کلیدی لفظ نمایاں کرنا، سیشن تصویر پٹی اور موبائل UI کی تطبیق دیتا ہے، اور dsh-pocket کے لیے opencode-go کی تین ونڈو والی صرف پڑھنے کی کوٹہ فراہم کرتا ہے۔ ڈیٹا صرف پہلے سے لاگ اِن کنیکٹرز کے کھلے روٹس سے پڑھتا ہے۔", detail: 'docs/DETAIL.md' },
+      id: { title: "Kredit konektor", description: "Menggabungkan kredit dan kredit yang segera habis dari WorkBuddy, Trae, Qoder, Doubao, dan kumpulan kanal model gratis di panel bilah sisi, dikelompokkan per kanal dan akun; menambahkan lencana promo dan total kredit penyedia ke pemilih model, penyorotan kata kunci, strip gambar sesi, dan penyesuaian UI ponsel, serta menyediakan jendela kuota opencode-go hanya-baca untuk dsh-pocket. Hanya membaca rute yang sudah diekspos oleh konektor yang sudah masuk.", detail: 'docs/DETAIL.md' },
+      de: { title: "Connector-Guthaben", description: "Fasst Guthaben und verfallendes Guthaben von WorkBuddy, Trae, Qoder, Doubao und dem Kanalpool für kostenlose Modelle in einem Seitenleisten-Panel zusammen, gruppiert nach Kanal und Konto; ergänzt Aktions-Badges und Anbieter-Guthaben-Summen in der Modellauswahl, Keyword-Hervorhebung, eine Sitzungsbildleiste und Anpassungen der mobilen Oberfläche und stellt schreibgeschützte opencode-go-Kontingentfenster für dsh-pocket bereit. Liest nur Routen, die bereits angemeldete Connectoren bereitstellen.", detail: 'docs/DETAIL.md' },
+      tr: { title: "Bağlayıcı kredileri", description: "WorkBuddy, Trae, Qoder, Doubao ve ücretsiz model kanal havuzundaki kredileri ve yakında bitecek kredileri kenar çubuğu panelinde kanal ve hesaba göre gruplayarak toplar; model seçiciye promosyon rozetleri ve sağlayıcı kredi toplamları, anahtar sözcük vurgulama, oturum görsel şeridi ve mobil arayüz düzeltmeleri ekler, dsh-pocket için opencode-go kota pencerelerini salt okunur olarak sunar. Yalnızca oturum açmış bağlayıcıların zaten sunduğu rotaları okur.", detail: 'docs/DETAIL.md' },
+    };
+
+    /** 把 DSH 的 locale id（可能带地区后缀）归一到插件支持的语言。 */
+    function normalizeLocaleId(id) {
+      var tag = String(id === undefined || id === null ? '' : id).trim().toLowerCase();
+      if (!tag) return null;
+      for (var index = 0; index < I18N_LOCALES.length; index += 1) {
+        if (I18N_LOCALES[index] === tag) return tag;
+      }
+      var primary = tag.split('-')[0];
+      for (var rest = 0; rest < I18N_LOCALES.length; rest += 1) {
+        if (I18N_LOCALES[rest] === primary) return primary;
+      }
+      return null;
+    }
+
+    /** 当前界面语言：只读 DSH locale，插件不保存独立偏好。 */
+    function activeLocale() {
+      var id = null;
+      try {
+        id = localeRuntime && typeof localeRuntime.getLocale === 'function' ? localeRuntime.getLocale().active : null;
+      } catch (error) { id = null; }
+      return normalizeLocaleId(id) || I18N_FALLBACK;
+    }
+
+    /** 数字/时间格式化用的 BCP 47 标签。 */
+    function activeLocaleTag() {
+      var id = activeLocale();
+      return id === 'zh' ? 'zh-CN' : id;
+    }
+
+    /** 阿拉伯语 / 乌尔都语从右往左排。 */
+    function isRtlLocale() {
+      return I18N_RTL.indexOf(activeLocale()) >= 0;
+    }
+
+    /** 连接器只给中/英两版营销文案：中文界面用中文，其余语言退英文。 */
+    function dataLanguage() {
+      return activeLocale() === 'zh' ? 'zh' : 'en';
+    }
+
+    /** 取某个语言下的文案并替换 {占位符}；缺键回显 key，便于发现漏翻。 */
+    function translateIn(localeId, key, vars) {
+      var normalized = normalizeLocaleId(localeId) || I18N_FALLBACK;
+      var dict = I18N[normalized] || I18N[I18N_FALLBACK];
+      var text = dict[key];
+      if (text === undefined) text = I18N[I18N_FALLBACK][key];
+      if (text === undefined) text = key;
+      if (vars) {
+        var names = Object.keys(vars);
+        for (var index = 0; index < names.length; index += 1) {
+          text = text.split('{' + names[index] + '}').join(String(vars[names[index]]));
+        }
+      }
+      return text;
+    }
+
+    /** 按当前 DSH 语言翻译。 */
+    function t(key, vars) {
+      return translateIn(activeLocale(), key, vars);
+    }
+    // <<< dcc-i18n-catalog
 
     // 依赖插件清单：路由 404 表示「这个插件没装」，不是「积分为 0」。
     // 缺插件时只隐藏对应渠道 + 在面板里给一条安装提示，不当成读取失败、不抛错。
     var PLUGIN_LABELS = {
-      'dsh-connect-workbuddy': 'WorkBuddy 连接器',
-      'dsh-connect-trae': 'Trae 连接器',
-      'dsh-connect-qoder': 'Qoder 连接器',
-      'dsh-connect-doubao': '豆包连接器',
-      'dsh-qwenwork-connect': '千问办公连接器',
-      'our-free-model': '免费模型渠道包',
-      'dsh-opencode-go': 'OpenCode Go'
+      'dsh-connect-workbuddy': 'plugin.workbuddy',
+      'dsh-connect-trae': 'plugin.trae',
+      'dsh-connect-qoder': 'plugin.qoder',
+      'dsh-connect-doubao': 'plugin.doubao',
+      'dsh-qwenwork-connect': 'plugin.qwenwork',
+      'our-free-model': 'plugin.freeModel',
+      'dsh-opencode-go': 'plugin.opencodeGo'
     };
 
+    function pluginLabel(entry) {
+      var key = PLUGIN_LABELS[entry];
+      return key ? t(key) : entry;
+    }
+
     function missingPlugin(entry) {
-      return { entry: entry, label: PLUGIN_LABELS[entry] || entry };
+      return { entry: entry, label: pluginLabel(entry) };
     }
 
     function addMissingPlugin(list, entry) {
@@ -52,39 +2814,52 @@ window.__ModuleLoader__.load({
     // `/plugins/<entry>/usage` 路由算好（Host 侧缓存），这里只读取与聚合。
     // trae 有 cn / ai 两个区域（region=global 是无效值，不请求）。
     var SOURCES = [
-      { channel: 'workbuddy', channelLabel: 'WorkBuddy', entry: 'dsh-connect-workbuddy', region: 'cn', regionLabel: '国内', provider: 'workbuddy' },
-      { channel: 'workbuddy', channelLabel: 'WorkBuddy', entry: 'dsh-connect-workbuddy', region: 'global', regionLabel: '国际', provider: 'workbuddy-global' },
-      { channel: 'trae', channelLabel: 'Trae', entry: 'dsh-connect-trae', region: 'cn', regionLabel: '国内', provider: 'trae' },
-      { channel: 'trae', channelLabel: 'Trae', entry: 'dsh-connect-trae', region: 'ai', regionLabel: '国际', provider: 'trae-global' },
-      { channel: 'qoder', channelLabel: 'Qoder', entry: 'dsh-connect-qoder', region: 'cn', regionLabel: '国内', provider: 'qoder' },
-      { channel: 'qoder', channelLabel: 'Qoder', entry: 'dsh-connect-qoder', region: 'global', regionLabel: '国际', provider: 'qoder-global' }
+      { channel: 'workbuddy', channelLabel: 'WorkBuddy', entry: 'dsh-connect-workbuddy', region: 'cn', regionCode: 'cn', provider: 'workbuddy' },
+      { channel: 'workbuddy', channelLabel: 'WorkBuddy', entry: 'dsh-connect-workbuddy', region: 'global', regionCode: 'intl', provider: 'workbuddy-global' },
+      { channel: 'trae', channelLabel: 'Trae', entry: 'dsh-connect-trae', region: 'cn', regionCode: 'cn', provider: 'trae' },
+      { channel: 'trae', channelLabel: 'Trae', entry: 'dsh-connect-trae', region: 'ai', regionCode: 'intl', provider: 'trae-global' },
+      { channel: 'qoder', channelLabel: 'Qoder', entry: 'dsh-connect-qoder', region: 'cn', regionCode: 'cn', provider: 'qoder' },
+      { channel: 'qoder', channelLabel: 'Qoder', entry: 'dsh-connect-qoder', region: 'global', regionCode: 'intl', provider: 'qoder-global' }
     ];
+
+    // 地域只在渲染时翻译：内部一律用 cn / intl 两个稳定代码，
+    // 避免拿译文互相比较（换语言后比较会全部失效）。
+    function regionText(code, short) {
+      if (code !== 'cn' && code !== 'intl') return '';
+      var key = code === 'cn'
+        ? (short ? 'region.cnShort' : 'region.cn')
+        : (short ? 'region.intlShort' : 'region.intl');
+      return t(key);
+    }
 
     // our-free-model 的 13 个渠道：账号与积分由它的 channel pack 维护，页面侧
     // 通过连接服务的 `channel-pack` RPC 读取（和它自己设置页用的是同一条路）。
     var OFM_CHANNELS = [
-      { id: 'codearts', name: 'CodeArts', org: '华为云' },
-      { id: 'buddy', name: 'WorkBuddy 国内版', org: '腾讯' },
-      { id: 'workbuddy', name: 'WorkBuddy 国际版', org: '腾讯' },
-      { id: 'lobsterai', name: 'LobsterAI', org: '有道' },
-      { id: 'qoder', name: 'Qoder', org: '阿里' },
-      { id: 'qodercn', name: 'Qoder 中国版', org: '阿里' },
-      { id: 'trae', name: 'Trae', org: '字节' },
+      { id: 'codearts', name: 'CodeArts', orgKey: 'org.huawei' },
+      { id: 'buddy', name: 'WorkBuddy', nameKey: 'ofm.buddy', orgKey: 'org.tencent' },
+      { id: 'workbuddy', name: 'WorkBuddy', nameKey: 'ofm.workbuddy', orgKey: 'org.tencent' },
+      { id: 'lobsterai', name: 'LobsterAI', orgKey: 'org.youdao' },
+      { id: 'qoder', name: 'Qoder', orgKey: 'org.alibaba' },
+      { id: 'qodercn', name: 'Qoder', nameKey: 'ofm.qodercn', orgKey: 'org.alibaba' },
+      { id: 'trae', name: 'Trae', orgKey: 'org.bytedance' },
       { id: 'cline', name: 'Cline', org: 'Cline' },
-      { id: 'loomy', name: 'Loomy', org: '讯飞' },
-      { id: 'raccoon', name: 'Raccoon', org: '商汤' },
+      { id: 'loomy', name: 'Loomy', orgKey: 'org.iflytek' },
+      { id: 'raccoon', name: 'Raccoon', orgKey: 'org.sensetime' },
       { id: 'minimax', name: 'MiniMax Code', org: 'MiniMax' },
-      { id: 'zcode', name: 'ZCode', org: '智谱' },
+      { id: 'zcode', name: 'ZCode', orgKey: 'org.zhipu' },
       { id: 'gemini', name: 'Gemini', org: 'Google' },
       { id: 'opencode', name: 'OpenCode', org: 'opencode.ai' }
     ];
+
+    function ofmChannelName(channel) { return channel.nameKey ? t(channel.nameKey) : channel.name; }
+    function ofmOrgName(channel) { return channel.orgKey ? t(channel.orgKey) : (channel.org || ''); }
 
     // dsh-qwenwork-connect：千问办公国内版（.cn）与国际版（.ai）是两个独立账号池。
     // 数据面是插件自己的只读 /status 路由（宿主已从官方网关取好额度），
     // 这里和豆包一样单独归一化，不碰凭据、不记日志、不新增免认证端点。
     var QWENWORK_SITES = [
-      { site: 'cn', label: '千问办公', provider: 'qwenwork' },
-      { site: 'intl', label: '千问办公国际版', provider: 'qwenwork-intl' }
+      { site: 'cn', labelKey: 'channel.qwenwork', provider: 'qwenwork' },
+      { site: 'intl', labelKey: 'channel.qwenworkIntl', provider: 'qwenwork-intl' }
     ];
     var QWENWORK_STATUS_URL = '/plugins/dsh-qwenwork-connect/status';
 
@@ -105,7 +2880,9 @@ window.__ModuleLoader__.load({
       '.dcc-anchor{display:none}',
       '.dcc-head-amount{margin-left:auto;margin-right:2px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:500}',
       '.dcc-head{display:flex;align-items:center;gap:2px;margin-bottom:7px}',
-      '.dcc-title{font-size:10.5px;font-weight:500;flex:1 1 auto;min-width:0;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));letter-spacing:0.06em}',
+      // 标题是各语言里的第一个长文本：面板只有 264px，必须允许省略，
+      // 否则德语/俄语/葡萄牙语会把右侧四个图标挤出去。
+      '.dcc-title{font-size:10.5px;font-weight:500;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));letter-spacing:0.06em}',
       '.dcc-iconbtn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));cursor:pointer;flex:0 0 auto;line-height:0}',
       '.dcc-iconbtn svg{width:13px;height:13px;display:block}',
       '.dcc-mini-empty{padding:2px 5px;font-size:11px;color:var(--dsw-alias-label-secondary)}',
@@ -184,17 +2961,21 @@ window.__ModuleLoader__.load({
       '.dcc-dot{width:4px;height:4px;border-radius:50%;background:var(--dsh-claude-divider, var(--dsw-alias-border-l2));flex:0 0 auto}',
       '.dcc-dot[data-current="true"]{background:var(--dsw-alias-brand-primary)}',
       '.dcc-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary)}',
-      '.dcc-tag{flex:0 0 auto;font-size:9px;line-height:1.3;padding:0 3px;border-radius:4px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}',
+      // 地域徽标每行都会出现。译文再长也不能把账号名/积分列挤走：
+      // 固定 52px 上限 + 省略号，完整地域名放 title。短写见词典里的 *Short 键。
+      '.dcc-tag{flex:0 0 auto;box-sizing:border-box;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;line-height:1.3;padding:0 3px;border-radius:4px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))}',
       '.dcc-credits{flex:0 0 52px;width:52px;text-align:right;font-variant-numeric:tabular-nums;font-weight:500}',
       '.dcc-expiring{flex:0 0 38px;width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--dsw-alias-state-warn-primary);font-weight:500}',
       '.dcc-expiring[data-zero="true"]{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-weight:400}',
       '.dcc-colhead{display:flex;align-items:center;gap:6px;padding:0 5px 2px;color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10px}',
+      // 列头也随语言变长（Channel · Account）：只许省略，不许换行撑高。
+      '.dcc-colhead span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.dcc-colhead .dcc-expiring{color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-weight:400}',
       '.dcc-error{color:var(--dsw-alias-state-error-primary);font-size:10.5px;padding:1px 5px 3px}',
       // 依赖插件没装时的安装提示：弱提示，不冒充读取失败。
       '.dcc-missing{color:var(--dsw-alias-state-warn-primary,#e08a00);font-size:10px;line-height:1.45;padding:2px 5px 3px}',
       '.dcc-empty{color:var(--dsw-alias-label-secondary);font-size:11px;padding:4px 3px}',
-      '.dcc-foot{margin-top:8px;padding-top:7px;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10px;display:flex;justify-content:space-between;gap:8px;letter-spacing:0.01em}',
+      '.dcc-foot{margin-top:8px;padding-top:7px;border-top:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary));font-size:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 8px;letter-spacing:0.01em}',
       '.dcc-foot span{white-space:nowrap}',
       '.dcc-foot{justify-content:flex-end}',
       '.dcc-foot-link{margin-right:auto;font-size:10px;color:var(--dsw-alias-brand-primary, #5686fe);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}',
@@ -276,7 +3057,9 @@ window.__ModuleLoader__.load({
       '.dcc-entry{border-radius:6px}',
       '.dcc-entry:hover{background:var(--dsh-claude-hover-bg, var(--dsw-alias-bg-layer-1))}',
       '.dcc-limit-line{display:flex;margin:-1px 5px 2px 19px}',
-      '.dcc-limit{flex:0 0 auto;font-size:9px;line-height:1.5;padding:0 4px;border-radius:4px;font-weight:600;white-space:nowrap;color:var(--dsw-alias-state-warn-primary, #e08a00);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e08a00) 14%, transparent)}',
+      // 限流徽标（「限流 3h53」/「Rate limited 3h53」）独占一行，但也要能省略：
+      // 俄语和德语会明显更长，宁可截断也不许顶出面板。
+      '.dcc-limit{flex:0 1 auto;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;font-size:9px;line-height:1.5;padding:0 4px;border-radius:4px;font-weight:600;white-space:nowrap;color:var(--dsw-alias-state-warn-primary, #e08a00);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary, #e08a00) 14%, transparent)}',
       '.dcc-limit[data-tone="info"]{color:var(--dsw-alias-label-secondary, #70686a);background:var(--dsw-alias-interactive-bg-hover-solid, rgba(0,0,0,.06))}',
       '.dcc-total-lim{font-style:normal;color:var(--dsw-alias-state-warn-primary, #e08a00);font-size:10.5px;font-weight:500}',
 
@@ -289,6 +3072,16 @@ window.__ModuleLoader__.load({
       '.dcc-set-masthead{display:grid;grid-template-columns:96px 1fr;gap:24px;border-top:3px solid var(--dsw-alias-label-primary);padding-top:16px}',
       '.dcc-set-mast-index{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--dsw-alias-brand-primary, #5686fe);padding-top:6px}',
       '.dcc-set-mast-title{font-size:34px;line-height:1.2;font-weight:700;letter-spacing:-.02em;margin:0}',
+      // 语言栏与 dsh-pocket-plugin 同位置：页头 3px 分割线之上的独立一栏，
+      // 与下面 masthead 共用 96px + 1fr 的网格，短标签平铺、放不下就换行。
+      '.dcc-set-topbar{display:grid;grid-template-columns:96px minmax(0,1fr);gap:24px;padding-bottom:12px}',
+      '.dcc-set-topbar .dcc-set-langs{grid-column:2}',
+      '.dcc-set-langs{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin:0}',
+      '.dcc-set-lang{font:inherit;font-size:12px;font-weight:600;line-height:1;letter-spacing:.02em;color:var(--dsw-alias-label-tertiary,#6b7280);background:none;border:0;border-radius:4px;padding:4px 5px;cursor:pointer}',
+      '.dcc-set-lang:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.05))}',
+      '.dcc-set-lang[data-active="true"]{color:var(--dsw-alias-brand-primary,#5686fe)}',
+      '.dcc-set-lang:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#5686fe);outline-offset:1px}',
+      '.dcc-set-lang-sep{font-size:11px;color:var(--dsw-alias-border-l3,#c9ced6);user-select:none}',
       '.dcc-set-intro{max-width:58ch;font-size:12px;line-height:1.7;color:var(--dsw-alias-label-secondary);margin:12px 0 0}',
       '.dcc-set-intro strong{color:var(--dsw-alias-label-primary);font-weight:600}',
       '.dcc-set-pocket{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 45%, transparent);border-left:3px solid var(--dsw-alias-brand-primary, #5686fe);border-radius:6px;text-decoration:none;color:var(--dsw-alias-label-secondary);background:color-mix(in srgb, var(--dsw-alias-brand-primary, #5686fe) 10%, transparent);transition:background .16s ease}',
@@ -961,7 +3754,12 @@ window.__ModuleLoader__.load({
     function fmt(value) {
       if (typeof value !== 'number' || !isFinite(value)) return '—';
       var rounded = Math.round(value * 100) / 100;
-      return rounded.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+      // 数字分组随界面语言走（俄语/法语的分隔符不同）；Intl 不认识的语言退回默认。
+      try {
+        return rounded.toLocaleString(activeLocaleTag(), { maximumFractionDigits: 2 });
+      } catch (error) {
+        return rounded.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      }
     }
 
     // ── 限流 / 排队 ───────────────────────────────────────────────────────────
@@ -970,11 +3768,16 @@ window.__ModuleLoader__.load({
     // outcome 由各自的 exclusionOf() 判定，只有这几种代表「现在用不了」；
     // 其余（ok / unavailable / failed / 证书类）不是限流，这里不画。
     var LIMIT_KINDS = {
-      'rate-limited': { label: '限流', tone: 'warn' },
-      'model-busy': { label: '拥堵', tone: 'warn' },
-      queued: { label: '排队', tone: 'info' },
-      'out-of-credit': { label: '耗尽', tone: 'info' }
+      'rate-limited': { labelKey: 'limit.rateLimited', tone: 'warn' },
+      'model-busy': { labelKey: 'limit.modelBusy', tone: 'warn' },
+      queued: { labelKey: 'limit.queued', tone: 'info' },
+      'out-of-credit': { labelKey: 'limit.outOfCredit', tone: 'info' }
     };
+
+    // 结论对象在取数时就固化了文案：换语言后由 locale 订阅触发一次 refresh 重算。
+    function limitKindLabel(kind) {
+      return kind && kind.labelKey ? t(kind.labelKey) : t('limit.rateLimited');
+    }
 
     // 剩余时间压成一个能塞进 11px 行的短标签：25m / 2h13 / 3d。
     // 收起态一行只有 228px，还挤着两枚徽标和两个数：倒计时只给到「大约多久」，
@@ -1011,20 +3814,20 @@ window.__ModuleLoader__.load({
     // 官方远程 opencodeGoUsage.read() 给 rolling / weekly / monthly 的已用百分比。
     // 它和积分是两套口径：不进 totals，也不写进积分缓存；读不到就整卡不画。
     var GO_QUOTA_WINDOWS = [
-      { key: 'rolling', label: '5 小时' },
-      { key: 'weekly', label: '每周' },
-      { key: 'monthly', label: '每月' }
+      { key: 'rolling', labelKey: 'window.rolling' },
+      { key: 'weekly', labelKey: 'window.weekly' },
+      { key: 'monthly', labelKey: 'window.monthly' }
     ];
 
     function goResetText(resetMs, nowMs) {
       var left = resetMs - nowMs;
-      if (!(left > 0)) return '即将重置';
+      if (!(left > 0)) return t('goReset.now');
       var minutes = Math.ceil(left / 60000);
-      if (minutes < 60) return minutes + 'm 重置';
+      if (minutes < 60) return t('goReset.in', { countdown: minutes + 'm' });
       var hours = Math.floor(minutes / 60);
       var rest = minutes % 60;
-      if (hours < 24) return (rest === 0 ? hours + 'h' : hours + 'h' + rest) + ' 重置';
-      return Math.ceil(hours / 24) + 'd 重置';
+      if (hours < 24) return t('goReset.in', { countdown: rest === 0 ? hours + 'h' : hours + 'h' + rest });
+      return t('goReset.in', { countdown: Math.ceil(hours / 24) + 'd' });
     }
 
     function normalizeGoQuota(input, nowMs) {
@@ -1043,7 +3846,7 @@ window.__ModuleLoader__.load({
           : percent >= 80 ? 'high' : 'ok';
         windows.push({
           key: def.key,
-          label: def.label,
+          label: t(def.labelKey),
           percent: percent,
           level: level,
           resetText: goResetText(resetMs, nowMs)
@@ -1131,17 +3934,18 @@ window.__ModuleLoader__.load({
       var msgMatch = /"msg"\s*:\s*"([^"]+)"/.exec(message);
       if (msgMatch) human = msgMatch[1];
       else if (message !== '' && message.indexOf('{') !== 0) human = message;
-      var lines = [kind.label + (modelId ? ' · 这台模型：' + modelId : '')];
-      if (until !== null) lines.push(untilText(until, nowMs) + ' 重置（' + countdown(until - nowMs) + '后）');
-      if (queueCount !== null && queueCount > 0) lines.push('队列 ' + queueCount);
+      var limitLabel = limitKindLabel(kind);
+      var lines = [limitLabel + (modelId ? ' · ' + t('limit.model', { model: modelId }) : '')];
+      if (until !== null) lines.push(t('limit.resetAt', { time: untilText(until, nowMs), countdown: countdown(until - nowMs) }));
+      if (queueCount !== null && queueCount > 0) lines.push(t('limit.queue', { n: queueCount }));
       if (human) lines.push(human);
       return {
         kind: outcome || exclusive,
-        label: kind.label,
+        label: limitLabel,
         tone: kind.tone,
         atMs: probe ? numberOrNull(probe.atMs) : null,
         untilMs: until,
-        short: kind.label + (until !== null ? ' ' + countdown(until - nowMs) : ''),
+        short: limitLabel + (until !== null ? ' ' + countdown(until - nowMs) : ''),
         title: lines.join('\n')
       };
     }
@@ -1154,7 +3958,7 @@ window.__ModuleLoader__.load({
         if (!account || typeof account !== 'object') continue;
         var name = typeof account.accountName === 'string' && account.accountName !== ''
           ? account.accountName
-          : (typeof account.accountId === 'string' && account.accountId !== '' ? account.accountId : '未命名账号');
+          : (typeof account.accountId === 'string' && account.accountId !== '' ? account.accountId : t('panel.unnamedAccount'));
         accounts.push({
           name: name,
           // 账号 id 只用于和 /account-credits 的行配对：账号名可能为空、
@@ -1165,7 +3969,7 @@ window.__ModuleLoader__.load({
           credits: numberOrNull(account.credits),
           expiringSoon: numberOrNull(account.expiringSoon),
           current: account.current === true,
-          regionLabel: source.regionLabel,
+          regionCode: source.regionCode,
           // 限流结论来自 probe；member===false 的账号不参与服务，模型级
           // 判定（见 buildModelLimits）会跳过它们。
           member: account.member !== false,
@@ -1179,12 +3983,12 @@ window.__ModuleLoader__.load({
         var total = credits ? numberOrNull(credits.total) : null;
         if (total !== null) {
           accounts.push({
-            name: typeof data.accountName === 'string' && data.accountName !== '' ? data.accountName : '当前账号',
+            name: typeof data.accountName === 'string' && data.accountName !== '' ? data.accountName : t('panel.currentAccount'),
             id: typeof data.accountId === 'string' && data.accountId !== '' ? data.accountId : null,
             credits: total,
             expiringSoon: numberOrNull(credits.expiringSoon),
             current: true,
-            regionLabel: source.regionLabel,
+            regionCode: source.regionCode,
             member: true,
             limit: null,
             probeModelId: null
@@ -1358,7 +4162,7 @@ window.__ModuleLoader__.load({
 
     function qoderPromoTag(promo, nowMs) {
       if (promo.windowUnreadable === true) return null;
-      var text = badgeText(promo.badge, 'zh');
+      var text = badgeText(promo.badge, dataLanguage());
       if (!text) return null;
       var window = promo.window && typeof promo.window === 'object' ? promo.window : null;
       if (!window) return promo.active === true ? { text: text, tone: null, color: null, title: qoderPromoHover(promo) } : null;
@@ -1380,7 +4184,10 @@ window.__ModuleLoader__.load({
 
     function qoderPromoHover(promo) {
       var parts = [];
-      var description = promo.description && typeof promo.description === 'object' ? promo.description.zh || promo.description.en : promo.description;
+      // 连接器只给中/英两版文案：中文界面用中文，其余语言统一退到英文。
+      var description = promo.description && typeof promo.description === 'object'
+        ? (dataLanguage() === 'en' ? promo.description.en || promo.description.zh : promo.description.zh || promo.description.en)
+        : promo.description;
       if (typeof description === 'string' && description !== '') parts.push(description);
       var window = promo.window;
       if (window && window.start && window.end) {
@@ -1490,8 +4297,10 @@ window.__ModuleLoader__.load({
     }
 
     function traeTagOf(kind, percent, window) {
-      var zhe = traeZhe(percent);
-      var text = kind === 'limited' ? '限时 ' + zhe + ' 折' : (kind === 'offPeak' ? '闲时 ' + zhe + ' 折' : zhe + ' 折');
+      // 中文按「折」表达，其它语言按百分比；模板里的折/% 由词典自己带。
+      var value = activeLocale() === 'zh' ? traeZhe(percent) : String(percent);
+      var text = kind === 'limited' ? t('tag.limitedDiscount', { value: value })
+        : (kind === 'offPeak' ? t('tag.offPeakDiscount', { value: value }) : t('tag.discount', { value: value }));
       var parts = [text];
       if (window && typeof window.startMinute === 'number' && typeof window.endMinute === 'number') {
         parts.push(clockText(window.startMinute) + '–' + clockText(window.endMinute));
@@ -1500,7 +4309,9 @@ window.__ModuleLoader__.load({
         text: text,
         tone: kind === 'offPeak' ? 'info' : 'warm',
         color: null,
-        title: '闲时/活动折扣：按 ' + zhe + ' 折计费' + (parts.length > 1 ? '（' + parts[1] + '）' : '')
+        title: parts.length > 1
+          ? t('tag.discountTitleWindow', { value: value, window: parts[1] })
+          : t('tag.discountTitle', { value: value })
       };
     }
 
@@ -1514,13 +4325,13 @@ window.__ModuleLoader__.load({
     function modelTagOf(model, nowMs) {
       var promo = selectPromoBadge(model.promos, nowMs);
       if (promo) {
-        var text = badgeText(promo.badge, 'zh');
+        var text = badgeText(promo.badge, dataLanguage());
         if (text) {
           return {
             text: text,
             tone: promoBadgeColor(promo) ? null : promoBadgeTone(promo),
             color: promoBadgeColor(promo),
-            title: promoHoverText(promo, 'zh')
+            title: promoHoverText(promo, dataLanguage())
           };
         }
       }
@@ -1533,7 +4344,7 @@ window.__ModuleLoader__.load({
         if (traeTag) return traeTag;
       }
       // 倍率就是 0、又没有任何促销说明的模型，直接标成免费。
-      if (model.rate === 0) return { text: '免费', tone: 'info', color: null, title: '该模型当前按 0 倍率计费' };
+      if (model.rate === 0) return { text: t('tag.free'), tone: 'info', color: null, title: t('tag.freeTitle') };
       return null;
     }
 
@@ -1578,9 +4389,9 @@ window.__ModuleLoader__.load({
     // 渠道级兜底结论的有效期：超过这个时长的 probe 不再用来给整组模型盖戳。
     var SOURCE_WIDE_TTL_MS = 30 * 60 * 1000;
     var BUSY_LEVELS = {
-      congested: { label: '极度拥堵', weight: 3 },
-      unavailable: { label: '不可用', weight: 3 },
-      busy: { label: '轻微拥堵', weight: 2 }
+      congested: { labelKey: 'limit.busyCongested', weight: 3 },
+      unavailable: { labelKey: 'limit.busyUnavailable', weight: 3 },
+      busy: { labelKey: 'limit.busyBusy', weight: 2 }
     };
 
     function buildModelLimits(results, nowMs) {
@@ -1620,8 +4431,9 @@ window.__ModuleLoader__.load({
               label: wideLabel,
               short: wideLabel + (wideSoonest !== null ? ' ' + countdown(wideSoonest - nowMs) : ''),
               tone: members[0].limit.tone || 'warn',
-              title: '这个渠道的 ' + members.length + ' 个会员账号都不可用' +
-                (wideSoonest !== null ? '，最早 ' + untilText(wideSoonest, nowMs) + ' 恢复' : '')
+              title: wideSoonest !== null
+                ? t('limit.sourceWideUntil', { n: members.length, time: untilText(wideSoonest, nowMs) })
+                : t('limit.sourceWide', { n: members.length })
             };
           }
         }
@@ -1645,13 +4457,14 @@ window.__ModuleLoader__.load({
           }
           if (tested > 0 && limited === tested) {
             out[key] = {
-              label: label || '限流',
-              short: (label || '限流') + (soonest !== null ? ' ' + countdown(soonest - nowMs) : ''),
+              label: label || t('limit.rateLimited'),
+              short: (label || t('limit.rateLimited')) + (soonest !== null ? ' ' + countdown(soonest - nowMs) : ''),
               tone: 'warn',
-              title: (tested === 1
-                ? '探测过的账号在这台模型上被限流'
-                : '这台模型上 ' + tested + ' 个账号都被限流') +
-                (soonest !== null ? '，最早 ' + untilText(soonest, nowMs) + ' 恢复' : '')
+              title: tested === 1
+                ? (soonest !== null ? t('limit.modelOneUntil', { time: untilText(soonest, nowMs) }) : t('limit.modelOne'))
+                : (soonest !== null
+                  ? t('limit.modelManyUntil', { n: tested, time: untilText(soonest, nowMs) })
+                  : t('limit.modelMany', { n: tested }))
             };
             continue;
           }
@@ -1663,10 +4476,10 @@ window.__ModuleLoader__.load({
           var levelInfo = level && BUSY_LEVELS[level] ? BUSY_LEVELS[level] : null;
           if (levelInfo) {
             out[key] = {
-              label: levelInfo.label,
-              short: levelInfo.label,
+              label: t(levelInfo.labelKey),
+              short: t(levelInfo.labelKey),
               tone: levelInfo.weight >= 3 ? 'warn' : 'info',
-              title: '上游报的拥堵档位：' + levelInfo.label
+              title: t('limit.busyTitle', { level: t(levelInfo.labelKey) })
             };
           }
         }
@@ -1711,7 +4524,7 @@ window.__ModuleLoader__.load({
       if (!match) return null;
       var rate = Number(match[1]);
       if (!isFinite(rate) || rate !== 0) return null;
-      return { text: '免费', tone: 'info', color: null, title: '该模型当前按 0 倍率计费' };
+      return { text: t('tag.free'), tone: 'info', color: null, title: t('tag.freeTitle') };
     }
 
     // 主题的行元素带 data-dsh-claude-provider / data-dsh-claude-model（由主题补丁
@@ -1814,18 +4627,18 @@ window.__ModuleLoader__.load({
     // 这里再给一次明细，免得「合计 5,558」和状态栏「当前账号 2,007」对不上。
     function providerCreditTitle(label, total) {
       var list = total.accounts || [];
-      var title = label + (list.length > 0 ? ' · ' + list.length + ' 个账号' : '');
-      title += '\n积分 ' + fmt(total.credits);
+      var title = label + (list.length > 0 ? ' · ' + t('tooltip.providerAccounts', { n: list.length }) : '');
+      title += '\n' + t('tooltip.credits', { value: fmt(total.credits) });
       if (list.length > 1) {
         var parts = [];
         for (var index = 0; index < list.length && index < 4; index += 1) {
           var account = list[index] || {};
-          parts.push((account.current ? '✓ ' : '') + (account.name || '未命名账号') + ' ' + fmt(account.credits));
+          parts.push((account.current ? '✓ ' : '') + (account.name || t('panel.unnamedAccount')) + ' ' + fmt(account.credits));
         }
         if (list.length > 4) parts.push('…');
         title += '\n' + parts.join(' · ');
       }
-      if (total.expiringSoon > 0) title += '\n其中 ' + fmt(total.expiringSoon) + ' 即将过期';
+      if (total.expiringSoon > 0) title += '\n' + t('tooltip.expiringAmong', { value: fmt(total.expiringSoon) });
       return title;
     }
 
@@ -1846,14 +4659,14 @@ window.__ModuleLoader__.load({
         if (!pool || !pool.blocks) continue;
         for (var blockIndex = 0; blockIndex < pool.blocks.length; blockIndex += 1) {
           var block = pool.blocks[blockIndex];
-          if (!block || !block.ok || block.regionLabel !== source.regionLabel) continue;
+          if (!block || !block.ok || block.regionCode !== source.regionCode) continue;
           var total = poolTotal(block);
           if (!creditsKnown(total)) continue;
           out[source.provider] = {
             credits: total.credits,
             expiringSoon: total.expiringSoon,
             accounts: total.accounts.length,
-            title: providerCreditTitle(source.channelLabel + ' ' + source.regionLabel, total)
+            title: providerCreditTitle(source.channelLabel + ' ' + regionText(source.regionCode), total)
           };
         }
       }
@@ -1878,7 +4691,7 @@ window.__ModuleLoader__.load({
           credits: doubaoTotal.credits,
           expiringSoon: doubaoTotal.expiringSoon,
           accounts: doubaoTotal.accounts.length,
-          title: providerCreditTitle(doubaoGroup.label || '豆包', doubaoTotal)
+          title: providerCreditTitle(doubaoGroup.label || t('channel.doubao'), doubaoTotal)
         };
       }
       // 千问办公：每个站点一个分组，provider id 直接来自插件的状态响应。
@@ -1903,7 +4716,7 @@ window.__ModuleLoader__.load({
           credits: qwTotal.credits,
           expiringSoon: qwTotal.expiringSoon,
           accounts: qwTotal.accounts.length,
-          title: providerCreditTitle(qw.label || '千问办公', qwTotal)
+          title: providerCreditTitle(qw.label || t('channel.qwenwork'), qwTotal)
         };
       }
       // our-free-model 的渠道：分组 key 是 `ofm:<渠道>`，渠道 id 就是 provider id。
@@ -2002,7 +4815,7 @@ window.__ModuleLoader__.load({
       if (!(info.credits > 0)) chip.setAttribute('data-zero', 'true');
       chip.title = info.title;
       var unit = document.createElement('span');
-      unit.textContent = '积分';
+      unit.textContent = t('panel.credits');
       var value = document.createElement('b');
       value.textContent = text;
       chip.appendChild(unit);
@@ -2131,7 +4944,7 @@ window.__ModuleLoader__.load({
             ok: false,
             missing: response.status === 404 || response.status === 400,
             missingPlugin: response.status === 404,
-            reason: 'HTTP ' + response.status
+            reason: t('reason.http', { status: response.status })
           };
         }
         var data = await response.json();
@@ -2149,7 +4962,7 @@ window.__ModuleLoader__.load({
         };
       } catch (error) {
         var timeout = error && error.name === 'AbortError';
-        return { ok: false, missing: false, reason: timeout ? '读取超时' : '无法读取' };
+        return { ok: false, missing: false, reason: timeout ? t('reason.timeout') : t('reason.unreadable') };
       } finally {
         if (timer) clearTimeout(timer);
       }
@@ -2176,7 +4989,8 @@ window.__ModuleLoader__.load({
     async function channelRpc(method, payload, timeoutMs) {
       var connection = connectionOf();
       if (!connection || !connection.rpc || typeof connection.rpc.call !== 'function') {
-        return { ok: false, reason: '宿主未提供连接服务' };
+        // code 用于内部判断「渠道包没装」，不拿译文做字符串匹配。
+        return { ok: false, code: 'no-connection', reason: t('reason.noConnection') };
       }
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 25000) : null;
@@ -2189,12 +5003,12 @@ window.__ModuleLoader__.load({
         );
         if (result && result.ok === false) {
           var code = result.error && (result.error.code || result.error.message);
-          return { ok: false, reason: code ? String(code) : '调用被拒绝' };
+          return { ok: false, reason: code ? String(code) : t('reason.rejected') };
         }
         return { ok: true, value: result && result.value !== undefined ? result.value : null };
       } catch (error) {
         var aborted = error && error.name === 'AbortError';
-        return { ok: false, reason: aborted ? '读取超时' : '读取失败' };
+        return { ok: false, reason: aborted ? t('reason.timeout') : t('reason.readFailed') };
       } finally {
         if (timer) clearTimeout(timer);
       }
@@ -2271,11 +5085,12 @@ window.__ModuleLoader__.load({
       var statuses = await channelRpc('provider.status', { providers: ids }, 8000);
       if (!statuses.ok) {
         // 没有连接服务 / 没有 channel-pack RPC = 渠道包没装，给安装提示而不是报错。
-        var missing = /宿主未提供连接服务|not a function|unknown method|not found|no such method/i.test(statuses.reason || '');
+        var missing = statuses.code === 'no-connection'
+          || /not a function|unknown method|not found|no such method/i.test(statuses.reason || '');
         return { ok: false, reason: statuses.reason, groups: [], missingPlugin: missing };
       }
       var table = statuses.value && statuses.value.statuses ? statuses.value.statuses : null;
-      if (!table) return { ok: false, reason: '渠道状态响应缺字段', groups: [] };
+      if (!table) return { ok: false, reason: t('reason.channelStatus'), groups: [] };
       var groups = [];
       // 并发读各渠道余额：串行会让总时长 = 各渠道之和（实测 trae AI 一条就 5.7s，
       // 6 条串行足够让面板在首屏后干等十几秒）。这里一次性发出去，总时长≈最慢那条。
@@ -2292,28 +5107,28 @@ window.__ModuleLoader__.load({
       }));
       for (var channelIndex = 0; channelIndex < pendingChannels.length; channelIndex += 1) {
         var channel = pendingChannels[channelIndex];
-        var balances = balanceList[channelIndex] || { ok: false, reason: '余额读取超时' };
+        var balances = balanceList[channelIndex] || { ok: false, reason: t('reason.balanceTimeout') };
         var block;
         if (!balances.ok) {
-          block = { ok: false, reason: balances.reason || '余额读取失败', accounts: [] };
+          block = { ok: false, reason: balances.reason || t('reason.balanceFailed'), accounts: [] };
         } else {
           var list = balances.value && Array.isArray(balances.value.accounts) ? balances.value.accounts : [];
           var accounts = [];
           for (var rowIndex = 0; rowIndex < list.length; rowIndex += 1) {
             var row = list[rowIndex] || {};
             accounts.push({
-              name: String(row.nickname || row.accountId || '未命名账号'),
+              name: String(row.nickname || row.accountId || t('panel.unnamedAccount')),
               credits: ofmBalanceTotal(row.balance),
               expiringSoon: ofmExpiring(row.balance),
               current: false,
-              regionLabel: ''
+              regionCode: ''
             });
           }
           block = accounts.length > 0
-            ? { ok: true, regionLabel: '', accounts: accounts }
-            : { ok: false, reason: '未返回账号', accounts: [] };
+            ? { ok: true, regionCode: '', accounts: accounts }
+            : { ok: false, reason: t('reason.noAccount'), accounts: [] };
         }
-        groups.push({ key: 'ofm:' + channel.id, label: channel.name, tag: channel.org || '', blocks: [block], freeModel: true });
+        groups.push({ key: 'ofm:' + channel.id, label: ofmChannelName(channel), tag: ofmOrgName(channel), blocks: [block], freeModel: true });
       }
       var counts = {};
       for (var countIndex = 0; countIndex < OFM_CHANNELS.length; countIndex += 1) {
@@ -2332,14 +5147,14 @@ window.__ModuleLoader__.load({
     function qwenWorkAccountName(data) {
       var name = data && (data.nickname || data.account);
       if (typeof name === 'string' && name.trim() !== '') return name.trim();
-      return '当前账号';
+      return t('panel.currentAccount');
     }
 
     async function readQwenWorkSite(site) {
       var failure = function (reason, missing) {
         return {
           key: 'qwenwork:' + site.site,
-          label: site.label,
+          label: t(site.labelKey),
           qwenwork: true,
           missingPlugin: missing === true,
           blocks: [{ ok: false, reason: reason, accounts: [] }]
@@ -2354,38 +5169,38 @@ window.__ModuleLoader__.load({
         });
         // 404 = 插件没装或该站点被禁用：只提示安装，不当成积分读取失败。
         if (response.status === 404) {
-          return failure('未安装千问办公连接器（dsh-qwenwork-connect）', true);
+          return failure(t('reason.qwenworkMissing'), true);
         }
-        if (!response.ok) return failure('HTTP ' + response.status);
+        if (!response.ok) return failure(t('reason.http', { status: response.status }));
         var data = await response.json();
-        if (!data || typeof data !== 'object') return failure('状态不可用');
+        if (!data || typeof data !== 'object') return failure(t('reason.statusUnavailable'));
         if (data.error || data.status === 'signed-out') {
-          return failure((data.error && data.error.message) || '未登录');
+          return failure((data.error && data.error.message) || t('reason.signedOut'));
         }
         // remaining 是剩余积分；degraded 时读数可能过期，但仍然是插件给出的值，
         // 不在这里猜 0 —— 读不到（非数字）才整组不画。
         var credits = numberOrNull(data.remaining);
-        if (credits === null) return failure('积分不可用');
+        if (credits === null) return failure(t('reason.creditsUnavailable'));
         var tip = '';
-        if (data.degraded === true) tip = '积分读数可能不是最新的';
+        if (data.degraded === true) tip = t('reason.stale');
         if (typeof data.tierName === 'string' && data.tierName !== '') {
           tip += (tip ? ' · ' : '') + data.tierName;
         }
         return {
           key: 'qwenwork:' + site.site,
-          label: site.label,
+          label: t(site.labelKey),
           tag: typeof data.tierName === 'string' ? data.tierName : '',
           qwenwork: true,
           provider: site.provider,
           blocks: [{
             ok: true,
-            regionLabel: '',
+            regionCode: '',
             accounts: [{
               name: qwenWorkAccountName(data),
               credits: credits,
               expiringSoon: 0,
               current: true,
-              regionLabel: '',
+              regionCode: '',
               member: true,
               limit: null,
               tipExtra: tip,
@@ -2395,7 +5210,7 @@ window.__ModuleLoader__.load({
         };
       } catch (error) {
         var timeout = error && error.name === 'AbortError';
-        return failure(timeout ? '读取超时' : '无法读取');
+        return failure(timeout ? t('reason.timeout') : t('reason.unreadable'));
       } finally {
         if (timer) clearTimeout(timer);
       }
@@ -2413,17 +5228,17 @@ window.__ModuleLoader__.load({
     var DOUBAO_QUOTA_URL = '/plugins/dsh-connect-doubao/quota';
 
     function doubaoProfileName(profile) {
-      if (typeof profile !== 'string' || profile === '') return '当前账号';
+      if (typeof profile !== 'string' || profile === '') return t('panel.currentAccount');
       var parts = profile.split(/[\\/]/);
       var last = parts[parts.length - 1] || '';
-      return last.replace(/\s*\(via[^)]*\)/i, '').trim() || '当前账号';
+      return last.replace(/\s*\(via[^)]*\)/i, '').trim() || t('panel.currentAccount');
     }
 
     async function readDoubao() {
       var failure = function (reason, missing) {
         return {
           key: 'doubao',
-          label: '豆包',
+          label: t('channel.doubao'),
           // 插件没装只提示安装，不当成「额度读取失败」。
           missingPlugin: missing === true,
           blocks: [{ ok: false, reason: reason, accounts: [] }]
@@ -2437,12 +5252,12 @@ window.__ModuleLoader__.load({
           signal: controller ? controller.signal : undefined
         });
         if (response.status === 404) {
-          return failure('未安装豆包连接器（dsh-connect-doubao）', true);
+          return failure(t('reason.doubaoMissing'), true);
         }
-        if (!response.ok) return failure('HTTP ' + response.status);
+        if (!response.ok) return failure(t('reason.http', { status: response.status }));
         var data = await response.json();
         if (!data || data.ok === false || typeof data.available !== 'number') {
-          return failure((data && data.error) || '额度不可用');
+          return failure((data && data.error) || t('reason.quotaUnavailable'));
         }
         // 额度窗口的重置时刻（绝对毫秒）：取最近的一个，作为「什么时候又能用」。
         var windows = data.windows || {};
@@ -2463,25 +5278,25 @@ window.__ModuleLoader__.load({
         // 挂上去会让顶部合计凭空多出「1 限流」。
         var tipExtra = '';
         if (data.exhausted === true) {
-          tipExtra = '可用额度已耗尽';
+          tipExtra = t('reason.exhausted');
         }
         if (soonestReset && soonestReset > nowMs) {
-          tipExtra += (tipExtra ? ' · ' : '') + '额度 ' + untilText(soonestReset, nowMs) + ' 重置';
+          tipExtra += (tipExtra ? ' · ' : '') + t('reason.quotaReset', { time: untilText(soonestReset, nowMs) });
         }
         return {
           key: 'doubao',
-          label: '豆包',
+          label: t('channel.doubao'),
           tag: typeof data.plan === 'string' ? data.plan : '',
           doubao: true,
           blocks: [{
             ok: true,
-            regionLabel: '',
+            regionCode: '',
             accounts: [{
               name: doubaoProfileName(data.profile),
               credits: data.available,
               expiringSoon: 0,
               current: true,
-              regionLabel: '',
+              regionCode: '',
               member: true,
               limit: null,
               tipExtra: tipExtra,
@@ -2491,7 +5306,7 @@ window.__ModuleLoader__.load({
         };
       } catch (error) {
         var timeout = error && error.name === 'AbortError';
-        return failure(timeout ? '读取超时' : '无法读取');
+        return failure(timeout ? t('reason.timeout') : t('reason.unreadable'));
       } finally {
         if (timer) clearTimeout(timer);
       }
@@ -2501,7 +5316,7 @@ window.__ModuleLoader__.load({
       var groups = [];
       for (var index = 0; index < SOURCES.length; index += 1) {
         var source = SOURCES[index];
-        var result = results[index] || { ok: false, missing: false, reason: '未读取' };
+        var result = results[index] || { ok: false, missing: false, reason: t('reason.notRead') };
         var group = null;
         for (var cursor = 0; cursor < groups.length; cursor += 1) {
           if (groups[cursor].key === source.channel) { group = groups[cursor]; break; }
@@ -2513,10 +5328,10 @@ window.__ModuleLoader__.load({
         if (result.ok) {
           if (result.accounts.length > 0) {
             // models 一起带上：收起态要判断这个渠道有没有免费模型（限流只对免费额度成立）。
-            group.blocks.push({ regionLabel: source.regionLabel, ok: true, accounts: result.accounts, models: result.models });
+            group.blocks.push({ regionCode: source.regionCode, ok: true, accounts: result.accounts, models: result.models });
           }
         } else if (!result.missing) {
-          group.blocks.push({ regionLabel: source.regionLabel, ok: false, reason: result.reason || '读取失败', accounts: [] });
+          group.blocks.push({ regionCode: source.regionCode, ok: false, reason: result.reason || t('reason.readFailed'), accounts: [] });
         }
       }
 
@@ -2663,7 +5478,7 @@ window.__ModuleLoader__.load({
         // 刷新按钮又被 refreshing 守卫吃掉。这里退化成 error/ready，并保留上次的
         // 分组数据，至少让用户看见旧数字 + 一条失败原因。
         if (!alive) return;
-        var message = String((error && error.message) || error || '读取失败');
+        var message = String((error && error.message) || error || t('reason.readFailed'));
         patch({
           status: store.get().groups && store.get().groups.length > 0 ? 'ready' : 'error',
           failures: [{ source: 'credits', reason: message }],
@@ -2821,24 +5636,29 @@ window.__ModuleLoader__.load({
       var row = make('div', 'dcc-row');
       var dot = make('span', 'dcc-dot');
       if (account.current) dot.setAttribute('data-current', 'true');
-      dot.title = account.current ? '当前使用中' : '未选中';
+      dot.title = account.current ? t('panel.currentInUse') : t('panel.notSelected');
       row.appendChild(dot);
-      var nameNode = make('span', 'dcc-name', account.name || '未命名账号');
-      nameNode.title = account.name || '未命名账号';
+      var nameNode = make('span', 'dcc-name', account.name || t('panel.unnamedAccount'));
+      nameNode.title = account.name || t('panel.unnamedAccount');
       row.appendChild(nameNode);
-      if (block.regionLabel && group.multiRegion) row.appendChild(make('span', 'dcc-tag', block.regionLabel));
+      if (block.regionCode && group.multiRegion) {
+        // 徽标用短写（CN / INT / 海外…），完整地域名放 title：译文再长也不撑列。
+        var regionTag = make('span', 'dcc-tag', regionText(block.regionCode, true));
+        regionTag.title = regionText(block.regionCode);
+        row.appendChild(regionTag);
+      }
       // 限流徽标贴着数字那一侧：左边是账号名，右边是积分，眼睛扫过一列就看得到。
       row.appendChild(make('span', 'dcc-credits', fmt(account.credits)));
       var expiring = make('span', 'dcc-expiring', fmt(account.expiringSoon));
       if (!(typeof account.expiringSoon === 'number' && account.expiringSoon > 0)) expiring.setAttribute('data-zero', 'true');
       expiring.title = typeof account.expiringSoon === 'number'
-        ? '即将过期积分'
-        : '即将过期积分（连接器没给这个账号的临期读数）';
+        ? t('panel.expiringFull')
+        : t('panel.expiringUnknown');
       row.appendChild(expiring);
       row.title = (group.label || '') + ' · ' + (account.name || '') +
-        '\n积分 ' + fmt(account.credits) + ' · 即将过期 ' +
-        (typeof account.expiringSoon === 'number' ? fmt(account.expiringSoon) : '未读到') +
-        (account.member ? '\n会员账号' : '') +
+        '\n' + t('tooltip.credits', { value: fmt(account.credits) }) + ' · ' +
+        t('tooltip.expiring', { value: typeof account.expiringSoon === 'number' ? fmt(account.expiringSoon) : t('panel.notRead') }) +
+        (account.member ? '\n' + t('panel.member') : '') +
         (account.tipExtra ? '\n' + account.tipExtra : '') +
         (account.limit ? '\n' + account.limit.title : '');
       if (!account.limit) return row;
@@ -2858,29 +5678,31 @@ window.__ModuleLoader__.load({
       var section = make('div', 'dcc-group');
       var head = make('div', 'dcc-group-head');
       var nameNode = make('span', 'dcc-group-name', group.label);
-      nameNode.title = group.label + ' · ' + group.accountCount + ' 个账号';
+      nameNode.title = t('panel.groupAccounts', { label: group.label, n: group.accountCount });
       head.appendChild(nameNode);
       if (group.tag) head.appendChild(make('span', 'dcc-tag', group.tag));
       if (group.limited > 0) {
-        var groupLimit = make('span', 'dcc-limit', group.limited + ' ' + '限流');
-        groupLimit.title = group.label + ' · ' + group.limited + ' 个账号当前被限流或排队';
+        var groupLimit = make('span', 'dcc-limit', t('panel.limitedCount', { n: group.limited }));
+        groupLimit.title = t('panel.limitedGroup', { n: group.limited });
         head.appendChild(groupLimit);
       }
       var sumNode = make('span', 'dcc-credits', fmt(group.credits));
-      sumNode.title = group.accountCount + ' 个账号 · 合计 ' + fmt(group.credits);
+      sumNode.title = t('panel.groupTotal', { n: group.accountCount, value: fmt(group.credits) });
       head.appendChild(sumNode);
       // 没读到就留空（不画 0）：连接器不给 expiringSoon 时合计会是 0，
       // 那是「不知道」，写成 0 就是假消息。真 0 才画 0。
       var sumExpiring = make('span', 'dcc-expiring', group.hasExpiring ? fmt(group.expiringSoon) : '');
       if (!(group.hasExpiring && group.expiringSoon > 0)) sumExpiring.setAttribute('data-zero', 'true');
-      sumExpiring.title = group.accountCount + ' 个账号 · 即将过期 ' +
-        (group.hasExpiring ? fmt(group.expiringSoon) : '未读到');
+      sumExpiring.title = t('panel.groupExpiring', {
+        n: group.accountCount,
+        value: group.hasExpiring ? fmt(group.expiringSoon) : t('panel.notRead')
+      });
       head.appendChild(sumExpiring);
       section.appendChild(head);
       for (var index = 0; index < group.blocks.length; index += 1) {
         var block = group.blocks[index];
         if (!block.ok) {
-          section.appendChild(make('div', 'dcc-error', (block.regionLabel ? block.regionLabel + ' · ' : '') + (block.reason || '读取失败')));
+          section.appendChild(make('div', 'dcc-error', (block.regionCode ? regionText(block.regionCode) + ' · ' : '') + (block.reason || t('reason.readFailed'))));
           continue;
         }
         for (var cursor = 0; cursor < block.accounts.length; cursor += 1) {
@@ -2961,10 +5783,10 @@ window.__ModuleLoader__.load({
       var card = make('div', 'dcc-goquota');
       var head = make('div', 'dcc-go-head');
       head.appendChild(make('span', 'dcc-go-name', 'OpenCode Go'));
-      if (stamp) head.appendChild(make('span', 'dcc-go-stamp', stamp + ' 更新'));
+      if (stamp) head.appendChild(make('span', 'dcc-go-stamp', t('panel.goUpdated', { time: stamp })));
       card.appendChild(head);
       if (loading) {
-        card.appendChild(make('div', 'dcc-go-wait', '正在读取三窗口额度'));
+        card.appendChild(make('div', 'dcc-go-wait', t('panel.loadingGoQuota')));
         var skeleton = make('div', 'dcc-go-skeleton');
         for (var index = 0; index < GO_QUOTA_WINDOWS.length; index += 1) skeleton.appendChild(make('i'));
         card.appendChild(skeleton);
@@ -2976,7 +5798,7 @@ window.__ModuleLoader__.load({
         var item = make('div', 'dcc-go-ring-item');
         var ring = make('div', 'dcc-go-ring');
         ring.setAttribute('role', 'img');
-        ring.setAttribute('aria-label', row.label + '已用 ' + Math.round(row.percent) + '%');
+        ring.setAttribute('aria-label', t('panel.goUsed', { label: row.label, percent: Math.round(row.percent) }));
         if (row.level !== 'ok') ring.setAttribute('data-level', row.level);
         ring.style.setProperty('--p', String(row.percent));
         var num = make('span', 'dcc-go-num');
@@ -2989,7 +5811,7 @@ window.__ModuleLoader__.load({
         rings.appendChild(item);
       }
       card.appendChild(rings);
-      if (quota.monthlyHigh) card.appendChild(make('div', 'dcc-go-alert', '月度额度已用 ' + Math.round(quota.windows[2].percent) + '%'));
+      if (quota.monthlyHigh) card.appendChild(make('div', 'dcc-go-alert', t('panel.monthlyHigh', { percent: Math.round(quota.windows[2].percent) })));
       return card;
     }
     // 收起态迷你卡：与展开面板里的小卡片同款（原渲染代码原样复用）。
@@ -2998,7 +5820,7 @@ window.__ModuleLoader__.load({
       // 桌面收起态只列有临期积分的渠道，压到最矮；不显示表头，
       // 免得多一行字把真正要处理的挤下去。
       if (state.groups.length === 0) {
-        box.appendChild(make('div', 'dcc-mini-empty', state.status === 'loading' ? '正在读取' : '没有读到账号'));
+        box.appendChild(make('div', 'dcc-mini-empty', state.status === 'loading' ? t('panel.loading') : t('panel.noAccounts')));
         return box;
       }
       // 收起态是「一眼看待办」用的：只留有临期积分的渠道，外加有限流账号的渠道
@@ -3012,14 +5834,14 @@ window.__ModuleLoader__.load({
         if ((pickGroup.hasExpiring && pickGroup.expiringSoon > 0) || pickGroup.limited > 0) miniGroups.push(pickGroup);
       }
       if (miniGroups.length === 0) {
-        box.appendChild(make('div', 'dcc-mini-empty', '没有临期积分'));
+        box.appendChild(make('div', 'dcc-mini-empty', t('panel.noExpiring')));
         return box;
       }
       for (var miniIndex = 0; miniIndex < miniGroups.length; miniIndex += 1) {
         var miniGroup = miniGroups[miniIndex];
         var miniRow = make('div', 'dcc-mini');
         var miniName = make('span', 'dcc-name', miniGroup.label);
-        miniName.title = miniGroup.label + ' · ' + miniGroup.accountCount + ' 个账号';
+        miniName.title = t('panel.groupAccounts', { label: miniGroup.label, n: miniGroup.accountCount });
         miniRow.appendChild(miniName);
         // 收起态一行给两个数：绿色 `可用N`（还能用的账号数）、橙色 `限4m`
         // （这组里最快解限时间；没有恢复时间就只写 `限`）。两个都画出来，
@@ -3030,28 +5852,33 @@ window.__ModuleLoader__.load({
         if (miniGroup.limitTracked && miniGroup.members > 0) {
           var usable = miniGroup.members - miniGroup.limitedMembers;
           if (usable > 0) {
-            var miniOk = make('em', 'dcc-mini-lim', '可用' + usable);
+            var miniOk = make('em', 'dcc-mini-lim', t('panel.usable', { n: usable }));
             miniOk.setAttribute('data-tone', 'ok');
-            miniOk.title = miniGroup.label + ' · ' + usable + ' 个会员账号还能用';
+            miniOk.title = t('panel.usableTitle', { label: miniGroup.label, n: usable });
             miniRow.appendChild(miniOk);
           }
           if (miniGroup.limitedMembers > 0) {
             var miniSoonest = miniGroup.limitSoonestMs;
             var hasUntil = typeof miniSoonest === 'number' && miniSoonest > Date.now();
-            var miniLim = make('em', 'dcc-mini-lim', hasUntil ? '限' + roughCountdown(miniSoonest - Date.now()) : '限');
-            miniLim.title = miniGroup.label + ' · ' + miniGroup.limitedMembers + ' 个会员账号被限流或排队' +
-              (hasUntil ? '，最早 ' + untilText(miniSoonest, Date.now()) + ' 解除' : '');
+            var miniLim = make('em', 'dcc-mini-lim', hasUntil
+              ? t('panel.limitedFor', { countdown: roughCountdown(miniSoonest - Date.now()) })
+              : t('panel.limited'));
+            miniLim.title = hasUntil
+              ? t('panel.limitedTitleUntil', { label: miniGroup.label, n: miniGroup.limitedMembers, time: untilText(miniSoonest, Date.now()) })
+              : t('panel.limitedTitle', { label: miniGroup.label, n: miniGroup.limitedMembers });
             miniRow.appendChild(miniLim);
           }
         }
         var miniSum = make('span', 'dcc-credits', fmt(miniGroup.credits));
-        miniSum.title = miniGroup.label + ' · 合计 ' + fmt(miniGroup.credits);
+        miniSum.title = t('panel.groupTotal', { n: miniGroup.accountCount, value: fmt(miniGroup.credits) });
         miniRow.appendChild(miniSum);
         var miniExp = make('span', 'dcc-expiring',
           miniGroup.hasExpiring && miniGroup.expiringSoon > 0 ? fmt(miniGroup.expiringSoon) : '');
         if (!(miniGroup.hasExpiring && miniGroup.expiringSoon > 0)) miniExp.setAttribute('data-zero', 'true');
-        miniExp.title = miniGroup.label + ' · 即将过期 ' +
-          (miniGroup.hasExpiring ? fmt(miniGroup.expiringSoon) : '未读到');
+        miniExp.title = t('panel.groupExpiring', {
+          n: miniGroup.accountCount,
+          value: miniGroup.hasExpiring ? fmt(miniGroup.expiringSoon) : t('panel.notRead')
+        });
         miniRow.appendChild(miniExp);
         box.appendChild(miniRow);
       }
@@ -3068,30 +5895,55 @@ window.__ModuleLoader__.load({
         try { if (el && typeof el.click === 'function') { el.click(); return true; } } catch (e) { /* ignore */ }
         return false;
       }
+      // 宿主按钮文字会随 DSH 语言变：当前语言之外再兜住英文与中文，
+      // 这样插件文案回退中文时也不会因为宿主是英文界面而找不到入口。
+      function labelsFor(extra) {
+        var list = [t('host.settings')];
+        for (var index = 0; index < extra.length; index += 1) list.push(extra[index]);
+        return list;
+      }
+      function matchesText(el, list) {
+        var aria = (el.getAttribute('aria-label') || '').trim();
+        var text = (el.textContent || '').trim();
+        for (var index = 0; index < list.length; index += 1) {
+          if (list[index] && (aria === list[index] || text === list[index])) return true;
+        }
+        return false;
+      }
       function pickSection() {
         var btns = document.querySelectorAll('[role="dialog"] button');
         for (var i = 0; i < btns.length; i += 1) {
-          if ((btns[i].textContent || '').trim() === '积分总览') { btns[i].click(); return; }
+          var label = (btns[i].textContent || '').trim();
+          if (label === t('panel.title') || label === '积分总览') { btns[i].click(); return; }
         }
       }
       var all = document.querySelectorAll('button, [role="button"], [role="menuitem"]');
       for (var index = 0; index < all.length; index += 1) {
         var aria = (all[index].getAttribute('aria-label') || '').trim();
-        var text = (all[index].textContent || '').trim();
-        if (aria.indexOf('积分总览') >= 0) continue;
-        if (aria === '设置' || text === '设置') {
+        if (aria.indexOf(t('panel.title')) >= 0 || aria.indexOf('积分总览') >= 0) continue;
+        if (matchesText(all[index], labelsFor(['Settings', '设置']))) {
           if (clickIt(all[index])) { setTimeout(pickSection, 220); return; }
         }
       }
       for (var index2 = 0; index2 < all.length; index2 += 1) {
         var menuBtn = all[index2];
         var label = (menuBtn.getAttribute('aria-label') || '') + (menuBtn.getAttribute('title') || '');
-        if (label.indexOf('账号') < 0 && label.indexOf('账户') < 0 && label.indexOf('account') < 0) continue;
+        var lowered = label.toLowerCase();
+        var accountLabels = labelsFor([t('host.accountAlt'), '账号', '账户', 'Account', 'account']);
+        var isAccount = false;
+        for (var accountIndex = 0; accountIndex < accountLabels.length; accountIndex += 1) {
+          if (accountLabels[accountIndex] && lowered.indexOf(String(accountLabels[accountIndex]).toLowerCase()) >= 0) { isAccount = true; break; }
+        }
+        if (!isAccount) continue;
         if (!clickIt(menuBtn)) continue;
         setTimeout(function () {
           var items = document.querySelectorAll('[role="menuitem"]');
           for (var k = 0; k < items.length; k += 1) {
-            if ((items[k].textContent || '').trim().indexOf('设置') === 0) { items[k].click(); setTimeout(pickSection, 220); return; }
+            var itemText = (items[k].textContent || '').trim();
+            var settingsList = labelsFor(['Settings', '设置']);
+            for (var s = 0; s < settingsList.length; s += 1) {
+              if (settingsList[s] && itemText.indexOf(settingsList[s]) === 0) { items[k].click(); setTimeout(pickSection, 220); return; }
+            }
           }
         }, 160);
         return;
@@ -3112,20 +5964,23 @@ window.__ModuleLoader__.load({
       if (!collapsed) node.style.removeProperty('display');
       node.setAttribute('data-collapsed', collapsed ? 'true' : 'false');
       node.removeAttribute('data-dcc-fallback');
+      // 阿拉伯语/乌尔都语从右往左排；其它语言保持 LTR（宿主本身没有 RTL 模式）。
+      if (isRtlLocale()) node.setAttribute('dir', 'rtl');
+      else node.removeAttribute('dir');
 
       var head = make('div', 'dcc-head');
-      head.appendChild(make('span', 'dcc-title', '积分总览'));
-      head.appendChild(makeButton('dcc-iconbtn', ICONS.gear, '积分总览设置', function () {
+      head.appendChild(make('span', 'dcc-title', t('panel.title')));
+      head.appendChild(makeButton('dcc-iconbtn', ICONS.gear, t('panel.gear'), function () {
         openCreditsSettings();
       }));
-      head.appendChild(makeButton('dcc-iconbtn', ICONS.phone, '在手机上使用 DSH', function () {
+      head.appendChild(makeButton('dcc-iconbtn', ICONS.phone, t('panel.phone'), function () {
         try { window.open(POCKET_APP_URL, '_blank', 'noopener'); } catch (error) { /* ignore */ }
       }));
-      head.appendChild(makeButton('dcc-iconbtn', ICONS.refresh, '刷新积分', function () {
+      head.appendChild(makeButton('dcc-iconbtn', ICONS.refresh, t('panel.refresh'), function () {
         // 手动刷新连模型目录一起重取（目录有半小时缓存，只有这里会强制绕过）。
         refresh(true);
       }));
-      head.appendChild(makeButton('dcc-iconbtn', collapsed ? ICONS.up : ICONS.down, collapsed ? '展开' : '收起', function () {
+      head.appendChild(makeButton('dcc-iconbtn', collapsed ? ICONS.up : ICONS.down, collapsed ? t('panel.expand') : t('panel.collapse'), function () {
         patch({ shown: !store.get().shown });
         writeShownFlag(store.get().shown);
       }));
@@ -3149,21 +6004,22 @@ window.__ModuleLoader__.load({
         if (isMobileLayout()) {
           // 手机上只留一行：总共还有多少积分快过期。
           if (state.status === 'loading' || state.status === 'idle') {
-            node.appendChild(make('div', 'dcc-mobile-line', '正在读取临期积分'));
+            node.appendChild(make('div', 'dcc-mobile-line', t('panel.loadingExpiring')));
             return;
           }
           var mobileLine = make('div', 'dcc-mobile-line');
-          mobileLine.title = '点击展开积分明细';
-          mobileLine.appendChild(make('span', 'dcc-mobile-label', '临期'));
+          mobileLine.title = t('panel.mobileExpand');
+          mobileLine.appendChild(make('span', 'dcc-mobile-label', t('panel.expiringShort')));
           var mobileValue = make('span', 'dcc-mobile-value',
             state.totals.hasExpiring ? fmt(state.totals.expiringSoon) : '—');
           if (!(state.totals.hasExpiring && state.totals.expiringSoon > 0)) mobileValue.setAttribute('data-zero', 'true');
-          mobileValue.title = '全部渠道合计即将过期 ' +
-            (state.totals.hasExpiring ? fmt(state.totals.expiringSoon) : '未读到');
+          mobileValue.title = t('panel.totalExpiringAll', {
+            value: state.totals.hasExpiring ? fmt(state.totals.expiringSoon) : t('panel.notRead')
+          });
           mobileLine.appendChild(mobileValue);
           if (state.totals.limitedAll > 0) {
-            var mobileLim = make('em', 'dcc-mini-lim', '限' + state.totals.limitedAll);
-            mobileLim.title = '有 ' + state.totals.limitedAll + ' 个账号当前被限流、拥堵或排队（这些渠道已经没有可用账号）';
+            var mobileLim = make('em', 'dcc-mini-lim', t('panel.limitedCount', { n: state.totals.limitedAll }));
+            mobileLim.title = t('panel.limitedAllHint', { n: state.totals.limitedAll });
             mobileLine.appendChild(mobileLim);
           }
           node.appendChild(mobileLine);
@@ -3178,57 +6034,57 @@ window.__ModuleLoader__.load({
         var total = make('div', 'dcc-total');
         if (state.status === 'loading' || state.status === 'idle') {
           total.appendChild(make('b', null, '…'));
-          total.appendChild(make('span', null, '正在读取'));
+          total.appendChild(make('span', null, t('panel.loading')));
         } else if (!state.totals.hasCredits) {
           total.appendChild(make('b', null, '—'));
-          total.appendChild(make('span', null, '还没有读到积分'));
+          total.appendChild(make('span', null, t('panel.noCredits')));
         } else {
           total.appendChild(make('b', null, fmt(state.totals.credits)));
           if (state.totals.limited > 0) {
-            var limitSum = make('em', 'dcc-total-lim', state.totals.limited + ' 限流');
-            limitSum.title = '有 ' + state.totals.limited + ' 个账号当前被限流、拥堵或排队';
+            var limitSum = make('em', 'dcc-total-lim', t('panel.limitedCount', { n: state.totals.limited }));
+            limitSum.title = t('panel.limitedHint', { n: state.totals.limited });
             total.appendChild(limitSum);
           }
           // 同上：整份数据都没带临期时画「—」，不画 0。
           var expiringWrap = make('em', 'dcc-total-exp');
-          expiringWrap.appendChild(make('span', 'dcc-total-exp-label', '临期'));
+          expiringWrap.appendChild(make('span', 'dcc-total-exp-label', t('panel.expiringShort')));
           expiringWrap.appendChild(make('span', 'dcc-total-exp-value',
             state.totals.hasExpiring ? fmt(state.totals.expiringSoon) : '—'));
           total.appendChild(expiringWrap);
         }
         node.appendChild(total);
 
-        var quotaStamp = state.updatedAt ? new Date(state.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : null;
+        var quotaStamp = state.updatedAt ? new Date(state.updatedAt).toLocaleTimeString(activeLocaleTag(), { hour: '2-digit', minute: '2-digit' }) : null;
         var quotaCard = goQuotaNode(state.goQuota, quotaStamp, state.status === 'loading' || state.status === 'idle');
         if (quotaCard) node.appendChild(quotaCard);
 
         if (state.groups.length > 0) {
           var colhead = make('div', 'dcc-colhead');
-          colhead.appendChild(make('span', 'dcc-name', '渠道 · 账号'));
-          colhead.appendChild(make('span', 'dcc-credits', '积分'));
-          colhead.appendChild(make('span', 'dcc-expiring', '临期'));
+          colhead.appendChild(make('span', 'dcc-name', t('panel.colChannel')));
+          colhead.appendChild(make('span', 'dcc-credits', t('panel.colCredits')));
+          colhead.appendChild(make('span', 'dcc-expiring', t('panel.colExpiring')));
           node.appendChild(colhead);
           for (var index = 0; index < state.groups.length; index += 1) {
             node.appendChild(groupNode(state.groups[index]));
           }
         } else if (state.status !== 'loading' && state.status !== 'idle') {
-          node.appendChild(make('div', 'dcc-empty', '没有读到任何账号'));
+          node.appendChild(make('div', 'dcc-empty', t('panel.noAccounts')));
         }
 
 
         var foot = make('div', 'dcc-foot');
         if (state.freeModel === 'unavailable') {
-          foot.appendChild(make('span', null, '免模型渠道：' + (state.freeModelReason || '不可用')));
+          foot.appendChild(make('span', null, t('panel.freeModel', { reason: state.freeModelReason || t('panel.freeModelUnavailable') })));
         }
         var stamp = state.updatedAt
-          ? new Date(state.updatedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+          ? new Date(state.updatedAt).toLocaleTimeString(activeLocaleTag(), { hour: '2-digit', minute: '2-digit' })
           : '—';
-        var phoneLink = make('a', 'dcc-foot-link', '在手机上查看使用 ↗');
+        var phoneLink = make('a', 'dcc-foot-link', t('panel.footPhone'));
         phoneLink.href = POCKET_APP_URL;
         phoneLink.target = '_blank';
         phoneLink.rel = 'noopener noreferrer';
         foot.appendChild(phoneLink);
-        foot.appendChild(make('span', null, '更新 ' + stamp + ' · v' + BUILD));
+        foot.appendChild(make('span', null, t('panel.footUpdated', { time: stamp, version: BUILD })));
         node.appendChild(foot);
       }
     }
@@ -3629,16 +6485,22 @@ window.__ModuleLoader__.load({
           return value === 'true' || value === '';
         }
         // 属性被移除＝已展开：明确返回 false，别靠 getBoundingClientRect（切换瞬间会滞后）。
-        var toggle = document.querySelector(
-          'button[aria-label="收起侧边栏"], button[title="收起侧边栏"]'
-        );
+        // 宿主按钮文字随 DSH 语言变：当前语言 + 英文 + 中文三套都认。
+        var collapseLabels = [t('host.collapseSidebar'), 'Collapse sidebar', '收起侧边栏'];
+        var collapseSelector = '';
+        for (var collapseIndex = 0; collapseIndex < collapseLabels.length; collapseIndex += 1) {
+          var collapseLabel = collapseLabels[collapseIndex];
+          if (collapseSelector) collapseSelector += ', ';
+          collapseSelector += 'button[aria-label="' + collapseLabel + '"], button[title="' + collapseLabel + '"]';
+        }
+        var toggle = collapseSelector ? document.querySelector(collapseSelector) : null;
         if (toggle) return false;
         // 退路：左侧折叠按钮变成「打开侧边栏」（右侧那个带「右侧」字样，排除掉）。
         var buttons = document.querySelectorAll('button');
         for (var index = 0; index < buttons.length; index += 1) {
           var label = (buttons[index].getAttribute('aria-label') || '') + (buttons[index].getAttribute('title') || '');
-          if (label.indexOf('右侧') >= 0) continue;
-          if (label.indexOf('打开侧边栏') >= 0) return true;
+          if (label.indexOf(t('host.right')) >= 0 || label.indexOf('right') >= 0 || label.indexOf('右侧') >= 0) continue;
+          if (label.indexOf(t('host.openSidebar')) >= 0 || label.indexOf('Open sidebar') >= 0 || label.indexOf('打开侧边栏') >= 0) return true;
         }
         return false;
       } catch (error) { return false; }
@@ -3743,7 +6605,7 @@ window.__ModuleLoader__.load({
       var node = document.createElement('div');
       node.className = 'dcc-panel';
       node.setAttribute('role', 'region');
-      node.setAttribute('aria-label', '连接器积分总览');
+      node.setAttribute('aria-label', t('panel.aria'));
       document.body.appendChild(node);
       // 上一轮被非持有者藏过的空壳：重新挂载时把 display 清掉。
       node.style.removeProperty('display');
@@ -4462,7 +7324,7 @@ window.__ModuleLoader__.load({
         if (!viewer || !viewerImg) return;
         var total = viewerItems.length;
         var item = viewerItems[viewerIndex];
-        viewerImg.alt = (item && item.attachment && item.attachment.name) || '会话图片';
+        viewerImg.alt = (item && item.attachment && item.attachment.name) || t('image.session');
         var src = viewerSrcAt(viewerIndex);
         if (src) setImageSrc(viewerImg, src);
         else { viewerImg.removeAttribute('data-ready'); viewerImg.removeAttribute('src'); }
@@ -4590,9 +7452,9 @@ window.__ModuleLoader__.load({
           }
           return navigator.clipboard.write([new window.ClipboardItem({ 'image/png': png })]);
         }).then(function () {
-          showToast('已复制图片');
+          showToast(t('image.copied'));
         }).catch(function () {
-          showToast('复制失败，可改用下载');
+          showToast(t('image.copyFailed'));
         });
       }
 
@@ -4609,7 +7471,7 @@ window.__ModuleLoader__.load({
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        showToast('已开始下载');
+        showToast(t('image.downloadStarted'));
       }
 
       function openImageMenu(x, y, src, name) {
@@ -4619,14 +7481,14 @@ window.__ModuleLoader__.load({
         menu.setAttribute('data-dsh-plugin', 'dsh-connect-credits');
         var copy = document.createElement('button');
         copy.type = 'button';
-        copy.textContent = '复制图片';
+        copy.textContent = t('image.copy');
         copy.addEventListener('click', function () {
           closeImageMenu();
           copyImage(src);
         });
         var save = document.createElement('button');
         save.type = 'button';
-        save.textContent = '下载图片';
+        save.textContent = t('image.download');
         save.addEventListener('click', function () {
           closeImageMenu();
           downloadImage(src, name);
@@ -4805,11 +7667,11 @@ window.__ModuleLoader__.load({
           if (accepted) {
             waitForAttachmentGain(before, 1500, function (landed) {
               if (landed) {
-                showToast('已插入输入框');
+                showToast(t('image.inserted'));
               } else {
                 // 派发成功却一直没挂上：宿主的 intakeFiles 这会儿不收（生成中 / 提交中），
                 // 它自己会弹原因，这里只说清楚状态，别让人以为点坏了。
-                showToast('输入框这会儿不收图，稍后再试或先复制');
+                showToast(t('image.insertRejected'));
               }
               focusComposer();
             });
@@ -4817,16 +7679,16 @@ window.__ModuleLoader__.load({
           }
           var picked = safeTry(tryPickImage, data);
           if (!picked) {
-            showToast('插入失败，可改用复制');
+            showToast(t('image.insertFailed'));
             focusComposer();
             return;
           }
           waitForAttachmentGain(before, 1500, function (landedByPick) {
-            showToast(landedByPick ? '已插入输入框' : '输入框这会儿不收图，稍后再试或先复制');
+            showToast(landedByPick ? t('image.inserted') : t('image.insertRejected'));
             focusComposer();
           });
         }).catch(function () {
-          showToast('插入失败，可改用复制');
+          showToast(t('image.insertFailed'));
           focusComposer();
         });
       }
@@ -4848,7 +7710,7 @@ window.__ModuleLoader__.load({
         stage.className = 'dcc-imgview-stage';
         layer.appendChild(stage);
         var full = document.createElement('img');
-        full.alt = '会话图片';
+        full.alt = t('image.session');
         // 解码完成才让它现身；加载失败就留一个空遮罩，别挂个破图在那儿。
         full.addEventListener('load', function () { full.setAttribute('data-ready', 'true'); });
         full.addEventListener('error', function () { full.removeAttribute('data-ready'); });
@@ -4868,7 +7730,7 @@ window.__ModuleLoader__.load({
           for (var thumbIndex = 0; thumbIndex < viewerItems.length; thumbIndex += 1) {
             (function (position) {
               var thumb = document.createElement('img');
-              thumb.alt = (viewerItems[position].attachment && viewerItems[position].attachment.name) || '会话图片 ' + (position + 1);
+              thumb.alt = (viewerItems[position].attachment && viewerItems[position].attachment.name) || t('image.sessionN', { n: position + 1 });
               thumb.loading = 'lazy';
               thumb.decoding = 'async';
               thumb.addEventListener('load', function () { thumb.setAttribute('data-ready', 'true'); });
@@ -4894,13 +7756,13 @@ window.__ModuleLoader__.load({
         var prev = document.createElement('button');
         prev.type = 'button';
         prev.className = 'dcc-imgview-nav dcc-imgview-prev';
-        prev.setAttribute('aria-label', '上一张');
+        prev.setAttribute('aria-label', t('image.prev'));
         prev.textContent = '‹';
         layer.appendChild(prev);
         var next = document.createElement('button');
         next.type = 'button';
         next.className = 'dcc-imgview-nav dcc-imgview-next';
-        next.setAttribute('aria-label', '下一张');
+        next.setAttribute('aria-label', t('image.next'));
         next.textContent = '›';
         layer.appendChild(next);
         // 两个操作并排放在图片下方：插入是主操作（主题色），关闭低调跟在右边。
@@ -4911,13 +7773,13 @@ window.__ModuleLoader__.load({
         var insert = document.createElement('button');
         insert.type = 'button';
         insert.className = 'dcc-imgview-insert';
-        insert.textContent = '插入输入框';
+        insert.textContent = t('image.insert');
         actions.appendChild(insert);
         var close = document.createElement('button');
         close.type = 'button';
         close.className = 'dcc-imgview-close';
-        close.setAttribute('aria-label', '关闭');
-        close.textContent = '关闭';
+        close.setAttribute('aria-label', t('image.close'));
+        close.textContent = t('image.close');
         actions.appendChild(close);
 
         close.addEventListener('click', function (event) {
@@ -5020,7 +7882,7 @@ window.__ModuleLoader__.load({
           (function (attachment, position) {
             var thumb = document.createElement('img');
             thumb.className = 'dcc-imgstrip-thumb';
-            thumb.alt = attachment.name || '会话图片';
+            thumb.alt = attachment.name || t('image.session');
             thumb.loading = 'lazy';
             thumb.decoding = 'async';
             if (attachment.width > 0 && attachment.height > 0) {
@@ -5297,11 +8159,13 @@ window.__ModuleLoader__.load({
           var badges = [];
           if (group.limitTracked && group.members > 0) {
             var usable = group.members - (group.limitedMembers || 0);
-            if (usable > 0) badges.push(h('em', { key: 'ok', className: 'dcc-mini-lim', 'data-tone': 'ok' }, '可用' + usable));
+            if (usable > 0) badges.push(h('em', { key: 'ok', className: 'dcc-mini-lim', 'data-tone': 'ok' }, t('panel.usable', { n: usable })));
             if (group.limitedMembers > 0) {
               var soonest = group.limitSoonestMs;
               var hasUntil = typeof soonest === 'number' && soonest > Date.now();
-              badges.push(h('em', { key: 'lim', className: 'dcc-mini-lim' }, hasUntil ? '限' + roughCountdown(soonest - Date.now()) : '限'));
+              badges.push(h('em', { key: 'lim', className: 'dcc-mini-lim' }, hasUntil
+                ? t('panel.limitedFor', { countdown: roughCountdown(soonest - Date.now()) })
+                : t('panel.limited')));
             }
           }
           rows.push(h('div', { className: 'dcc-mini', key: 'g' + index },
@@ -5314,11 +8178,11 @@ window.__ModuleLoader__.load({
         }
         if (rows.length === 0) {
           rows.push(h('div', { className: 'dcc-mini-empty', key: 'empty' },
-            state.status === 'loading' || state.status === 'idle' ? '正在读取' : '没有临期积分'));
+            state.status === 'loading' || state.status === 'idle' ? t('panel.loading') : t('panel.noExpiring')));
         }
         return h('div', {
           className: 'dcc-slot-mini',
-          title: '展开积分总览',
+          title: t('panel.expandOverview'),
           style: slotWidth ? { '--dcc-slot-w': slotWidth + 'px' } : undefined,
           onClick: function () { patch({ shown: true }); writeShownFlag(true); }
         }, rows);
@@ -5355,6 +8219,10 @@ window.__ModuleLoader__.load({
         var f = useState(readFeatures()); var feat = f[0]; var setFeat = f[1];
         var k = useState(readKeywordConfig()); var kw = k[0]; var setKw = k[1];
         var st = useState(store.get()); var state = st[0]; var setState = st[1];
+        // 语言切换只走 DSH locale：本组件订阅快照，切换后立即按新语言重渲染。
+        var l = useState(localeRuntime ? localeRuntime.getSnapshot() : null);
+        var localeSnapshot = l[0];
+        var setLocaleSnapshot = l[1];
 
         useEffect(function () {
           setState(store.get());
@@ -5362,6 +8230,11 @@ window.__ModuleLoader__.load({
             setState(store.get());
             setKw(readKeywordConfig());
           });
+        }, []);
+
+        useEffect(function () {
+          if (!localeRuntime || typeof localeRuntime.subscribe !== 'function') return undefined;
+          return localeRuntime.subscribe(function () { setLocaleSnapshot(localeRuntime.getSnapshot()); });
         }, []);
 
         function updateFeature(name, value) {
@@ -5395,18 +8268,45 @@ window.__ModuleLoader__.load({
           var on = !missing[entry];
           var unknown = false;
           if (entry === 'dsh-opencode-go') { on = !!state.goQuota; unknown = !state.goQuota; }
-          plugins.push({ entry: entry, label: PLUGIN_LABELS[entry], on: on, unknown: unknown });
+          plugins.push({ entry: entry, label: pluginLabel(entry), on: on, unknown: unknown });
         }
 
-        return h('div', { className: 'dcc-set-page' },
+        var activeCopy = localeSnapshot ? normalizeLocaleId(localeSnapshot.active) : null;
+        // 中/日/韩不在 intro 里加空格，其它语言用空格把粗体连成整句。
+        var gap = (activeLocale() === 'zh' || activeLocale() === 'ja' || activeLocale() === 'ko') ? '' : ' ';
+        // 页头语言栏与 dsh-pocket-plugin 同位置：独立 topbar，短标签以 / 分隔。
+        // 逐个 IIFE 捕获语言 id：var 在循环里是函数作用域，不捕获会全部指向最后一种。
+        var langButtons = [];
+        for (var langIndex = 0; langIndex < I18N_LOCALES.length; langIndex += 1) {
+          (function (langId, isFirst) {
+            if (!isFirst) langButtons.push(h('span', { key: langId + '-sep', className: 'dcc-set-lang-sep', 'aria-hidden': 'true' }, '/'));
+            langButtons.push(h('button', {
+              key: langId, type: 'button', className: 'dcc-set-lang',
+              'data-active': activeCopy === langId ? 'true' : 'false',
+              'aria-pressed': activeCopy === langId,
+              'aria-label': I18N_LABELS[langId],
+              title: I18N_LABELS[langId],
+              onClick: function () {
+                if (!localeRuntime || typeof localeRuntime.setLocale !== 'function') return;
+                try { localeRuntime.setLocale(langId); } catch (error) { /* 未知语言：保持原样 */ }
+              }
+            }, I18N_SHORT[langId]));
+          })(I18N_LOCALES[langIndex], langIndex === 0);
+        }
+        // 阿拉伯语 / 乌尔都语整页从右往左；其它语言保持 LTR。
+        return h('div', { className: 'dcc-set-page', dir: isRtlLocale() ? 'rtl' : undefined },
+          // 语言栏：在页头 3px 分割线之上，与下方 masthead 同一套 96px 栏网格。
+          h('div', { className: 'dcc-set-topbar' },
+            h('div', { className: 'dcc-set-langs', role: 'group', 'aria-label': t('settings.language'), title: t('settings.language') }, langButtons)
+          ),
           h('div', { className: 'dcc-set-masthead' },
-            h('div', { className: 'dcc-set-mast-index' }, '00 / 概览'),
+            h('div', { className: 'dcc-set-mast-index' }, '00 / ' + t('settings.overview')),
             h('div', null,
-              h('h1', { className: 'dcc-set-mast-title' }, '积分总览'),
+              h('h1', { className: 'dcc-set-mast-title' }, t('panel.title')),
               h('p', { className: 'dcc-set-intro' },
-                '控制积分面板上的功能显示，以及模型列表里的关键词着色。设置保存在',
-                h('strong', null, '本机 DSH'),
-                '，不会上传到任何服务。'
+                t('settings.introBefore') + gap,
+                h('strong', null, t('settings.local')),
+                gap + t('settings.introAfter')
               ),
               h('a', { className: 'dcc-set-pocket', href: POCKET_APP_URL,
                 target: '_blank', rel: 'noopener noreferrer' },
@@ -5421,8 +8321,8 @@ window.__ModuleLoader__.load({
                   )
                 ),
                 h('span', { className: 'dcc-set-pocket-text' },
-                  h('strong', null, '把 DSH 装进口袋'),
-                  h('span', null, ' dsh-pocket-app — 手机上无缝同步使用 DSH 与积分，设置一次两端生效。')
+                  h('strong', null, t('settings.pocketTitle')),
+                  h('span', null, ' ' + t('settings.pocketDesc'))
                 ),
                 h('span', { className: 'dcc-set-pocket-arrow', 'aria-hidden': 'true' }, '↗')
               )
@@ -5431,31 +8331,31 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dcc-set-section' },
             h('div', { className: 'dcc-set-section-head' },
               h('div', { className: 'dcc-set-section-no' }, '01'),
-              h('h2', { className: 'dcc-set-section-title' }, '功能开关')
+              h('h2', { className: 'dcc-set-section-title' }, t('settings.features'))
             ),
             h('div', { className: 'dcc-set-section-body' },
-              h(Row, { title: '会话图片条', desc: '在输入框上方并排显示当前会话产出的图片。' },
+              h(Row, { title: t('settings.imageStrip'), desc: t('settings.imageStripDesc') },
                 h(FeatureToggle, { checked: feat.imageStrip, onChange: function (v) { updateFeature('imageStrip', v); } })
               ),
-              h(Row, { title: '模型关键词高亮', desc: '按词表给模型列表里的模型名着色。' },
+              h(Row, { title: t('settings.keyword'), desc: t('settings.keywordDesc') },
                 h(FeatureToggle, { checked: feat.keywordHighlight, onChange: function (v) { updateFeature('keywordHighlight', v); } })
               ),
               feat.keywordHighlight ? h('div', { className: 'dcc-set-kwsubs' },
-                h('div', { className: 'dcc-set-hint' }, '词表用逗号、换行或顿号分隔，不区分大小写；命中片段会在模型名里着色。桌面与手机共用同一份配置。'),
+                h('div', { className: 'dcc-set-hint' }, t('settings.keywordHint')),
                 GROUP_COLORS.map(function (color, index) {
                   var group = kw.groups[index] || { on: true, words: '' };
                   return h('div', { className: 'dcc-set-kwgroup', key: index },
                     h('span', { className: 'dcc-set-kwgroup-dot', style: { background: color } }),
-                    h('span', { className: 'dcc-set-kwgroup-name' }, '第 ' + (index + 1) + ' 组'),
+                    h('span', { className: 'dcc-set-kwgroup-name' }, t('settings.group', { n: index + 1 })),
                     h('label', { className: 'dcc-set-kw-on' },
                       h('input', { type: 'checkbox', checked: group.on !== false,
                         onChange: function (e) { updateGroup(index, { on: e.target.checked }); } }),
-                      '启用'
+                      t('settings.enable')
                     ),
                     h('textarea', { className: 'dcc-set-kwinput', rows: 1, spellCheck: false,
-                      placeholder: '例如：flash, pro, 免费', value: group.words || '',
+                      placeholder: t('settings.keywordPlaceholder'), value: group.words || '',
                       onChange: function (e) { updateGroup(index, { words: e.target.value }); } }),
-                    h('span', { className: 'dcc-set-kwcount' }, splitWords(group.words).length + ' 个词')
+                    h('span', { className: 'dcc-set-kwcount' }, t('settings.wordCount', { n: splitWords(group.words).length }))
                   );
                 })
               ) : null
@@ -5464,13 +8364,13 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dcc-set-section' },
             h('div', { className: 'dcc-set-section-head' },
               h('div', { className: 'dcc-set-section-no' }, '02'),
-              h('h2', { className: 'dcc-set-section-title' }, '插件状态')
+              h('h2', { className: 'dcc-set-section-title' }, t('settings.plugins'))
             ),
             h('div', { className: 'dcc-set-section-body' },
-              h('div', { className: 'dcc-set-hint' }, '积分数据来自下列插件。未安装时只隐藏对应渠道，不会报错。'),
+              h('div', { className: 'dcc-set-hint' }, t('settings.pluginsHint')),
               h('a', { className: 'dcc-set-guide', href: 'https://github.com/yekz/dsh-connect-credits/blob/main/docs/ADAPTERS.md',
                 target: '_blank', rel: 'noopener noreferrer' },
-                '需要接入其他的连接器？把这个指南给你的 AI 看 ↗'
+                t('settings.guide')
               ),
               h('div', { className: 'dcc-set-plugins' },
                 plugins.map(function (item) {
@@ -5482,13 +8382,13 @@ window.__ModuleLoader__.load({
                       h('span', { className: 'dcc-set-plugin-id' }, item.entry)
                     ),
                     h('span', { className: 'dcc-set-plugin-state' },
-                      item.unknown ? '未读到' : (item.on ? '已启用' : '未安装'))
+                      item.unknown ? t('settings.pluginsRead') : (item.on ? t('settings.pluginsOn') : t('settings.pluginsOff')))
                   );
                 })
               )
             )
           ),
-          h('div', { className: 'dcc-set-footnote' }, '配置仅保存在本机 DSH · 桌面与手机共用同一份配置')
+          h('div', { className: 'dcc-set-footnote' }, t('settings.footnote'))
         );
       }
 
@@ -5549,7 +8449,7 @@ window.__ModuleLoader__.load({
                 name: 'settings.section',
                 id: 'credits-overview',
                 order: 15,
-                label: function () { return '积分总览'; }
+                label: function () { return t('panel.title'); }
               }, CreditsSettings);
             });
             try {
@@ -5561,6 +8461,56 @@ window.__ModuleLoader__.load({
               });
             } catch (noticeError) { /* 桥接失败只影响齿轮直达 */ }
           }
+        }
+        // ── i18n：语言只跟随 DSH locale，插件不保存自己的语言偏好 ──────────
+        try { localeRuntime = ctx.locale || null; } catch (localeError) { localeRuntime = null; }
+        if (!localeRuntime) {
+          try { localeRuntime = typeof ctx.get === 'function' ? ctx.get('locale') : null; } catch (localeError2) { localeRuntime = null; }
+        }
+        if (localeRuntime) {
+          var localeService = localeRuntime;
+          // 注册五语词典（DSH 的 t 座位也能读到；本插件自己的 t 用同一份数据）。
+          safeEffect(ctx, function () {
+            return localeService.register(I18N_NS, I18N);
+          }, 'dsh-connect-credits: locale dictionaries');
+          // DSH 内置没有的语言由插件补语言包；已有语言（西/法/德/葡/俄/日）跳过，
+          // 避免重复注册抛错。
+          safeEffect(ctx, function () {
+            var disposers = [];
+            try {
+              var catalog = localeService.getLocale().locales || [];
+              var known = {};
+              for (var knownIndex = 0; knownIndex < catalog.length; knownIndex += 1) {
+                known[String(catalog[knownIndex] && catalog[knownIndex].id).toLowerCase()] = true;
+              }
+              for (var packIndex = 0; packIndex < I18N_LOCALES.length; packIndex += 1) {
+                var packId = I18N_LOCALES[packIndex];
+                if (known[packId]) continue;
+                try {
+                  disposers.push(localeService.addLanguage({ id: packId, label: I18N_LABELS[packId], fallback: 'en' }));
+                } catch (packError) { /* 已被别的插件注册：忽略 */ }
+              }
+            } catch (catalogError) { /* 老宿主读不到目录：词典仍然可用 */ }
+            return function () {
+              for (var offIndex = 0; offIndex < disposers.length; offIndex += 1) {
+                try { disposers[offIndex](); } catch (offError) { /* ignore */ }
+              }
+            };
+          }, 'dsh-connect-credits: locale packs');
+          // 切换语言后，已经渲染出去的文案（面板、模型行胶囊、取数时固化的失败原因）
+          // 都要跟着换：重画面板与模型行，并刷新一次让 reason/label 重新生成。
+          safeEffect(ctx, function () {
+            var last = activeLocale();
+            return localeService.subscribe(function () {
+              var next = activeLocale();
+              if (next === last) return;
+              last = next;
+              try { if (panelNode) renderPanel(panelNode, store.get()); } catch (renderError) { /* ignore */ }
+              try { applyModelTags(); } catch (tagError) { /* ignore */ }
+              try { applyProviderCredits(store.get()); } catch (creditsError) { /* ignore */ }
+              try { refresh(); } catch (refreshError) { /* ignore */ }
+            });
+          }, 'dsh-connect-credits: locale follow');
         }
         safeEffect(ctx, function () { return requireStyles(); }, 'dsh-connect-credits: styles');
         // 依赖主题的样式与邻居插件 hack：没装/没启用就整段不注入。
