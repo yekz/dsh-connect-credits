@@ -3075,6 +3075,11 @@ window.__ModuleLoader__.load({
       // 槽位那一行是 0 宽：卡片必须给固定宽度，否则会被压成 0 或裁掉。
       // 宽度用宿主侧栏列宽（--dcc-slot-w，渲染时实测写入），不再写死数字。
       '.dcc-slot-mini{position:relative;width:var(--dcc-slot-w, 100%);max-width:100%;box-sizing:border-box;margin:0 0 8px;padding:6px 9px;border:1px solid var(--dsh-claude-divider, var(--dsw-alias-border-l2));border-radius:8px;background:var(--dsh-claude-chip, var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-label-primary);font-size:11px;line-height:1.4;cursor:pointer;overflow:visible}',
+      // claude-style 的页脚接管会把整块 foot-area 嵌进账号浮层。此时积分
+      // 面板已由插件嵌进 foot-area 流里，槽位卡再显示就是第二份。主题对
+      // overlay 节点会清掉 footer-hidden，光靠标记抑制镜像不够，必须显式
+      // 隐藏槽位卡（只在接管期，默认主题不受影响）。
+      'body[data-dsh-claude-style][data-dsh-claude-footer-takeover="true"] [data-dsh-claude-part~="foot-area"] [data-slot="sidebar.footer.action"] .dcc-slot-mini[data-dsh-claude-footer-overlay]{display:none!important}',
       '.dcc-slot-mini .dcc-name{max-width:120px;font-size:11px}',
       '.dcc-slot-mini .dcc-mini{gap:6px;padding:2px 0}',
       '.dcc-slot-mini .dcc-credits{font-size:11.5px;font-weight:600;flex:0 0 auto;margin-left:auto}',
@@ -8406,10 +8411,10 @@ window.__ModuleLoader__.load({
         return h('div', {
           className: 'dcc-slot-mini',
           title: t('panel.expandOverview'),
-          // claude-style 接管页脚时，会把 sidebar.footer.action 的内容镜像进
-          // 账号浮层。插件自己已经把完整面板嵌进 foot-area，浮层里那份镜像
-          // 就是用户看到的重复积分块。打上 overlay 标记，主题跳过镜像
-          // （rk() 也会清掉这块的 footer-hidden，不影响默认主题）。
+          // claude-style 的页脚接管会把槽位内容克隆进账号浮层。overlay 标记让
+          // 主题的镜像 walker 跳过这块（否则菜单里多一份积分）；但主题 rk()
+          // 又会清掉它祖先的 footer-hidden 让槽位卡显示，所以还要靠上面的 CSS
+          // 在接管期强制 display:none。两个措施缺一不可。
           'data-dsh-claude-footer-overlay': '',
           style: slotWidth ? { '--dcc-slot-w': slotWidth + 'px' } : undefined,
           onClick: function () { patch({ shown: true }); writeShownFlag(true); }

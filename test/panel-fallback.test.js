@@ -101,9 +101,13 @@ test('面板内滚轮按 deltaY 自己推 scrollTop，到边放回外层', () =>
   assert.match(source, /removeEventListener\('wheel', onPanelWheel\)/)
 })
 
-// claude-style 的页脚接管把 sidebar.footer.action 镜像进账号浮层。插件自己
-// 已把完整面板嵌进 foot-area，浮层里那份镜像就是用户看到的重复积分块。
-test('槽位卡打 overlay 标记，主题不再把积分块镜像进账号浮层', () => {
+// claude-style 的页脚接管把整块 foot-area 嵌进账号浮层。插件已把完整面板
+// 嵌进 foot-area，槽位卡再显示就是第二份。两个措施缺一不可：
+// 1) 槽位卡打 overlay 标记，主题镜像 walker 跳过它，账号菜单不出现克隆；
+// 2) 主题 rk() 会清掉祖先的 footer-hidden 让槽位卡显示，所以接管期用 CSS
+//    强制隐藏槽位卡，否则它和嵌入面板叠成两份。
+test('页脚接管期隐藏槽位卡 + overlay 标记，避免两份积分', () => {
+  assert.match(source, /body\[data-dsh-claude-style\]\[data-dsh-claude-footer-takeover="true"\] \[data-dsh-claude-part~="foot-area"\] \[data-slot="sidebar\.footer\.action"\] \.dcc-slot-mini\[data-dsh-claude-footer-overlay\]\{display:none!important\}/)
   const card = slice("return h('div', {", '}, rows);')
   assert.match(card, /'data-dsh-claude-footer-overlay': ''/)
   assert.match(card, /className: 'dcc-slot-mini'/)

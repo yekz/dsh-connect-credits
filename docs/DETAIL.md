@@ -499,10 +499,20 @@ claude-style 0.22.x 的页脚接管会把 `sidebar.footer.action` 里的内容�
 
 ### 账号浮层里的重复积分块
 
-claude-style 把 `sidebar.footer.action` 的内容镜像进账号浮层。插件自己已经
-把完整面板嵌进 foot-area，浮层里那份镜像就是用户看到的重复积分块。修法：
-`creditsFooterCard()` 的根 `.dcc-slot-mini` 打 `data-dsh-claude-footer-overlay`，
-主题的 `rk()` 与镜像 walker 都会跳过带此标记的节点。打开账号菜单后只剩
+claude-style 的页脚接管把整块 foot-area 嵌进账号浮层。插件自己已经把完整面板
+嵌进 foot-area，槽位卡再显示就是用户看到的第二份积分块（截图里「下面还压了
+一份」）。两个措施缺一不可：
+
+- `.dcc-slot-mini` 打 `data-dsh-claude-footer-overlay`，主题的镜像 walker
+  跳过带此标记的节点，不把它克隆进账号菜单；
+- 但主题的 `rk()` 对 overlay 节点会主动清掉 `data-dsh-claude-footer-hidden`，
+  槽位卡自己会显示出来。所以接管期必须用 CSS
+  `body[data-dsh-claude-style][data-dsh-claude-footer-takeover="true"] [data-dsh-claude-part~="foot-area"] [data-slot="sidebar.footer.action"] .dcc-slot-mini[data-dsh-claude-footer-overlay]{display:none!important}`
+  强制隐藏槽位卡（选择器要带 `data-dsh-claude-style` + `foot-area` 祖先才有
+  足够权重压住主题的 overlay 规则），默认主题不受影响。
+
+注意 `positionPanel()` 的 `slotCardVisible()` 会把这份隐藏的槽位卡判为不可见，
+正是想要的：收起态交给嵌入面板，不再依赖槽位卡。打开账号菜单后只剩
 `设置⌘, / 意见反馈 / 退出登录`，不再多一份积分行。
 
 ### 齿轮点设置按钮弹出会话菜单
