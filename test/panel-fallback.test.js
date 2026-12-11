@@ -100,3 +100,12 @@ test('面板内滚轮按 deltaY 自己推 scrollTop，到边放回外层', () =>
   assert.match(source, /addEventListener\('wheel', onPanelWheel, \{ passive: false \}\)/)
   assert.match(source, /removeEventListener\('wheel', onPanelWheel\)/)
 })
+
+// claude-style 的页脚接管把 sidebar.footer.action 镜像进账号浮层。插件自己
+// 已把完整面板嵌进 foot-area，浮层里那份镜像就是用户看到的重复积分块。
+test('槽位卡打 overlay 标记，主题不再把积分块镜像进账号浮层', () => {
+  const card = slice("return h('div', {", '}, rows);')
+  assert.match(card, /'data-dsh-claude-footer-overlay': ''/)
+  assert.match(card, /className: 'dcc-slot-mini'/)
+})
+

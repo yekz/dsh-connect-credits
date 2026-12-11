@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.14.0';
+    var BUILD = '1.14.1';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -6085,13 +6085,26 @@ window.__ModuleLoader__.load({
     }
 
     // 打开 DSH 设置窗口的「积分总览」：优先用宿主下发的 openSettings，
-    // 拿不到就依次尝试「点设置按钮」「账号菜单 → 设置」「派发 ⌥⌘,」。
+    // 拿不到就依次尝试「点设置按钮」「账号菜单 → 设置」「派发平台快捷键」。
     function openCreditsSettings() {
       if (typeof openDshSettings === 'function') {
         try { openDshSettings('credits-overview'); return; } catch (error) { /* 继续兜底 */ }
       }
       function clickIt(el) {
         try { if (el && typeof el.click === 'function') { el.click(); return true; } } catch (e) { /* ignore */ }
+        return false;
+      }
+      // 会话行的「操作」按钮也能点，但点开的是会话右键菜单。它的 aria-label
+      // 形如「会话“xxx”的操作」，绝不能当账号入口或设置入口。
+      function isSessionAction(el) {
+        if (!el) return true;
+        try {
+          if (typeof el.hasAttribute === 'function' && el.hasAttribute('data-context-menu-trigger')) return true;
+          var aria = (el.getAttribute('aria-label') || '').trim();
+          var title = (el.getAttribute('title') || '').trim();
+          if (/^会话|^session|^conversation/i.test(aria) || /的操作$/.test(aria)) return true;
+          if (/^会话|^session|^conversation/i.test(title)) return true;
+        } catch (error) { /* ignore */ }
         return false;
       }
       // 宿主按钮文字会随 DSH 语言变：当前语言之外再兜住英文与中文，
@@ -6118,20 +6131,28 @@ window.__ModuleLoader__.load({
       }
       var all = document.querySelectorAll('button, [role="button"], [role="menuitem"]');
       for (var index = 0; index < all.length; index += 1) {
+        if (isSessionAction(all[index])) continue;
         var aria = (all[index].getAttribute('aria-label') || '').trim();
         if (aria.indexOf(t('panel.title')) >= 0 || aria.indexOf('积分总览') >= 0) continue;
         if (matchesText(all[index], labelsFor(['Settings', '设置']))) {
           if (clickIt(all[index])) { setTimeout(pickSection, 220); return; }
         }
       }
+      // 账号入口词表必须与「设置」词表分开。早期这里复用 labelsFor()，把
+      // t('host.settings')="设置" 也塞进账号词表，标题含「设置」的会话行
+      // 操作按钮因此被当成账号菜单，点开的是会话菜单（用户实测的 bug）。
+      function accountLabels() {
+        return [t('host.accountAlt'), '账号', '账户', 'Account', 'account', 'Profile', 'profile'];
+      }
       for (var index2 = 0; index2 < all.length; index2 += 1) {
         var menuBtn = all[index2];
+        if (isSessionAction(menuBtn)) continue;
         var label = (menuBtn.getAttribute('aria-label') || '') + (menuBtn.getAttribute('title') || '');
         var lowered = label.toLowerCase();
-        var accountLabels = labelsFor([t('host.accountAlt'), '账号', '账户', 'Account', 'account']);
+        var accountWords = accountLabels();
         var isAccount = false;
-        for (var accountIndex = 0; accountIndex < accountLabels.length; accountIndex += 1) {
-          if (accountLabels[accountIndex] && lowered.indexOf(String(accountLabels[accountIndex]).toLowerCase()) >= 0) { isAccount = true; break; }
+        for (var accountIndex = 0; accountIndex < accountWords.length; accountIndex += 1) {
+          if (accountWords[accountIndex] && lowered.indexOf(String(accountWords[accountIndex]).toLowerCase()) >= 0) { isAccount = true; break; }
         }
         if (!isAccount) continue;
         if (!clickIt(menuBtn)) continue;
@@ -6147,8 +6168,11 @@ window.__ModuleLoader__.load({
         }, 160);
         return;
       }
+      // 宿主快捷键因端而异：桌面是 ⌘,，Web 是 ⌥⌘,。用 UA 区分，桌面别带
+      // altKey（原来一律带 alt，桌面按下去没有任何反应）。
+      var desktop = /dsh-desktop/i.test(navigator.userAgent || '');
       try {
-        var init = { key: ',', code: 'Comma', keyCode: 188, which: 188, bubbles: true, cancelable: true, metaKey: true, altKey: true };
+        var init = { key: ',', code: 'Comma', keyCode: 188, which: 188, bubbles: true, cancelable: true, metaKey: true, altKey: !desktop };
         document.body.dispatchEvent(new KeyboardEvent('keydown', init));
         document.body.dispatchEvent(new KeyboardEvent('keyup', init));
         setTimeout(pickSection, 240);
@@ -8382,6 +8406,11 @@ window.__ModuleLoader__.load({
         return h('div', {
           className: 'dcc-slot-mini',
           title: t('panel.expandOverview'),
+          // claude-style 接管页脚时，会把 sidebar.footer.action 的内容镜像进
+          // 账号浮层。插件自己已经把完整面板嵌进 foot-area，浮层里那份镜像
+          // 就是用户看到的重复积分块。打上 overlay 标记，主题跳过镜像
+          // （rk() 也会清掉这块的 footer-hidden，不影响默认主题）。
+          'data-dsh-claude-footer-overlay': '',
           style: slotWidth ? { '--dcc-slot-w': slotWidth + 'px' } : undefined,
           onClick: function () { patch({ shown: true }); writeShownFlag(true); }
         }, rows);

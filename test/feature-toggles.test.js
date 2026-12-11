@@ -77,6 +77,25 @@ test('跨标签页改动 storage 后同步两个功能', () => {
   assert.match(source, /applyKeywordHighlight\(\)/)
 })
 
+// ── 齿轮打开设置的兜底：绝不能点到会话行操作 ────────────────────
+test('齿轮兜底排除会话行操作，账号词表与设置词表分开', () => {
+  const fn = source.slice(source.indexOf('function openCreditsSettings()'), source.indexOf('function renderPanel(node, state)'))
+  // 会话行的 aria-label 形如「会话“xxx”的操作」，还有 data-context-menu-trigger。
+  assert.match(fn, /function isSessionAction\(el\)/)
+  assert.match(fn, /data-context-menu-trigger/)
+  assert.match(fn, /if \(isSessionAction\(all\[index\]\)\) continue/)
+  assert.match(fn, /if \(isSessionAction\(menuBtn\)\) continue/)
+  // 根因：账号词表曾复用 labelsFor()，把「设置」也塞进去，于是标题含
+  // 「设置按钮与菜单重复问题」的会话行被当成账号入口。
+  assert.match(fn, /function accountLabels\(\)/)
+  assert.doesNotMatch(fn, /var accountLabels = labelsFor\(/)
+})
+test('桌面快捷键是 ⌘,，Web 才带 altKey', () => {
+  const fn = source.slice(source.indexOf('function openCreditsSettings()'), source.indexOf('function renderPanel(node, state)'))
+  assert.match(fn, /dsh-desktop/i)
+  assert.match(fn, /altKey: !desktop/)
+})
+
 // ── DSH 设置窗口「积分总览」页 ──────────────────────────────────
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 test('package.json 与 client 模块都声明 slots inject（不能是 []）', () => {

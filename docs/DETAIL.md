@@ -497,6 +497,29 @@ claude-style 0.22.x 的页脚接管会把 `sidebar.footer.action` 里的内容�
 `data-dsh-claude-footer-takeover` 名字时，兜底可能提前或延后出现；
 `test/panel-fallback.test.js` 钉住矩形判据、兜底分支、锚点与不透明底卡。
 
+### 账号浮层里的重复积分块
+
+claude-style 把 `sidebar.footer.action` 的内容镜像进账号浮层。插件自己已经
+把完整面板嵌进 foot-area，浮层里那份镜像就是用户看到的重复积分块。修法：
+`creditsFooterCard()` 的根 `.dcc-slot-mini` 打 `data-dsh-claude-footer-overlay`，
+主题的 `rk()` 与镜像 walker 都会跳过带此标记的节点。打开账号菜单后只剩
+`设置⌘, / 意见反馈 / 退出登录`，不再多一份积分行。
+
+### 齿轮点设置按钮弹出会话菜单
+
+`openCreditsSettings()` 的兜底曾把账号入口词表写成 `labelsFor([...])`，
+而 `labelsFor()` 总在列表开头插入 `t('host.settings')="设置"`。当前会话标题
+恰好叫「设置按钮与菜单重复问题」，它的行操作按钮 `aria-label="会话“…”的操作"`
+于是被当成账号菜单点开，弹出的是会话右键菜单（用户实测）。修法：
+
+- 账号词表独立成 `accountLabels()`，不再复用 `labelsFor()`；
+- 两轮按钮扫描都先过 `isSessionAction()`：带 `data-context-menu-trigger`
+  或 aria/title 以「会话 / session / conversation」开头、以「的操作」结尾的
+  一律跳过；
+- 快捷键兜底按 UA 区分：桌面 `⌘,`（不带 altKey），Web `⌥⌘,`。
+
+`test/feature-toggles.test.js` 钉住这两处词表/排除规则与桌面快捷键。
+
 ## our-free-model 渠道的积分口径
 
 14 个第三方渠道走浏览器侧 connection RPC（`provider.status` 找有账号的渠道，
