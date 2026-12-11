@@ -65,7 +65,7 @@ Sind dsh-pocket-plugin und dsh-pocket-app zusätzlich installiert, wird der Cred
 
 Bilder, die in der aktuellen Sitzung entstehen, liegen über dem Eingabefeld als Reihe von 40-px-Miniaturen; ein Klick öffnet die große Ansicht direkt auf der Seite, mit Blättern nach links und rechts, und ein weiterer Klick setzt das Bild zurück ins Eingabefeld. Ohne Bilder belegt die Leiste keinen Platz. Sie richtet sich an der Innenkante der Eingabekarte aus und steht neben dem Maskottchen des Themes; kollidiert sie mit der Aufgabenliste, rückt sie automatisch nach oben. Berührungen außerhalb der Miniaturen gehen an die Sitzungsliste darunter durch.
 
-7️⃣ **Die Oberfläche nebenbei aufgeräumt** ✨
+7️⃣ **DSH-Web-Oberfläche verbessert, besonders auf dem Handy** ✨
 
 Die Pillen am Eingabefeld verlieren ihren Außenrahmen, die Werkzeugleiste wird auf schmalen Bildschirmen schlanker, der Wortzähler verschwindet auf dem Handy, und das Credit-Panel lässt sich ziehen. Auch die Modellliste ist aufgeräumt: Der Gruppenkopf eines Anbieters trägt direkt die Credits der Gruppe, am Ende der Modellzeilen hängen je nach Upstream-Aktion Pillen (`限时免费`, `夜间折扣`, `Free now`), die aktuell gewählte Zeile ist vollständig hervorgehoben, und Schlüsselwörter im Modellnamen werden anhand einer eigenen Wortliste markiert. All das wirkt im Standard-Theme und unter `dsh-claude-style`: erkannt werden die Attribute `data-dsh-claude-*` des Claude-Themes ebenso wie `data-provider-id` / `data-model-id` des Standard-Themes. Die Bindungsattribute des Claude-Themes reparieren sich nach einem Theme-Upgrade über den Patch selbst.
 

@@ -65,7 +65,7 @@ With both dsh-pocket-plugin and dsh-pocket-app installed, the credits snapshot s
 
 Images produced in the current session sit above the input box as a row of 40px thumbnails. Click one to view it large inside the page, page left and right, or send it back into the composer with one click. With no images the whole strip takes up no space. The strip aligns to the inner edge of the input card and sits beside the theme mascot; it lifts automatically when the task list would collide with it, and touch passes through the band outside the thumbnails to the session list underneath.
 
-7️⃣ **Tidying the interface along the way** ✨
+7️⃣ **Polished the DSH web UI, especially on mobile** ✨
 
 Composer capsules lose their outer frame, the toolbar is trimmed on narrow screens, the word count is hidden on mobile, and the credits panel can be dragged. The model list screen got the same treatment: a provider group header carries that group's credits, model rows carry promotion capsules at the end (`限时免费`, `夜间折扣`, `Free now`), the selected row is highlighted end to end, and keywords in model names are highlighted against your own word list. All of this works under both the default theme and `dsh-claude-style`: it reads the Claude theme's `data-dsh-claude-*` attributes and the default theme's `data-provider-id` / `data-model-id`. The Claude theme's binding attributes are repaired by the patch after an upgrade.
 

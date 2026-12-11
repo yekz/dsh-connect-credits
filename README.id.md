@@ -65,7 +65,7 @@ Kalau dsh-pocket-plugin dan dsh-pocket-app terpasang, snapshot kredit otomatis t
 
 Gambar yang dihasilkan sesi saat ini menempel di atas kotak input sebagai satu baris thumbnail 40 px; klik untuk membuka tampilan besar di dalam halaman, geser kiri-kanan, dan satu klik untuk mengembalikannya ke kotak input. Kalau tidak ada gambar, seluruh lajur tidak memakan tempat. Lajur ini rata dengan tepi dalam kartu input dan sejajar dengan maskot tema; saat bertabrakan dengan daftar tugas, lajur otomatis naik, dan sentuhan di luar thumbnail diteruskan ke daftar sesi di bawahnya.
 
-7️⃣ **Sekalian merapikan antarmuka** ✨
+7️⃣ **UI web DSH dipoles, terutama di ponsel** ✨
 
 Pil di kotak input tanpa bingkai luar, bilah alat lebih ringkas di layar sempit, jumlah kata disembunyikan di ponsel, panel kredit bisa digeser. Layar daftar model juga dirapikan: header grup penyedia langsung membawa kredit grup itu, ujung baris model diberi pil promosi (`限时免费`, `夜间折扣`, `Free now`), baris yang sedang dipilih disorot penuh, dan kata kunci nama model disorot menurut daftar kata sendiri. Semuanya berlaku di tema bawaan maupun `dsh-claude-style`: plugin mengenali atribut `data-dsh-claude-*` milik tema Claude dan juga `data-provider-id` / `data-model-id` milik tema bawaan. Atribut pengikat tema Claude pulih sendiri lewat patch setelah tema diperbarui.
 

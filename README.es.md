@@ -65,7 +65,7 @@ Con dsh-pocket-plugin y dsh-pocket-app instalados, la instantánea de créditos 
 
 Las imágenes que produce la sesión se colocan sobre el campo de entrada en una fila de miniaturas de 40px; al pulsar una se abre un visor a tamaño grande dentro de la página, con paso a izquierda y derecha, y un botón las devuelve al campo de entrada. Cuando no hay imágenes, la banda no ocupa espacio. La banda se alinea con el borde interior de la tarjeta de entrada y va junto a la mascota del tema; si choca con la lista de tareas, sube sola, y los toques fuera de las miniaturas atraviesan la banda hasta la lista de sesiones que hay debajo.
 
-7️⃣ **Y de paso, ordenamos la interfaz** ✨
+7️⃣ **Mejoramos la interfaz web de DSH, sobre todo en móvil** ✨
 
 La píldora del campo de entrada pierde el borde exterior, la barra de herramientas se compacta en pantallas estrechas, el contador de palabras se oculta en el móvil y el panel de créditos se puede arrastrar. También hemos ordenado la pantalla de la lista de modelos: el total de créditos del grupo cuelga del encabezado del proveedor, al final de cada fila de modelo se enganchan cápsulas de promoción según los datos del upstream (`限时免费`, `夜间折扣`, `Free now`), la fila seleccionada se resalta entera y las palabras clave del nombre del modelo se resaltan con su propio diccionario. Todo esto funciona tanto en el tema predeterminado como en `dsh-claude-style`: reconoce los atributos `data-dsh-claude-*` del tema de Claude y también `data-provider-id` / `data-model-id` del tema predeterminado. Los atributos vinculados al tema de Claude se reparan solos con el parche tras una actualización.
 

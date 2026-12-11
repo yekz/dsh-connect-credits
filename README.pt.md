@@ -65,7 +65,7 @@ Com dsh-pocket-plugin e dsh-pocket-app instalados, o snapshot de créditos é si
 
 As imagens geradas na sessão atual ficam acima da caixa de entrada, numa fileira de miniaturas de 40 px; um clique abre a visualização grande dentro da página, com navegação para os lados, e também devolve a imagem à caixa de entrada com um clique. Sem imagens, a faixa não ocupa espaço. A faixa se alinha à borda interna do cartão de entrada e fica ao lado do mascote do tema; quando colide com a lista de tarefas, sobe sozinha, e o toque fora das miniaturas atravessa para a lista de sessões embaixo.
 
-7️⃣ **Uma arrumada na interface, de quebra** ✨
+7️⃣ **Interface web do DSH aprimorada, especialmente no celular** ✨
 
 As pílulas da caixa de entrada perdem a moldura externa, a barra de ferramentas fica mais enxuta em telas estreitas, a contagem de palavras some no celular e o painel de créditos pode ser arrastado. A tela da lista de modelos também foi arrumada: o cabeçalho do grupo de provedores traz os créditos daquele grupo, o fim das linhas de modelo ganha pílulas conforme a promoção do upstream (`限时免费`, `夜间折扣`, `Free now`), a linha selecionada fica destacada por inteiro e palavras-chave do nome do modelo são destacadas conforme uma lista própria. Tudo isso vale no tema padrão e em `dsh-claude-style`: o plugin reconhece os atributos `data-dsh-claude-*` do tema Claude e também `data-provider-id` / `data-model-id` do tema padrão. Os atributos de vínculo do tema Claude se recuperam sozinhos, via patch, depois de uma atualização do tema.
 

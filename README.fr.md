@@ -65,7 +65,7 @@ Si dsh-pocket-plugin et dsh-pocket-app sont installés, l’instantané des cré
 
 Les images produites dans la session s’affichent au-dessus du champ de saisie, sur une rangée de vignettes de 40 px ; un clic ouvre un aperçu en grand dans la page, avec navigation à gauche et à droite, et un bouton les renvoie dans le champ de saisie. Sans image, la bande ne prend aucune place. Elle s’aligne sur le bord intérieur de la carte de saisie et se place à côté de la mascotte du thème ; en cas de collision avec la liste des tâches, elle remonte d’elle-même, et les touchers en dehors des vignettes traversent la bande jusqu’à la liste des sessions en dessous.
 
-7️⃣ **Un petit rangement de l’interface au passage** ✨
+7️⃣ **Interface web de DSH peaufinée, surtout sur mobile** ✨
 
 Pilule du champ de saisie sans bordure, barre d’outils allégée sur écran étroit, compteur de mots masqué sur mobile, panneau de crédits déplaçable. L’écran de la liste des modèles y passe aussi : le total de crédits du groupe est accroché à l’en-tête du fournisseur, des pastilles promo sont accrochées en fin de ligne de modèle selon les données de l’amont (`限时免费`, `夜间折扣`, `Free now`), la ligne sélectionnée est surlignée en entier et les mots-clés du nom de modèle sont surlignés selon son propre lexique. Tout cela fonctionne dans le thème par défaut comme dans `dsh-claude-style` : les attributs `data-dsh-claude-*` du thème Claude sont reconnus, tout comme `data-provider-id` / `data-model-id` du thème par défaut. Les attributs liés au thème Claude sont réparés automatiquement par le patch après une mise à jour.
 

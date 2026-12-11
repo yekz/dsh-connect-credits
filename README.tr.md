@@ -65,7 +65,7 @@ dsh-pocket-plugin ile dsh-pocket-app birlikte kuruluysa kredi anlık görüntüs
 
 Geçerli oturumda üretilen görseller giriş kutusunun üstünde 40px'lik küçük resimlerden oluşan tek sıra hâlinde durur. Tıklayınca sayfa içinde büyük görünür, sağa sola geçilir, tek tıkla giriş kutusuna geri konur. Görsel yoksa şerit hiç yer kaplamaz. Şerit giriş kartının iç kenarına hizalanır ve temanın maskotuyla yan yana durur; görev listesiyle çakıştığında kendiliğinden yukarı kayar. Küçük resimlerin dışındaki şerit bölgesinde dokunma, altındaki oturum listesine geçer.
 
-7️⃣ **Bu arada arayüz de toparlanıyor** ✨
+7️⃣ **DSH web arayüzü, özellikle mobilde iyileştirildi** ✨
 
 Giriş kutusu kapsülünün dış çerçevesi kalkar, dar ekranda araç çubuğu sadeleşir, telefonda sözcük sayısı gizlenir, kredi paneli sürüklenebilir. Model listesi ekranı da aynı şekilde toparlandı: sağlayıcı grup başlığı o grubun kredisini taşır, model satırlarının sonuna üst akış kampanyasına göre kapsül eklenir (`限时免费`, `夜间折扣`, `Free now`), seçili satırın tamamı vurgulanır, model adındaki anahtar sözcükler kendi sözlüğünüze göre vurgulanır. Bunlar hem varsayılan temada hem `dsh-claude-style` altında çalışır: Claude temasının `data-dsh-claude-*` niteliklerini de, varsayılan temanın `data-provider-id` / `data-model-id` niteliklerini de tanır. Claude temasındaki bağlama niteliklerini yama, yükseltmeden sonra kendisi onarır.
 
