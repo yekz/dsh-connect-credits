@@ -33,7 +33,7 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **English:** A DeepSeek Harness (DSH) plugin that aggregates credits, expiring credits and quota from WorkBuddy / Trae / Qoder / Doubao / Qwen Work connectors and `dsh-opencode-go` into a collapsible sidebar panel. Read-only: no stored credentials, no login automation, no unauthenticated endpoints. Install with `dsh plugin --profile web add dsh-connect-credits -w`.
+> **English:** A DeepSeek Harness (DSH) plugin that aggregates credits, expiring credits and quota from WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code connectors and `dsh-opencode-go` into a collapsible sidebar panel. Read-only: no stored credentials, no login automation, no unauthenticated endpoints. Install with `dsh plugin --profile web add dsh-connect-credits -w`.
 
 > 鸡蛋领多了，最气的不是没领到，是太多账号渠道领了，过期了都不知道 🧺
 >
