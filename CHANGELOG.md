@@ -4,6 +4,11 @@
 
 ## 2026-12-11
 
+- 接入 `dsh-connect-minimaxcode`：读它的只读状态路由 `GET /plugins/dsh-connect-minimaxcode/status`，
+  把 `credits.total` 当积分、`credits.expiring`（3 天内到期）当临期，30 天口径与 `nextExpiryAtMs` 写进提示，
+  在侧栏面板里作为独立分组显示；`provider` 取插件自己的 `minimaxcode`，模型分组头同步挂积分徽标。
+  插件没装（404）只提示安装，`credits.state` 不是 `ok`（未登录 / 凭据过期 / 上游读不到）
+  整组不画，不画假 0；临期没给时留 `null` 而不是 0。15 语词典、README、DETAIL 与回归用例同步。
 - 15 语 README 页头新增 `i18n 15 languages`、`read-only zero credentials`、`🥚 领鸡蛋党大喜` 三个徽章，
   按「构建与包信息 → 项目特性 → 收录站点」分组排序；各语言版本徽章块保持一致。
 - 页头 `🥚` 徽章文案由 `expiry radar` 改为 `领鸡蛋党大喜`，配色由 `orange` 改为与

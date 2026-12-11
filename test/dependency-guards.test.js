@@ -22,7 +22,7 @@ test('依赖插件表覆盖所有读数的第三方插件，带显示名', () =>
   const block = slice('var PLUGIN_LABELS = {', 'function missingPlugin')
   for (const entry of [
     'dsh-connect-workbuddy', 'dsh-connect-trae', 'dsh-connect-qoder',
-    'dsh-connect-doubao', 'our-free-model',
+    'dsh-connect-doubao', 'dsh-connect-minimaxcode', 'our-free-model',
   ]) {
     assert.match(block, new RegExp(`'${entry}':`))
   }

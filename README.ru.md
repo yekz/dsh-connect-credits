@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **Кратко:** плагин для DeepSeek Harness (DSH), который собирает в сворачиваемую панель на боковой панели баллы, баллы с истекающим сроком и квоты коннекторов WorkBuddy / Trae / Qoder / Doubao / Qwen Work и `dsh-opencode-go`. Только чтение: учётные данные не хранятся, вход не автоматизируется, эндпоинтов без аутентификации не появляется. Установка: `dsh plugin --profile web add dsh-connect-credits -w`.
+> **Кратко:** плагин для DeepSeek Harness (DSH), который собирает в сворачиваемую панель на боковой панели баллы, баллы с истекающим сроком и квоты коннекторов WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code и `dsh-opencode-go`. Только чтение: учётные данные не хранятся, вход не автоматизируется, эндпоинтов без аутентификации не появляется. Установка: `dsh plugin --profile web add dsh-connect-credits -w`.
 
 > Бесплатных «яиц» становится так много, что обидно не когда не досталось, а когда набрал их на десяток аккаунтов и не заметил, как они просрочились 🧺
 >
-> Самостоятельный плагин для DSH. Сводит баллы и баллы с истекающим сроком с аккаунтов WorkBuddy, Trae, Qoder, Doubao и Qwen Work, а также трёхоконную квоту dsh-opencode-go (5 часов / неделя / месяц) в боковую панель — всё в одном месте.
+> Самостоятельный плагин для DSH. Сводит баллы и баллы с истекающим сроком с аккаунтов WorkBuddy, Trae, Qoder, Doubao, Qwen Work и MiniMax Code, а также трёхоконную квоту dsh-opencode-go (5 часов / неделя / месяц) в боковую панель — всё в одном месте.
 
 ## Возможности
 
@@ -105,7 +105,7 @@
 
 После установки одного пакета внизу боковой панели появляется сворачиваемая панель баллов (в свёрнутом виде — одна строка-пилюля). По клику данные раскрываются по схеме канал → аккаунт → баллы / ближайшее сгорание.
 
-- **Источники данных**: маршруты баллов WorkBuddy, Trae, Qoder, Doubao и Qwen Work, баланс пула каналов `channel-pack` и трёхоконная квота `dsh-opencode-go` (`rolling` / `weekly` / `monthly`).
+- **Источники данных**: маршруты баллов WorkBuddy, Trae, Qoder, Doubao, Qwen Work и MiniMax Code, баланс пула каналов `channel-pack` и трёхоконная квота `dsh-opencode-go` (`rolling` / `weekly` / `monthly`).
 - **Поля квоты**: `GET /plugins/dsh-connect-credits/quota` отдаёт приложению квоту только для чтения; `window.__DCC_CREDITS__.goQuota` синхронизирует данные той же формы. Если прочитать не удалось, поле отсутствует целиком, и потребитель скрывает этот раздел, а не рисует фиктивный 0.
 - **Источник истины для настроек**: настройка подсветки ключевых слов лежит в `$DSH_HOME/dsh-connect-credits/keywords.json` и общая для всех клиентов. localStorage остаётся локальным кешем.
 - **Полоса изображений сессии**: читает блоки изображений из событий сессии и берёт байты через хостовый механизм `session.attachment`, не поднимая собственный HTTP-маршрут. Дедупликация по `attachmentId`, не более 30 изображений; при пересечении со списком задач полоса автоматически поднимается. Клики полоса принимает только по миниатюрам, остальная её область пропускает касания к списку сессий под ней.
@@ -127,6 +127,7 @@
 | `dsh-connect-qoder` | Баллы аккаунта | `GET /plugins/dsh-connect-qoder/usage` (`region=cn` или `global`) |
 | `dsh-connect-doubao` | Квота одного аккаунта | `GET /plugins/dsh-connect-doubao/quota`; `available` идёт как баллы, `resetsAt` — в подсказку о сбросе |
 | `dsh-qwenwork-connect` | Баллы двух площадок, локальной и международной | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`; `remaining` идёт как баллы, `nickname`/`account` — как имя аккаунта |
+| `dsh-connect-minimaxcode` | Баланс одного аккаунта MiniMax Code | `GET /plugins/dsh-connect-minimaxcode/status`; `credits.total` идёт как баллы, `expiring` (в пределах 3 дней) — как истекающие, а 30-дневный показатель и `nextExpiryAtMs` — в подсказку о сроке |
 | `dsh-opencode-go` | Циклическая квота трёх окон | Только чтение `rolling` / `weekly` / `monthly`, с пулом баллов не суммируется; если окна нет, блок не рисуется целиком |
 | `our-free-model` | Каналы бесплатных моделей | Через RPC `channel-pack` читает баланс пула каналов и группирует его по `ofm:<id>` |
 

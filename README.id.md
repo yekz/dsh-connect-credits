@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **Bahasa Indonesia:** Plugin DeepSeek Harness (DSH) yang mengumpulkan kredit, kredit yang akan kedaluwarsa, dan kuota dari konektor WorkBuddy / Trae / Qoder / Doubao / Qwen Work serta `dsh-opencode-go` ke satu panel yang bisa dilipat di bilah samping. Hanya baca: tanpa menyimpan kredensial, tanpa otomasi login, tanpa endpoint tanpa autentikasi. Pasang dengan `dsh plugin --profile web add dsh-connect-credits -w`.
+> **Bahasa Indonesia:** Plugin DeepSeek Harness (DSH) yang mengumpulkan kredit, kredit yang akan kedaluwarsa, dan kuota dari konektor WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code serta `dsh-opencode-go` ke satu panel yang bisa dilipat di bilah samping. Hanya baca: tanpa menyimpan kredensial, tanpa otomasi login, tanpa endpoint tanpa autentikasi. Pasang dengan `dsh plugin --profile web add dsh-connect-credits -w`.
 
 > Telur yang menumpuk bukan soal tidak kebagian — masalahnya, telur tersebar di terlalu banyak akun dan kanal, sampai kedaluwarsa pun tidak terasa 🧺
 >
-> Plugin DSH yang berdiri sendiri. Kredit dan kredit yang hampir kedaluwarsa dari akun konektor WorkBuddy, Trae, Qoder, Doubao, dan Qwen Work, ditambah kuota tiga jendela dsh-opencode-go (5 jam / mingguan / bulanan), dikumpulkan ke bilah samping — semuanya terlihat di satu tempat.
+> Plugin DSH yang berdiri sendiri. Kredit dan kredit yang hampir kedaluwarsa dari akun konektor WorkBuddy, Trae, Qoder, Doubao, Qwen Work, dan MiniMax Code, ditambah kuota tiga jendela dsh-opencode-go (5 jam / mingguan / bulanan), dikumpulkan ke bilah samping — semuanya terlihat di satu tempat.
 
 ## Sorotan fitur
 
@@ -105,7 +105,7 @@ Gambar dari sesi menempel di atas kotak input dalam satu baris thumbnail; klik u
 
 Pasang satu paket, dan bilah samping mendapat panel kredit yang bisa dilipat di bagian bawah (saat dilipat berupa satu baris pil). Saat dibuka, tampil berkelompok menurut kanal → akun → kredit / akan kedaluwarsa.
 
-- **Sumber data**: rute kredit WorkBuddy, Trae, Qoder, Doubao, dan Qwen Work, saldo pool kanal dari `channel-pack`, serta kuota tiga jendela `dsh-opencode-go` (`rolling` / `weekly` / `monthly`).
+- **Sumber data**: rute kredit WorkBuddy, Trae, Qoder, Doubao, Qwen Work, dan MiniMax Code, saldo pool kanal dari `channel-pack`, serta kuota tiga jendela `dsh-opencode-go` (`rolling` / `weekly` / `monthly`).
 - **Field kuota**: `GET /plugins/dsh-connect-credits/quota` memberi app kuota hanya-baca; `window.__DCC_CREDITS__.goQuota` menyinkronkan data berbentuk sama. Kalau tidak terbaca, seluruh field hilang, pihak yang mengonsumsi menyembunyikan bagian itu dan tidak menggambar 0 palsu.
 - **Sumber konfigurasi**: konfigurasi penyorotan kata kunci ada di `$DSH_HOME/dsh-connect-credits/keywords.json` dan dipakai bersama semua klien. localStorage hanya menjadi cache lokal.
 - **Lajur gambar sesi**: membaca blok gambar di event sesi dan mengambil byte-nya lewat `session.attachment` milik host, tanpa membuka rute HTTP sendiri. Diduplikasi berdasarkan `attachmentId`, maksimal 30 gambar; kalau daftar tugas bertabrakan dengan lajur, lajur naik sendiri. Lajur hanya menerima klik pada thumbnail, sisanya meneruskan sentuhan ke daftar sesi di bawahnya.
@@ -127,6 +127,7 @@ Plugin ini tidak menghasilkan data sendiri dan tidak menggambar antarmuka host. 
 | `dsh-connect-qoder` | Kredit akun | `GET /plugins/dsh-connect-qoder/usage` (`region=cn` atau `global`) |
 | `dsh-connect-doubao` | Kuota satu akun | `GET /plugins/dsh-connect-doubao/quota`; `available` dihitung sebagai kredit, `resetsAt` masuk ke pemberitahuan reset |
 | `dsh-qwenwork-connect` | Kredit situs dalam dan internasional | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`; `remaining` dihitung sebagai kredit, `nickname`/`account` jadi nama akun |
+| `dsh-connect-minimaxcode` | Saldo akun tunggal MiniMax Code | `GET /plugins/dsh-connect-minimaxcode/status`; `credits.total` dihitung sebagai kredit, `expiring` (dalam 3 hari) sebagai kredit yang akan kedaluwarsa, angka 30 hari dan `nextExpiryAtMs` jadi petunjuk |
 | `dsh-opencode-go` | Kuota tiga jendela bergilir | hanya membaca `rolling` / `weekly` / `monthly`, tidak dijumlahkan dengan pool kredit; kalau satu jendela hilang, seluruh blok tidak digambar |
 | `our-free-model` | Kanal model gratis | membaca saldo pool kanal lewat RPC `channel-pack`, dikelompokkan per `ofm:<id>` |
 

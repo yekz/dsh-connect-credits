@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Connector credits",
-    "description": "Aggregates credits and expiring credits from WorkBuddy, Trae, Qoder, Doubao and the free-model channel pool in a sidebar panel, grouped by channel and account; adds promo badges and provider credit totals to the model picker, keyword highlighting, a session image strip and mobile UI tweaks, and exposes read-only opencode-go quota windows for dsh-pocket. Reads only routes already exposed by logged-in connectors.",
+    "description": "Aggregates credits and expiring credits from WorkBuddy, Trae, Qoder, Doubao, MiniMax Code and the free-model channel pool in a sidebar panel, grouped by channel and account; adds promo badges and provider credit totals to the model picker, keyword highlighting, a session image strip and mobile UI tweaks, and exposes read-only opencode-go quota windows for dsh-pocket. Reads only routes already exposed by logged-in connectors.",
     "detail": "docs/DETAIL.md"
   }
 }

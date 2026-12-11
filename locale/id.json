@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Kredit konektor",
-    "description": "Menggabungkan kredit dan kredit yang segera habis dari WorkBuddy, Trae, Qoder, Doubao, dan kumpulan kanal model gratis di panel bilah sisi, dikelompokkan per kanal dan akun; menambahkan lencana promo dan total kredit penyedia ke pemilih model, penyorotan kata kunci, strip gambar sesi, dan penyesuaian UI ponsel, serta menyediakan jendela kuota opencode-go hanya-baca untuk dsh-pocket. Hanya membaca rute yang sudah diekspos oleh konektor yang sudah masuk.",
+    "description": "Menggabungkan kredit dan kredit yang segera habis dari WorkBuddy, Trae, Qoder, Doubao, MiniMax Code, dan kumpulan kanal model gratis di panel bilah sisi, dikelompokkan per kanal dan akun; menambahkan lencana promo dan total kredit penyedia ke pemilih model, penyorotan kata kunci, strip gambar sesi, dan penyesuaian UI ponsel, serta menyediakan jendela kuota opencode-go hanya-baca untuk dsh-pocket. Hanya membaca rute yang sudah diekspos oleh konektor yang sudah masuk.",
     "detail": "docs/DETAIL.md"
   }
 }

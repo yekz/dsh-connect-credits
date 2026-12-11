@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **বাংলা:** একটি DeepSeek Harness (DSH) প্লাগইন, যা WorkBuddy / Trae / Qoder / Doubao / Qwen Work কানেক্টর এবং `dsh-opencode-go` থেকে পাওয়া ক্রেডিট, মেয়াদ শেষ হওয়ার পথে থাকা ক্রেডিট ও কোটা একটি গুটিয়ে রাখা যায় এমন সাইডবার প্যানেলে একত্র করে। সম্পূর্ণ রিড-অনলি: কোনো ক্রেডেনশিয়াল সংরক্ষণ নেই, লগইন অটোমেশন নেই, অনুমতিহীন এন্ডপয়েন্ট নেই। ইনস্টল: `dsh plugin --profile web add dsh-connect-credits -w`।
+> **বাংলা:** একটি DeepSeek Harness (DSH) প্লাগইন, যা WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code কানেক্টর এবং `dsh-opencode-go` থেকে পাওয়া ক্রেডিট, মেয়াদ শেষ হওয়ার পথে থাকা ক্রেডিট ও কোটা একটি গুটিয়ে রাখা যায় এমন সাইডবার প্যানেলে একত্র করে। সম্পূর্ণ রিড-অনলি: কোনো ক্রেডেনশিয়াল সংরক্ষণ নেই, লগইন অটোমেশন নেই, অনুমতিহীন এন্ডপয়েন্ট নেই। ইনস্টল: `dsh plugin --profile web add dsh-connect-credits -w`।
 >
 > ডিম বেশি জমিয়ে ফেললে সবচেয়ে খারাপ ব্যাপার এই নয় যে কিছু পাওয়াই যায়নি — খারাপ ব্যাপার হলো, এত চ্যানেল আর এত অ্যাকাউন্ট জমে যায় যে কোনটা কবে নষ্ট হয়ে গেল, খেয়ালই থাকে না 🧺
 >
-> একটি স্বাধীন DSH প্লাগইন। WorkBuddy, Trae, Qoder, Doubao, Qwen Work-এর মতো কানেক্টর অ্যাকাউন্টের ক্রেডিট ও মেয়াদ শেষ হওয়ার পথে থাকা ক্রেডিট, আর dsh-opencode-go-এর ৫ ঘণ্টা / সাপ্তাহিক / মাসিক তিন উইন্ডোর কোটা, সাইডবারে এক জায়গায় — এক নজরে পুরো হিসাব।
+> একটি স্বাধীন DSH প্লাগইন। WorkBuddy, Trae, Qoder, Doubao, Qwen Work, MiniMax Code-এর মতো কানেক্টর অ্যাকাউন্টের ক্রেডিট ও মেয়াদ শেষ হওয়ার পথে থাকা ক্রেডিট, আর dsh-opencode-go-এর ৫ ঘণ্টা / সাপ্তাহিক / মাসিক তিন উইন্ডোর কোটা, সাইডবারে এক জায়গায় — এক নজরে পুরো হিসাব।
 
 ## মূল বৈশিষ্ট্য
 
@@ -105,7 +105,7 @@ dsh-pocket-plugin আর dsh-pocket-app দুটোই ইনস্টল থ�
 
 একটা প্যাকেজ ইনস্টল করলেই সাইডবারের নিচে একটা গুটিয়ে রাখা যায় এমন ক্রেডিট প্যানেল যোগ হয় (গুটিয়ে গেলে এক লাইনের পিল)। ক্লিক করলে চ্যানেল → অ্যাকাউন্ট → ক্রেডিট / মেয়াদোন্নমুখী — এই ক্রমে দলবদ্ধভাবে দেখায়।
 
-- **ডেটার উৎস**: WorkBuddy, Trae, Qoder, Doubao, Qwen Work-এর ক্রেডিট রুট, `channel-pack`-এর চ্যানেল-পুল ব্যালান্স, আর `dsh-opencode-go`-এর তিন উইন্ডোর কোটা (`rolling` / `weekly` / `monthly`)।
+- **ডেটার উৎস**: WorkBuddy, Trae, Qoder, Doubao, Qwen Work, MiniMax Code-এর ক্রেডিট রুট, `channel-pack`-এর চ্যানেল-পুল ব্যালান্স, আর `dsh-opencode-go`-এর তিন উইন্ডোর কোটা (`rolling` / `weekly` / `monthly`)।
 - **কোটা ফিল্ড**: `GET /plugins/dsh-connect-credits/quota` App-কে রিড-অনলি কোটা দেয়; `window.__DCC_CREDITS__.goQuota` একই আকারের ডেটা সিঙ্ক করে। পড়া না গেলে পুরো ফিল্ডটাই অনুপস্থিত থাকে, ব্যবহারকারী পক্ষ সেই অংশ লুকিয়ে রাখে, ভুয়া 0 আঁকে না।
 - **কনফিগের কর্তৃত্ব**: কীওয়ার্ড হাইলাইট কনফিগ `$DSH_HOME/dsh-connect-credits/keywords.json`-এ, সব ক্লায়েন্ট একটাই ভাগ করে নেয়। localStorage শুধু এই মেশিনের ক্যাশ হিসেবে থাকে।
 - **সেশন ছবির স্ট্রিপ**: সেশন ইভেন্টের ছবির ব্লক পড়ে, হোস্টের `session.attachment` দিয়ে বাইট নেয়, নিজে কোনো HTTP রুট খোলে না। `attachmentId` ধরে ডুপ্লিকেট বাদ দেয়, সর্বোচ্চ 30টি ছবি; টাস্ক তালিকার সঙ্গে জায়গা ঠোকাঠাকি হলে নিজেই উঠে সরে যায়। স্ট্রিপ কেবল থাম্বনেইলের ক্লিক নেয়, বাকি অংশে টাচ নিচের সেশন তালিকা পর্যন্ত চলে যায়।
@@ -127,6 +127,7 @@ dsh-pocket-plugin আর dsh-pocket-app দুটোই ইনস্টল থ�
 | `dsh-connect-qoder` | অ্যাকাউন্টের ক্রেডিট | `GET /plugins/dsh-connect-qoder/usage` (`region=cn` বা `global`) |
 | `dsh-connect-doubao` | একক অ্যাকাউন্টের কোটা | `GET /plugins/dsh-connect-doubao/quota`, `available`-কে ক্রেডিট ধরে, `resetsAt` রিসেট ইঙ্গিতে যায় |
 | `dsh-qwenwork-connect` | দেশি ও আন্তর্জাতিক দুই সাইটের ক্রেডিট | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`, `remaining`-কে ক্রেডিট ধরে, `nickname`/`account` অ্যাকাউন্ট নাম হিসেবে |
+| `dsh-connect-minimaxcode` | MiniMax Code-এর একক-অ্যাকাউন্ট ব্যালান্স | `GET /plugins/dsh-connect-minimaxcode/status`; `credits.total`-কে ক্রেডিট, `expiring` (৩ দিনে) মেয়াদ শেষের পথে, আর ৩০ দিনের সংখ্যা ও `nextExpiryAtMs` মেয়াদ সংকেত হিসেবে ধরা হয় |
 | `dsh-opencode-go` | তিন উইন্ডোর চক্রাকার কোটা | কেবল `rolling` / `weekly` / `monthly` পড়ে, ক্রেডিট পুলে যোগ করে না; একটা উইন্ডো না থাকলে পুরো ব্লক আঁকা হয় না |
 | `our-free-model` | ফ্রি মডেল চ্যানেল | `channel-pack` RPC দিয়ে চ্যানেল-পুল ব্যালান্স পড়ে, `ofm:<id>` অনুসারে দলবদ্ধ |
 

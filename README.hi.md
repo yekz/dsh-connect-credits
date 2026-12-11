@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **हिन्दी:** एक DeepSeek Harness (DSH) प्लगइन, जो WorkBuddy / Trae / Qoder / Doubao / Qwen Work कनेक्टरों और `dsh-opencode-go` के क्रेडिट, समाप्त होने वाले क्रेडिट और कोटा को एक समेटने योग्य साइडबार पैनल में इकट्ठा करता है। पूरी तरह रीड-ओनली: कोई क्रेडेंशियल संग्रहीत नहीं, कोई लॉगिन ऑटोमेशन नहीं, कोई बिना-प्रमाणीकरण एंडपॉइंट नहीं। इंस्टॉल करें: `dsh plugin --profile web add dsh-connect-credits -w`।
+> **हिन्दी:** एक DeepSeek Harness (DSH) प्लगइन, जो WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code कनेक्टरों और `dsh-opencode-go` के क्रेडिट, समाप्त होने वाले क्रेडिट और कोटा को एक समेटने योग्य साइडबार पैनल में इकट्ठा करता है। पूरी तरह रीड-ओनली: कोई क्रेडेंशियल संग्रहीत नहीं, कोई लॉगिन ऑटोमेशन नहीं, कोई बिना-प्रमाणीकरण एंडपॉइंट नहीं। इंस्टॉल करें: `dsh plugin --profile web add dsh-connect-credits -w`।
 >
 > अंडे ज़्यादा मिल जाएँ तो सबसे बुरी बात यह नहीं कि कुछ मिला ही नहीं; बुरी बात यह है कि इतने चैनल और इतने खाते जुड़ जाते हैं कि कौन-सा अंडा कब बेकार हो गया, पता ही नहीं चलता 🧺
 >
-> एक स्वतंत्र DSH प्लगइन। WorkBuddy, Trae, Qoder, Doubao, Qwen Work जैसे कनेक्टर खातों के क्रेडिट और जल्द समाप्त होने वाले क्रेडिट, साथ ही dsh-opencode-go का 5 घंटे / साप्ताहिक / मासिक तीन-विंडो कोटा, साइडबार में एक जगह इकट्ठा — एक नज़र में पूरी तस्वीर।
+> एक स्वतंत्र DSH प्लगइन। WorkBuddy, Trae, Qoder, Doubao, Qwen Work, MiniMax Code जैसे कनेक्टर खातों के क्रेडिट और जल्द समाप्त होने वाले क्रेडिट, साथ ही dsh-opencode-go का 5 घंटे / साप्ताहिक / मासिक तीन-विंडो कोटा, साइडबार में एक जगह इकट्ठा — एक नज़र में पूरी तस्वीर।
 
 ## मुख्य विशेषताएँ
 
@@ -105,7 +105,7 @@ dsh-pocket-plugin और dsh-pocket-app दोनों इंस्टॉल �
 
 एक पैकेज इंस्टॉल कीजिए, साइडबार के निचले हिस्से में एक समेटने योग्य क्रेडिट पैनल जुड़ जाता है (सिमटने पर एक पंक्ति की गोली)। क्लिक करने पर चैनल → खाता → क्रेडिट / जल्द समाप्ति के क्रम में समूह से दिखता है।
 
-- **डेटा के स्रोत**: WorkBuddy, Trae, Qoder, Doubao, Qwen Work के क्रेडिट रूट, `channel-pack` का चैनल-पूल बैलेंस, और `dsh-opencode-go` का तीन-विंडो कोटा (`rolling` / `weekly` / `monthly`)।
+- **डेटा के स्रोत**: WorkBuddy, Trae, Qoder, Doubao, Qwen Work, MiniMax Code के क्रेडिट रूट, `channel-pack` का चैनल-पूल बैलेंस, और `dsh-opencode-go` का तीन-विंडो कोटा (`rolling` / `weekly` / `monthly`)।
 - **कोटा फ़ील्ड**: `GET /plugins/dsh-connect-credits/quota` App को रीड-ओनली कोटा देता है; `window.__DCC_CREDITS__.goQuota` वही आकार का डेटा सिंक करता है। पढ़ा न जाए तो पूरा फ़ील्ड गायब रहता है, उपभोक्ता वह हिस्सा छिपा देता है, नकली 0 नहीं दिखाता।
 - **कॉन्फ़िग का अधिकार**: कीवर्ड हाइलाइट कॉन्फ़िग `$DSH_HOME/dsh-connect-credits/keywords.json` में है, सभी क्लाइंट एक ही साझा करते हैं। localStorage सिर्फ़ स्थानीय कैश के तौर पर रहता है।
 - **सत्र इमेज स्ट्रिप**: सत्र इवेंट के इमेज ब्लॉक पढ़ता है, होस्ट के `session.attachment` से बाइट्स लेता है, खुद कोई HTTP रूट नहीं खोलता। `attachmentId` के आधार पर दोहराव हटाता है, अधिकतम 30 तस्वीरें; टास्क सूची से टकराव होने पर अपने-आप ऊपर उठकर रास्ता छोड़ता है। स्ट्रिप सिर्फ़ थंबनेल पर क्लिक लेती है, बाकी हिस्से पर टच नीचे की सत्र सूची तक पार हो जाता है।
@@ -127,6 +127,7 @@ dsh-pocket-plugin और dsh-pocket-app दोनों इंस्टॉल �
 | `dsh-connect-qoder` | खाते के क्रेडिट | `GET /plugins/dsh-connect-qoder/usage` (`region=cn` या `global`) |
 | `dsh-connect-doubao` | एकल खाते का कोटा | `GET /plugins/dsh-connect-doubao/quota`, `available` को क्रेडिट मानता है, `resetsAt` रीसेट संकेत में जाता है |
 | `dsh-qwenwork-connect` | घरेलू और अंतरराष्ट्रीय दोनों साइटों के क्रेडिट | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`, `remaining` को क्रेडिट मानता है, `nickname`/`account` खाता नाम के तौर पर |
+| `dsh-connect-minimaxcode` | MiniMax Code का एकल-खाता बैलेंस | `GET /plugins/dsh-connect-minimaxcode/status`; `credits.total` को क्रेडिट, `expiring` (3 दिनों में) को समाप्ति, और 30-दिन का आँकड़ा व `nextExpiryAtMs` संकेत के लिए माना जाता है |
 | `dsh-opencode-go` | तीन-विंडो चक्रीय कोटा | सिर्फ़ `rolling` / `weekly` / `monthly` पढ़ता है, क्रेडिट पूल में नहीं जोड़ता; एक विंडो न हो तो पूरा ब्लॉक नहीं बनता |
 | `our-free-model` | मुफ़्त मॉडल चैनल | `channel-pack` RPC से चैनल-पूल बैलेंस पढ़ता है, `ofm:<id>` के हिसाब से समूह |
 

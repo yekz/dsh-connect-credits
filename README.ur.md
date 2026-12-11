@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **اردو:** ایک DeepSeek Harness (DSH) پلگ اِن، جو WorkBuddy / Trae / Qoder / Doubao / Qwen Work کنیکٹروں اور `dsh-opencode-go` کے کریڈٹس، ختم ہونے والے کریڈٹس اور کوٹہ کو ایک سمیٹنے کے قابل سائیڈبار پینل میں یکجا کرتا ہے۔ مکمل ریڈ اونلی: کوئی اسناد محفوظ نہیں، کوئی لاگ اِن آٹومیشن نہیں، کوئی بغیر تصدیق اینڈ پوائنٹ نہیں۔ انسٹال: `dsh plugin --profile web add dsh-connect-credits -w`۔
+> **اردو:** ایک DeepSeek Harness (DSH) پلگ اِن، جو WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code کنیکٹروں اور `dsh-opencode-go` کے کریڈٹس، ختم ہونے والے کریڈٹس اور کوٹہ کو ایک سمیٹنے کے قابل سائیڈبار پینل میں یکجا کرتا ہے۔ مکمل ریڈ اونلی: کوئی اسناد محفوظ نہیں، کوئی لاگ اِن آٹومیشن نہیں، کوئی بغیر تصدیق اینڈ پوائنٹ نہیں۔ انسٹال: `dsh plugin --profile web add dsh-connect-credits -w`۔
 >
 > انڈے زیادہ جمع ہو جائیں تو سب سے بڑی بات یہ نہیں کہ کچھ ملا ہی نہیں — اصل مسئلہ یہ ہے کہ اتنے چینل اور اتنے اکاؤنٹ جمع ہو جاتے ہیں کہ کون سا انڈا کب خراب ہو گیا، پتہ ہی نہیں چلتا 🧺
 >
-> ایک الگ DSH پلگ اِن۔ WorkBuddy، Trae، Qoder، Doubao، Qwen Work جیسے کنیکٹر اکاؤنٹس کے کریڈٹس اور جلد ختم ہونے والے کریڈٹس، نیز dsh-opencode-go کا 5 گھنٹے / ہفتہ وار / ماہانہ تین ونڈو کوٹہ، سائیڈبار میں ایک ہی جگہ — ایک نظر میں پورا حساب۔
+> ایک الگ DSH پلگ اِن۔ WorkBuddy، Trae، Qoder، Doubao، Qwen Work، MiniMax Code جیسے کنیکٹر اکاؤنٹس کے کریڈٹس اور جلد ختم ہونے والے کریڈٹس، نیز dsh-opencode-go کا 5 گھنٹے / ہفتہ وار / ماہانہ تین ونڈو کوٹہ، سائیڈبار میں ایک ہی جگہ — ایک نظر میں پورا حساب۔
 
 ## اہم خصوصیات
 
@@ -105,7 +105,7 @@ dsh-pocket-plugin اور dsh-pocket-app دونوں انسٹال ہوں تو کر
 
 ایک پیکیج انسٹال کریں، سائیڈبار کے نیچے ایک سمیٹنے کے قابل کریڈٹس پینل جڑ جاتا ہے (سمیٹنے پر ایک سطر کی گولی)۔ کلک کرنے پر چینل → اکاؤنٹ → کریڈٹس / جلد ختم ہونے کی ترتیب سے گروپ میں نظر آتا ہے۔
 
-- **ڈیٹا کے ذرائع**: WorkBuddy، Trae، Qoder، Doubao، Qwen Work کے کریڈٹس روٹس، `channel-pack` کا چینل پول بیلنس، اور `dsh-opencode-go` کا تین ونڈو کوٹہ (`rolling` / `weekly` / `monthly`)۔
+- **ڈیٹا کے ذرائع**: WorkBuddy، Trae، Qoder، Doubao، Qwen Work، MiniMax Code کے کریڈٹس روٹس، `channel-pack` کا چینل پول بیلنس، اور `dsh-opencode-go` کا تین ونڈو کوٹہ (`rolling` / `weekly` / `monthly`)۔
 - **کوٹہ فیلڈ**: `GET /plugins/dsh-connect-credits/quota` ایپ کو ریڈ اونلی کوٹہ دیتا ہے؛ `window.__DCC_CREDITS__.goQuota` اسی شکل کا ڈیٹا سنک کرتا ہے۔ پڑھا نہ جا سکے تو پورا فیلڈ غائب رہتا ہے، صارف وہ حصہ چھپا دیتا ہے، جعلی 0 نہیں دکھاتا۔
 - **کنفگ کا اختیار**: کلیدی الفاظ کی نمایاں کاری کی کنفگ `$DSH_HOME/dsh-connect-credits/keywords.json` میں ہے، سب کلائنٹ ایک ہی شیئر کرتے ہیں۔ localStorage صرف مقامی کیش کے طور پر رہتا ہے۔
 - **سیشن تصویری پٹی**: سیشن ایونٹس کے تصویری بلاکس پڑھتی ہے، ہوسٹ کے `session.attachment` سے بائٹس لیتی ہے، خود کوئی HTTP روٹ نہیں کھولتی۔ `attachmentId` کی بنیاد پر نقل ہٹاتی ہے، زیادہ سے زیادہ 30 تصویریں؛ ٹاسک فہرست سے ٹکراؤ پر خود اوپر اٹھ کر راستہ چھوڑ دیتی ہے۔ پٹی صرف تھمب نیل پر کلک لیتی ہے، باقی حصے پر ٹچ نیچے کی سیشن فہرست تک گزر جاتا ہے۔
@@ -127,6 +127,7 @@ dsh-pocket-plugin اور dsh-pocket-app دونوں انسٹال ہوں تو کر
 | `dsh-connect-qoder` | اکاؤنٹ کے کریڈٹس | `GET /plugins/dsh-connect-qoder/usage` (`region=cn` یا `global`) |
 | `dsh-connect-doubao` | ایک اکاؤنٹ کا کوٹہ | `GET /plugins/dsh-connect-doubao/quota`، `available` کو کریڈٹس مانتا ہے، `resetsAt` ری سیٹ اشارے میں جاتا ہے |
 | `dsh-qwenwork-connect` | ملکی اور بین الاقوامی دونوں سائٹس کے کریڈٹس | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`، `remaining` کو کریڈٹس مانتا ہے، `nickname`/`account` اکاؤنٹ نام کے طور پر |
+| `dsh-connect-minimaxcode` | MiniMax Code کا واحد اکاؤنٹ بیلنس | `GET /plugins/dsh-connect-minimaxcode/status`؛ `credits.total` کو کریڈٹس، `expiring` (3 دن میں) کو میعاد ختم ہونے والے، اور 30 دن کا عدد و `nextExpiryAtMs` اشارے کے لیے لیا جاتا ہے |
 | `dsh-opencode-go` | تین ونڈو کا چکری کوٹہ | صرف `rolling` / `weekly` / `monthly` پڑھتا ہے، کریڈٹس پول میں شامل نہیں کرتا؛ ایک ونڈو نہ ہو تو پورا بلاک نہیں بنتا |
 | `our-free-model` | مفت ماڈل چینل | `channel-pack` RPC سے چینل پول بیلنس پڑھتا ہے، `ofm:<id>` کے حساب سے گروپ |
 

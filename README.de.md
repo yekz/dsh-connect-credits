@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **Deutsch:** Ein Plugin für DeepSeek Harness (DSH), das Credits, bald ablaufende Credits und Kontingente der Connectoren WorkBuddy / Trae / Qoder / Doubao / Qwen Work sowie von `dsh-opencode-go` in einem einklappbaren Panel in der Seitenleiste bündelt. Nur lesend: keine gespeicherten Zugangsdaten, keine Login-Automatisierung, keine unauthentifizierten Endpunkte. Installation mit `dsh plugin --profile web add dsh-connect-credits -w`.
+> **Deutsch:** Ein Plugin für DeepSeek Harness (DSH), das Credits, bald ablaufende Credits und Kontingente der Connectoren WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code sowie von `dsh-opencode-go` in einem einklappbaren Panel in der Seitenleiste bündelt. Nur lesend: keine gespeicherten Zugangsdaten, keine Login-Automatisierung, keine unauthentifizierten Endpunkte. Installation mit `dsh plugin --profile web add dsh-connect-credits -w`.
 
 > Zu viele Eier gesammelt? Das Ärgerlichste ist nicht, keins zu bekommen, sondern dass sie über so viele Konten und Kanäle verteilt sind, dass man ihr Ablaufen gar nicht mehr merkt 🧺
 >
-> Ein eigenständiges DSH-Plugin. Es bündelt die Credits und die bald ablaufenden Credits der Connector-Konten von WorkBuddy, Trae, Qoder, Doubao und Qwen Work sowie das Kontingent von dsh-opencode-go in drei Fenstern (5 Stunden / Woche / Monat) in der Seitenleiste — alles auf einen Blick.
+> Ein eigenständiges DSH-Plugin. Es bündelt die Credits und die bald ablaufenden Credits der Connector-Konten von WorkBuddy, Trae, Qoder, Doubao, Qwen Work und MiniMax Code sowie das Kontingent von dsh-opencode-go in drei Fenstern (5 Stunden / Woche / Monat) in der Seitenleiste — alles auf einen Blick.
 
 ## Funktionen im Überblick
 
@@ -105,7 +105,7 @@ Bilder aus der Sitzung liegen über dem Eingabefeld in einer Reihe von Miniature
 
 Ein Paket installiert, und unten in der Seitenleiste kommt ein einklappbares Credit-Panel hinzu (zugeklappt eine Zeile als Pille). Aufgeklappt zeigt es die Daten gruppiert nach Kanal → Konto → Credits / bald ablaufend.
 
-- **Datenquellen**: die Credit-Routen von WorkBuddy, Trae, Qoder, Doubao und Qwen Work, das Guthaben des Kanal-Pools von `channel-pack` sowie das Kontingent von `dsh-opencode-go` in drei Fenstern (`rolling` / `weekly` / `monthly`).
+- **Datenquellen**: die Credit-Routen von WorkBuddy, Trae, Qoder, Doubao, Qwen Work und MiniMax Code, das Guthaben des Kanal-Pools von `channel-pack` sowie das Kontingent von `dsh-opencode-go` in drei Fenstern (`rolling` / `weekly` / `monthly`).
 - **Kontingentfelder**: `GET /plugins/dsh-connect-credits/quota` liefert der App ein schreibgeschütztes Kontingent; `window.__DCC_CREDITS__.goQuota` führt dieselben Daten in gleicher Form. Ist nichts lesbar, fehlt das ganze Feld, die Gegenseite blendet den Abschnitt aus und zeichnet keine falsche 0.
 - **Konfigurationsquelle**: Die Konfiguration für die Keyword-Hervorhebung liegt in `$DSH_HOME/dsh-connect-credits/keywords.json` und wird von allen Clients geteilt. localStorage dient nur als lokaler Cache.
 - **Bildleiste der Sitzung**: liest die Bildblöcke aus den Sitzungsereignissen und holt die Bytes über das `session.attachment` des Hosts — ohne eigene HTTP-Route. Dedupliziert nach `attachmentId`, höchstens 30 Bilder; kollidiert die Aufgabenliste mit der Leiste, rückt die Leiste von selbst nach oben. Die Leiste nimmt nur Klicks auf den Miniaturen an, der Rest lässt Berührungen an die Sitzungsliste darunter durch.
@@ -127,6 +127,7 @@ Dieses Plugin erzeugt selbst keine Daten und zeichnet keine Host-Oberfläche. Di
 | `dsh-connect-qoder` | Konto-Credits | `GET /plugins/dsh-connect-qoder/usage` (`region=cn` oder `global`) |
 | `dsh-connect-doubao` | Kontingent eines Kontos | `GET /plugins/dsh-connect-doubao/quota`; `available` gilt als Credits, `resetsAt` geht in den Reset-Hinweis |
 | `dsh-qwenwork-connect` | Credits für CN- und Intl-Site | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`; `remaining` gilt als Credits, `nickname`/`account` als Kontoname |
+| `dsh-connect-minimaxcode` | Guthaben eines einzelnen MiniMax Code-Kontos | `GET /plugins/dsh-connect-minimaxcode/status`; `credits.total` gilt als Guthaben, `expiring` (innerhalb von 3 Tagen) als verfallendes Guthaben, die 30-Tage-Zahl und `nextExpiryAtMs` speisen den Ablaufhinweis |
 | `dsh-opencode-go` | Kontingent in drei rotierenden Fenstern | liest nur `rolling` / `weekly` / `monthly` und addiert es nicht auf den Credit-Pool; fehlt ein Fenster, wird der ganze Block nicht gezeichnet |
 | `our-free-model` | Kanäle für kostenlose Modelle | liest das Guthaben des Kanal-Pools über `channel-pack`-RPC, gruppiert nach `ofm:<id>` |
 

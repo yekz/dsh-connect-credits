@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **요약:** WorkBuddy / Trae / Qoder / Doubao / Qwen Work 커넥터와 `dsh-opencode-go`의 크레딧, 만료 예정 크레딧, 쿼터를 접이식 사이드바 패널 하나에 모아 주는 DeepSeek Harness(DSH) 플러그인입니다. 읽기 전용이며, 자격 증명을 저장하지 않고 로그인을 자동화하지 않으며 인증 없는 엔드포인트를 추가하지 않습니다. 설치: `dsh plugin --profile web add dsh-connect-credits -w`.
+> **요약:** WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code 커넥터와 `dsh-opencode-go`의 크레딧, 만료 예정 크레딧, 쿼터를 접이식 사이드바 패널 하나에 모아 주는 DeepSeek Harness(DSH) 플러그인입니다. 읽기 전용이며, 자격 증명을 저장하지 않고 로그인을 자동화하지 않으며 인증 없는 엔드포인트를 추가하지 않습니다. 설치: `dsh plugin --profile web add dsh-connect-credits -w`.
 
 > 크레딧은 이미 여러 곳에 흩어져 있습니다. 아쉬운 건 못 받은 게 아니라, 채널도 계정도 너무 많아서 만료되는 줄도 모른다는 점입니다 🧺
 >
-> 독립적인 DSH 플러그인입니다. WorkBuddy, Trae, Qoder, Doubao, Qwen Work 등 커넥터 계정의 크레딧과 만료 예정 크레딧, 그리고 dsh-opencode-go의 5시간 / 주간 / 월간 세 구간 쿼터를 사이드바에 모아 한곳에서 볼 수 있게 합니다.
+> 독립적인 DSH 플러그인입니다. WorkBuddy, Trae, Qoder, Doubao, Qwen Work, MiniMax Code 등 커넥터 계정의 크레딧과 만료 예정 크레딧, 그리고 dsh-opencode-go의 5시간 / 주간 / 월간 세 구간 쿼터를 사이드바에 모아 한곳에서 볼 수 있게 합니다.
 
 ## 주요 기능
 
@@ -105,7 +105,7 @@ dsh-pocket-plugin과 dsh-pocket-app을 함께 설치하면 크레딧 스냅샷�
 
 패키지 하나를 설치하면 사이드바 아래에 접이식 크레딧 패널이 생깁니다(접으면 한 줄짜리 알약). 펼치면 채널 → 계정 → 크레딧 / 만료 예정 순으로 묶여 보입니다.
 
-- **데이터 출처**: WorkBuddy, Trae, Qoder, Doubao, Qwen Work의 크레딧 라우트, `channel-pack`의 채널 풀 잔액, 그리고 `dsh-opencode-go`의 세 구간 쿼터(`rolling` / `weekly` / `monthly`).
+- **데이터 출처**: WorkBuddy, Trae, Qoder, Doubao, Qwen Work, MiniMax Code의 크레딧 라우트, `channel-pack`의 채널 풀 잔액, 그리고 `dsh-opencode-go`의 세 구간 쿼터(`rolling` / `weekly` / `monthly`).
 - **쿼터 필드**: `GET /plugins/dsh-connect-credits/quota`가 앱에 읽기 전용 쿼터를 제공하고, `window.__DCC_CREDITS__.goQuota`가 같은 모양의 데이터를 동기화합니다. 읽을 수 없으면 필드 자체가 빠지고, 받는 쪽은 그 절을 숨깁니다. 가짜 0은 그리지 않습니다.
 - **설정 기준**: 키워드 강조 설정은 `$DSH_HOME/dsh-connect-credits/keywords.json`에 있고 모든 클라이언트가 한 벌을 공유합니다. localStorage는 기기별 캐시로만 쓰입니다.
 - **세션 이미지 띠**: 세션 이벤트의 이미지 블록을 읽고 호스트의 `session.attachment`를 통해 바이트를 가져옵니다. 자체 HTTP 라우트는 열지 않습니다. `attachmentId`로 중복을 제거하고 최대 30장까지 다룹니다. 작업 목록과 띠가 겹치면 자동으로 올라가 피합니다. 띠는 썸네일 위의 클릭만 받고, 나머지 영역의 터치는 아래 세션 목록으로 통과합니다.
@@ -127,6 +127,7 @@ dsh-pocket-plugin과 dsh-pocket-app을 함께 설치하면 크레딧 스냅샷�
 | `dsh-connect-qoder` | 계정 크레딧 | `GET /plugins/dsh-connect-qoder/usage`(`region=cn` 또는 `global`) |
 | `dsh-connect-doubao` | 단일 계정 쿼터 | `GET /plugins/dsh-connect-doubao/quota`, `available`을 크레딧으로, `resetsAt`을 초기화 안내로 사용 |
 | `dsh-qwenwork-connect` | 중국 / 해외 두 사이트 크레딧 | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`, `remaining`을 크레딧으로, `nickname`/`account`를 계정 이름으로 사용 |
+| `dsh-connect-minimaxcode` | MiniMax Code 단일 계정 잔액 | `GET /plugins/dsh-connect-minimaxcode/status`; `credits.total`을 크레딧으로, `expiring`(3일 이내)을 만료 예정으로, 30일 기준과 `nextExpiryAtMs`를 만료 안내로 사용 |
 | `dsh-opencode-go` | 세 구간 순환 쿼터 | `rolling` / `weekly` / `monthly`만 읽고 크레딧 풀과 더하지 않음. 한 구간이라도 없으면 블록 전체를 그리지 않음 |
 | `our-free-model` | 무료 모델 채널 | `channel-pack` RPC로 채널 풀 잔액을 읽고 `ofm:<id>` 단위로 묶음 |
 

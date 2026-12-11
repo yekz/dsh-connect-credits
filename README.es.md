@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **Resumen:** un plugin de DeepSeek Harness (DSH) que reúne en un panel plegable de la barra lateral los créditos, los créditos a punto de caducar y las cuotas de los conectores WorkBuddy / Trae / Qoder / Doubao / Qwen Work y de `dsh-opencode-go`. Solo lectura: no guarda credenciales, no automatiza el inicio de sesión y no añade endpoints sin autenticación. Instalación: `dsh plugin --profile web add dsh-connect-credits -w`.
+> **Resumen:** un plugin de DeepSeek Harness (DSH) que reúne en un panel plegable de la barra lateral los créditos, los créditos a punto de caducar y las cuotas de los conectores WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code y de `dsh-opencode-go`. Solo lectura: no guarda credenciales, no automatiza el inicio de sesión y no añade endpoints sin autenticación. Instalación: `dsh plugin --profile web add dsh-connect-credits -w`.
 
 > Cuando acumulas tantos huevos gratis, lo que más fastidia no es no haber conseguido ninguno, sino haberlos recogido con tantas cuentas que ni te enteras de cuándo caducan 🧺
 >
-> Un plugin de DSH independiente. Reúne en la barra lateral los créditos y los créditos próximos a caducar de las cuentas de WorkBuddy, Trae, Qoder, Doubao y Qwen Work, además de la cuota de tres ventanas de dsh-opencode-go (5 horas / semanal / mensual): todo en un mismo sitio.
+> Un plugin de DSH independiente. Reúne en la barra lateral los créditos y los créditos próximos a caducar de las cuentas de WorkBuddy, Trae, Qoder, Doubao, Qwen Work y MiniMax Code, además de la cuota de tres ventanas de dsh-opencode-go (5 horas / semanal / mensual): todo en un mismo sitio.
 
 ## Funciones destacadas
 
@@ -105,7 +105,7 @@ Las imágenes de la sesión se colocan sobre el campo de entrada en una fila de 
 
 Con un solo paquete, la parte inferior de la barra lateral gana un panel de créditos plegable (una sola línea en forma de píldora cuando está recogido). Al abrirlo, los datos se agrupan por canal → cuenta → créditos / próximos a caducar.
 
-- **Origen de los datos**: las rutas de créditos de WorkBuddy, Trae, Qoder, Doubao y Qwen Work, el saldo del pool de canales de `channel-pack` y la cuota de tres ventanas de `dsh-opencode-go` (`rolling` / `weekly` / `monthly`).
+- **Origen de los datos**: las rutas de créditos de WorkBuddy, Trae, Qoder, Doubao, Qwen Work y MiniMax Code, el saldo del pool de canales de `channel-pack` y la cuota de tres ventanas de `dsh-opencode-go` (`rolling` / `weekly` / `monthly`).
 - **Campos de cuota**: `GET /plugins/dsh-connect-credits/quota` entrega a la app la cuota en modo lectura; `window.__DCC_CREDITS__.goQuota` sincroniza datos con la misma forma. Si no se puede leer, el campo entero desaparece y quien consume los datos oculta esa sección en lugar de pintar un 0 falso.
 - **Fuente de verdad de la configuración**: el ajuste de resaltado de palabras clave vive en `$DSH_HOME/dsh-connect-credits/keywords.json` y es común a todos los clientes. localStorage queda como caché local.
 - **Banda de imágenes de la sesión**: lee los bloques de imagen de los eventos de la sesión y obtiene los bytes con el mecanismo `session.attachment` del host, sin abrir rutas HTTP propias. Deduplica por `attachmentId`, con un máximo de 30 imágenes; si choca con la lista de tareas, la banda sube sola. La banda solo capta los clics sobre las miniaturas; el resto de su superficie deja pasar el toque hasta la lista de sesiones que hay debajo.
@@ -127,6 +127,7 @@ El plugin no genera datos ni dibuja la interfaz del host. Los plugins de abajo a
 | `dsh-connect-qoder` | Créditos de la cuenta | `GET /plugins/dsh-connect-qoder/usage` (`region=cn` o `global`) |
 | `dsh-connect-doubao` | Cuota de una sola cuenta | `GET /plugins/dsh-connect-doubao/quota`; `available` cuenta como créditos y `resetsAt` va al aviso de restablecimiento |
 | `dsh-qwenwork-connect` | Créditos de los dos sitios, nacional e internacional | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`; `remaining` cuenta como créditos y `nickname`/`account` como nombre de cuenta |
+| `dsh-connect-minimaxcode` | Saldo de una sola cuenta de MiniMax Code | `GET /plugins/dsh-connect-minimaxcode/status`; `credits.total` cuenta como créditos, `expiring` (en 3 días) como próximos a caducar, y la cifra de 30 días y `nextExpiryAtMs` alimentan el aviso |
 | `dsh-opencode-go` | Cuota cíclica de tres ventanas | Solo lectura de `rolling` / `weekly` / `monthly`, no se suma al pool de créditos; si falta una ventana no se dibuja el bloque |
 | `our-free-model` | Canales de modelos gratuitos | Lee el saldo del pool de canales por RPC de `channel-pack`, agrupado por `ofm:<id>` |
 

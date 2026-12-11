@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **العربية:** إضافة لـ DeepSeek Harness (DSH) تجمع الأرصدة والأرصدة القريبة من الانتهاء والحصص من موصلات WorkBuddy / Trae / Qoder / Doubao / Qwen Work ومن `dsh-opencode-go` في لوحة جانبية قابلة للطي. للقراءة فقط: لا تُخزَّن بيانات اعتماد، ولا أتمتة لتسجيل الدخول، ولا نقاط وصول بلا مصادقة. التثبيت: `dsh plugin --profile web add dsh-connect-credits -w`.
+> **العربية:** إضافة لـ DeepSeek Harness (DSH) تجمع الأرصدة والأرصدة القريبة من الانتهاء والحصص من موصلات WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code ومن `dsh-opencode-go` في لوحة جانبية قابلة للطي. للقراءة فقط: لا تُخزَّن بيانات اعتماد، ولا أتمتة لتسجيل الدخول، ولا نقاط وصول بلا مصادقة. التثبيت: `dsh plugin --profile web add dsh-connect-credits -w`.
 >
 > حين يتوزّع البيض على عدة أعشاش، المشكلة ليست في ما لم تحصل عليه، بل في كثرة القنوات والحسابات حتى تنتهي مدة الصلاحية دون أن تدري 🧺
 >
-> إضافة DSH مستقلة. تجمع أرصدة حسابات موصلات WorkBuddy وTrae وQoder وDoubao وQwen Work والأرصدة القريبة من الانتهاء، إضافة إلى حصص dsh-opencode-go الثلاث (5 ساعات / أسبوعية / شهرية)، في الشريط الجانبي — كل شيء في مكان واحد.
+> إضافة DSH مستقلة. تجمع أرصدة حسابات موصلات WorkBuddy وTrae وQoder وDoubao وQwen Work وMiniMax Code والأرصدة القريبة من الانتهاء، إضافة إلى حصص dsh-opencode-go الثلاث (5 ساعات / أسبوعية / شهرية)، في الشريط الجانبي — كل شيء في مكان واحد.
 
 ## أبرز الميزات
 
@@ -105,7 +105,7 @@
 
 ثبّت حزمة واحدة، فيُضاف إلى أسفل الشريط الجانبي لوحة أرصدة قابلة للطي (وعند طيّها تصبح كبسولة في سطر واحد). وبالنقر عليها تُعرض المجموعات بحسب القناة ← الحساب ← الأرصدة / ما يقترب من الانتهاء.
 
-- **مصادر البيانات**: مسارات الأرصدة في WorkBuddy وTrae وQoder وDoubao وQwen Work، ورصيد مجمّع القنوات في `channel-pack`، وحصص النوافذ الثلاث في `dsh-opencode-go` (`rolling` / `weekly` / `monthly`).
+- **مصادر البيانات**: مسارات الأرصدة في WorkBuddy وTrae وQoder وDoubao وQwen Work وMiniMax Code، ورصيد مجمّع القنوات في `channel-pack`، وحصص النوافذ الثلاث في `dsh-opencode-go` (`rolling` / `weekly` / `monthly`).
 - **حقل الحصص**: يوفّر `GET /plugins/dsh-connect-credits/quota` حصصًا للقراءة فقط للتطبيق؛ ويُزامِن `window.__DCC_CREDITS__.goQuota` البيانات بالشكل نفسه. وإذا تعذّرت القراءة يغيب الحقل كاملًا، فيُخفي المستهلك ذلك القسم ولا يرسم صفرًا وهميًا.
 - **مرجع الإعدادات**: إعداد تظليل الكلمات المفتاحية في `$DSH_HOME/dsh-connect-credits/keywords.json`، ويتشاركه جميع العملاء. أما localStorage فيبقى ذاكرة محلية احتياطية.
 - **شريط صور الجلسة**: يقرأ كتل الصور في أحداث الجلسة ويأخذ البايتات عبر `session.attachment` في المضيف، دون فتح مسار HTTP خاص به. يزيل التكرار بحسب `attachmentId` بحد أقصى 30 صورة؛ وعند تعارضه مع قائمة المهام يرتفع تلقائيًا ليفسح المجال. ولا يستقبل الشريط النقر إلا على المصغّرات، وما عداها ينفذ لمسه إلى قائمة الجلسات أسفله.
@@ -127,6 +127,7 @@
 | `dsh-connect-qoder` | أرصدة الحساب | `GET /plugins/dsh-connect-qoder/usage` (`region=cn` أو `global`) |
 | `dsh-connect-doubao` | حصة حساب واحد | `GET /plugins/dsh-connect-doubao/quota`، ويُعتبر `available` رصيدًا، ويدخل `resetsAt` في تلميح إعادة الضبط |
 | `dsh-qwenwork-connect` | أرصدة الموقعين المحلي والدولي | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`، ويُعتبر `remaining` رصيدًا، و`nickname`/`account` اسمًا للحساب |
+| `dsh-connect-minimaxcode` | رصيد حساب واحد لـ MiniMax Code | `GET /plugins/dsh-connect-minimaxcode/status`؛ يُعتبر `credits.total` رصيدًا، و`expiring` (خلال 3 أيام) أرصدة قاربت على الانتهاء، ورقم 30 يومًا و`nextExpiryAtMs` للتلميح |
 | `dsh-opencode-go` | حصة دورية بثلاث نوافذ | يقرأ `rolling` / `weekly` / `monthly` فقط، ولا تُجمع مع مجمّع الأرصدة؛ وإذا غابت نافذة لا يُرسم البلوك كاملًا |
 | `our-free-model` | قناة النماذج المجانية | يقرأ رصيد مجمّع القنوات عبر RPC في `channel-pack`، ويجمّع بحسب `ofm:<id>` |
 

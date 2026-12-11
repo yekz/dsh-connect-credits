@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Connector-Guthaben",
-    "description": "Fasst Guthaben und verfallendes Guthaben von WorkBuddy, Trae, Qoder, Doubao und dem Kanalpool für kostenlose Modelle in einem Seitenleisten-Panel zusammen, gruppiert nach Kanal und Konto; ergänzt Aktions-Badges und Anbieter-Guthaben-Summen in der Modellauswahl, Keyword-Hervorhebung, eine Sitzungsbildleiste und Anpassungen der mobilen Oberfläche und stellt schreibgeschützte opencode-go-Kontingentfenster für dsh-pocket bereit. Liest nur Routen, die bereits angemeldete Connectoren bereitstellen.",
+    "description": "Fasst Guthaben und verfallendes Guthaben von WorkBuddy, Trae, Qoder, Doubao, MiniMax Code und dem Kanalpool für kostenlose Modelle in einem Seitenleisten-Panel zusammen, gruppiert nach Kanal und Konto; ergänzt Aktions-Badges und Anbieter-Guthaben-Summen in der Modellauswahl, Keyword-Hervorhebung, eine Sitzungsbildleiste und Anpassungen der mobilen Oberfläche und stellt schreibgeschützte opencode-go-Kontingentfenster für dsh-pocket bereit. Liest nur Routen, die bereits angemeldete Connectoren bereitstellen.",
     "detail": "docs/DETAIL.md"
   }
 }

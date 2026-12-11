@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Bağlayıcı kredileri",
-    "description": "WorkBuddy, Trae, Qoder, Doubao ve ücretsiz model kanal havuzundaki kredileri ve yakında bitecek kredileri kenar çubuğu panelinde kanal ve hesaba göre gruplayarak toplar; model seçiciye promosyon rozetleri ve sağlayıcı kredi toplamları, anahtar sözcük vurgulama, oturum görsel şeridi ve mobil arayüz düzeltmeleri ekler, dsh-pocket için opencode-go kota pencerelerini salt okunur olarak sunar. Yalnızca oturum açmış bağlayıcıların zaten sunduğu rotaları okur.",
+    "description": "WorkBuddy, Trae, Qoder, Doubao, MiniMax Code ve ücretsiz model kanal havuzundaki kredileri ve yakında bitecek kredileri kenar çubuğu panelinde kanal ve hesaba göre gruplayarak toplar; model seçiciye promosyon rozetleri ve sağlayıcı kredi toplamları, anahtar sözcük vurgulama, oturum görsel şeridi ve mobil arayüz düzeltmeleri ekler, dsh-pocket için opencode-go kota pencerelerini salt okunur olarak sunar. Yalnızca oturum açmış bağlayıcıların zaten sunduğu rotaları okur.",
     "detail": "docs/DETAIL.md"
   }
 }

@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **English:** A DeepSeek Harness (DSH) plugin that aggregates credits, expiring credits and quota from WorkBuddy / Trae / Qoder / Doubao / Qwen Work connectors and `dsh-opencode-go` into a collapsible sidebar panel. Read-only: no stored credentials, no login automation, no unauthenticated endpoints. Install with `dsh plugin --profile web add dsh-connect-credits -w`.
+> **English:** A DeepSeek Harness (DSH) plugin that aggregates credits, expiring credits and quota from WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code connectors and `dsh-opencode-go` into a collapsible sidebar panel. Read-only: no stored credentials, no login automation, no unauthenticated endpoints. Install with `dsh plugin --profile web add dsh-connect-credits -w`.
 
 > Collect enough eggs and the painful part is not the ones you miss — it is having so many accounts across so many channels that the credits expire before you notice 🧺
 >
-> A standalone DSH plugin. It gathers the credits and soon-to-expire credits of WorkBuddy, Trae, Qoder, Doubao, Qwen Work and other connector accounts, plus the 5-hour / weekly / monthly windows of dsh-opencode-go, into the sidebar so you can see it all in one place.
+> A standalone DSH plugin. It gathers the credits and soon-to-expire credits of WorkBuddy, Trae, Qoder, Doubao, Qwen Work, MiniMax Code and other connector accounts, plus the 5-hour / weekly / monthly windows of dsh-opencode-go, into the sidebar so you can see it all in one place.
 
 ## Highlights
 
@@ -105,7 +105,7 @@ Images produced in the session sit above the input box as a row of thumbnails. C
 
 Install one package and a collapsible credits panel appears at the bottom of the sidebar (a single pill when collapsed). Open it to see credits and near-expiry grouped by channel → account → credits.
 
-- **Data sources**: the credit routes of WorkBuddy, Trae, Qoder, Doubao and Qwen Work, the channel pool balance of `channel-pack`, and the three-window quota of `dsh-opencode-go` (`rolling` / `weekly` / `monthly`).
+- **Data sources**: the credit routes of WorkBuddy, Trae, Qoder, Doubao, Qwen Work and MiniMax Code, the channel pool balance of `channel-pack`, and the three-window quota of `dsh-opencode-go` (`rolling` / `weekly` / `monthly`).
 - **Quota fields**: `GET /plugins/dsh-connect-credits/quota` gives the app read-only quota; `window.__DCC_CREDITS__.goQuota` mirrors data of the same shape. When it cannot be read the whole field is missing, and consumers hide that section rather than draw a fake 0.
 - **Configuration authority**: keyword highlighting is configured in `$DSH_HOME/dsh-connect-credits/keywords.json`, one copy shared by every client. localStorage serves only as a per-machine cache.
 - **Session image strip**: reads image blocks from session events and fetches the bytes through the host's `session.attachment`; it does not open an HTTP route of its own. Deduplicated by `attachmentId`, capped at 30 images; the strip lifts out of the way when the task list would collide with it. The strip only takes clicks on the thumbnails — everywhere else, touch passes through to the session list beneath.
@@ -127,6 +127,7 @@ This plugin produces no data of its own and draws no host UI. The plugins below 
 | `dsh-connect-qoder` | Account credits | `GET /plugins/dsh-connect-qoder/usage` (`region=cn` or `global`) |
 | `dsh-connect-doubao` | Single-account quota | `GET /plugins/dsh-connect-doubao/quota`; `available` counts as credits, `resetsAt` feeds the reset hint |
 | `dsh-qwenwork-connect` | Credits for both the China and international sites | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`; `remaining` counts as credits, `nickname`/`account` becomes the account name |
+| `dsh-connect-minimaxcode` | MiniMax Code single-account balance | `GET /plugins/dsh-connect-minimaxcode/status`; `credits.total` counts as credits, `expiring` (within 3 days) as expiring credits, and the 30-day figure plus `nextExpiryAtMs` feed the hint |
 | `dsh-opencode-go` | Three-window rolling quota | Reads only `rolling` / `weekly` / `monthly`, never added to the credit pool; if one window is missing, the whole block is not drawn |
 | `our-free-model` | Free-model channels | Reads the channel pool balance over `channel-pack` RPC, grouped by `ofm:<id>` |
 

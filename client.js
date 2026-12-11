@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.13.1';
+    var BUILD = '1.14.0';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -77,6 +77,7 @@ window.__ModuleLoader__.load({
     var I18N = {
       zh: {
         "channel.doubao": "豆包",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "千问办公",
         "channel.qwenworkIntl": "千问办公国际版",
         "goReset.in": "{countdown} 重置",
@@ -182,6 +183,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · 还能用的会员账号 {n}",
         "plugin.doubao": "豆包连接器",
         "plugin.freeModel": "免费模型渠道包",
+        "plugin.minimaxCode": "MiniMax Code 连接器",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder 连接器",
         "plugin.qwenwork": "千问办公连接器",
@@ -193,7 +195,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "积分不可用",
         "reason.doubaoMissing": "未安装豆包连接器（dsh-connect-doubao）",
         "reason.exhausted": "可用额度已耗尽",
+        "reason.expiryAt": "最近一批积分 {time} 到期",
+        "reason.expiryMonth": "30 天内到期 {value}",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "未安装 MiniMax Code 连接器（dsh-connect-minimaxcode）",
+        "reason.minimaxCodeExpired": "MiniMax Code 登录已过期，请打开桌面 App 重新登录",
         "reason.noAccount": "未返回账号",
         "reason.noConnection": "宿主未提供连接服务",
         "reason.notRead": "未读取",
@@ -252,6 +258,7 @@ window.__ModuleLoader__.load({
       },
       en: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
         "goReset.in": "Resets in {countdown}",
@@ -357,6 +364,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · open member accounts: {n}",
         "plugin.doubao": "Doubao connector",
         "plugin.freeModel": "Free-model channel pack",
+        "plugin.minimaxCode": "MiniMax Code connector",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder connector",
         "plugin.qwenwork": "Qwen Work connector",
@@ -368,7 +376,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "Credits unavailable",
         "reason.doubaoMissing": "Doubao connector not installed (dsh-connect-doubao)",
         "reason.exhausted": "Available quota exhausted",
+        "reason.expiryAt": "Next credits expire {time}",
+        "reason.expiryMonth": "{value} expires within 30 days",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "MiniMax Code connector not installed (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "MiniMax Code sign-in expired — reopen the desktop app to sign in again",
         "reason.noAccount": "No account returned",
         "reason.noConnection": "Host connection service unavailable",
         "reason.notRead": "Not read",
@@ -427,6 +439,7 @@ window.__ModuleLoader__.load({
       },
       ja: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
         "goReset.in": "{countdown}後にリセット",
@@ -532,6 +545,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · 利用可能な会員アカウント: {n}",
         "plugin.doubao": "Doubao コネクター",
         "plugin.freeModel": "無料モデルチャネルパック",
+        "plugin.minimaxCode": "MiniMax Code コネクター",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder コネクター",
         "plugin.qwenwork": "Qwen Work コネクター",
@@ -543,7 +557,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "クレジットは利用不可",
         "reason.doubaoMissing": "Doubao コネクター未インストール（dsh-connect-doubao）",
         "reason.exhausted": "利用可能なクォータを使い切り",
+        "reason.expiryAt": "次回のクレジット失効 {time}",
+        "reason.expiryMonth": "30 日以内に {value} が失効",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "MiniMax Code コネクター未インストール（dsh-connect-minimaxcode）",
+        "reason.minimaxCodeExpired": "MiniMax Code のログインが期限切れです。デスクトップアプリを開き直して再ログインしてください",
         "reason.noAccount": "アカウントが返されない",
         "reason.noConnection": "ホストの接続サービスが利用不可",
         "reason.notRead": "未取得",
@@ -602,6 +620,7 @@ window.__ModuleLoader__.load({
       },
       ko: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
         "goReset.in": "{countdown} 후 재설정",
@@ -707,6 +726,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · 사용 가능한 멤버 계정: {n}",
         "plugin.doubao": "Doubao 커넥터",
         "plugin.freeModel": "무료 모델 채널 팩",
+        "plugin.minimaxCode": "MiniMax Code 커넥터",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder 커넥터",
         "plugin.qwenwork": "Qwen Work 커넥터",
@@ -718,7 +738,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "크레딧 사용 불가",
         "reason.doubaoMissing": "Doubao 커넥터 미설치 (dsh-connect-doubao)",
         "reason.exhausted": "사용 가능한 할당량 소진",
+        "reason.expiryAt": "다음 크레딧 만료 {time}",
+        "reason.expiryMonth": "30일 이내 {value} 만료",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "MiniMax Code 커넥터 미설치 (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "MiniMax Code 로그인이 만료되었습니다. 데스크톱 앱을 다시 열어 로그인하세요",
         "reason.noAccount": "반환된 계정 없음",
         "reason.noConnection": "호스트 연결 서비스 사용 불가",
         "reason.notRead": "읽지 않음",
@@ -777,6 +801,7 @@ window.__ModuleLoader__.load({
       },
       ru: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
         "goReset.in": "Сброс через {countdown}",
@@ -882,6 +907,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · доступные аккаунты участника: {n}",
         "plugin.doubao": "Коннектор Doubao",
         "plugin.freeModel": "Пакет каналов бесплатных моделей",
+        "plugin.minimaxCode": "Коннектор MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Коннектор Qoder",
         "plugin.qwenwork": "Коннектор Qwen Work",
@@ -893,7 +919,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "Кредиты недоступны",
         "reason.doubaoMissing": "Коннектор Doubao не установлен (dsh-connect-doubao)",
         "reason.exhausted": "Доступная квота исчерпана",
+        "reason.expiryAt": "Ближайшее истечение кредитов {time}",
+        "reason.expiryMonth": "в течение 30 дней истекает {value}",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "Коннектор MiniMax Code не установлен (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "Вход в MiniMax Code истёк — откройте настольное приложение и войдите снова",
         "reason.noAccount": "Аккаунт не получен",
         "reason.noConnection": "Служба подключения хоста недоступна",
         "reason.notRead": "Не прочитано",
@@ -952,6 +982,7 @@ window.__ModuleLoader__.load({
       },
       hi: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (अंतर्राष्ट्रीय)",
         "goReset.in": "{countdown} में रीसेट",
@@ -1057,6 +1088,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · खुले सदस्य खाते: {n}",
         "plugin.doubao": "Doubao कनेक्टर",
         "plugin.freeModel": "मुफ़्त मॉडल चैनल पैक",
+        "plugin.minimaxCode": "MiniMax Code कनेक्टर",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder कनेक्टर",
         "plugin.qwenwork": "Qwen Work कनेक्टर",
@@ -1068,7 +1100,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "क्रेडिट अनुपलब्ध",
         "reason.doubaoMissing": "Doubao कनेक्टर इंस्टॉल नहीं (dsh-connect-doubao)",
         "reason.exhausted": "उपलब्ध कोटा खत्म",
+        "reason.expiryAt": "अगले क्रेडिट समाप्ति {time}",
+        "reason.expiryMonth": "30 दिनों में {value} समाप्त",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "MiniMax Code कनेक्टर इंस्टॉल नहीं (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "MiniMax Code साइन-इन समाप्त हो गया — डेस्कटॉप ऐप फिर से खोलकर साइन इन करें",
         "reason.noAccount": "कोई खाता नहीं लौटा",
         "reason.noConnection": "होस्ट कनेक्शन सेवा अनुपलब्ध",
         "reason.notRead": "नहीं पढ़ा",
@@ -1127,6 +1163,7 @@ window.__ModuleLoader__.load({
       },
       es: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work Internacional",
         "goReset.in": "Se reinicia en {countdown}",
@@ -1232,6 +1269,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · cuentas de miembro disponibles: {n}",
         "plugin.doubao": "Conector Doubao",
         "plugin.freeModel": "Paquete de canales de modelos gratuitos",
+        "plugin.minimaxCode": "Conector MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Conector Qoder",
         "plugin.qwenwork": "Conector Qwen Work",
@@ -1243,7 +1281,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "Créditos no disponibles",
         "reason.doubaoMissing": "Conector Doubao no instalado (dsh-connect-doubao)",
         "reason.exhausted": "Cuota disponible agotada",
+        "reason.expiryAt": "Próxima caducidad de créditos {time}",
+        "reason.expiryMonth": "{value} caduca en 30 días",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "Conector MiniMax Code no instalado (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "La sesión de MiniMax Code caducó: vuelve a abrir la app de escritorio para iniciar sesión",
         "reason.noAccount": "No se devolvió cuenta",
         "reason.noConnection": "Servicio de conexión del host no disponible",
         "reason.notRead": "Sin leer",
@@ -1302,6 +1344,7 @@ window.__ModuleLoader__.load({
       },
       fr: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
         "goReset.in": "Réinitialisation dans {countdown}",
@@ -1407,6 +1450,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · comptes membres ouverts : {n}",
         "plugin.doubao": "Connecteur Doubao",
         "plugin.freeModel": "Pack de canaux de modèles gratuits",
+        "plugin.minimaxCode": "Connecteur MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Connecteur Qoder",
         "plugin.qwenwork": "Connecteur Qwen Work",
@@ -1418,7 +1462,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "Crédits indisponibles",
         "reason.doubaoMissing": "Connecteur Doubao non installé (dsh-connect-doubao)",
         "reason.exhausted": "Quota disponible épuisé",
+        "reason.expiryAt": "Prochaine expiration de crédits {time}",
+        "reason.expiryMonth": "{value} expire sous 30 jours",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "Connecteur MiniMax Code non installé (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "Session MiniMax Code expirée — rouvrez l’application de bureau pour vous reconnecter",
         "reason.noAccount": "Aucun compte renvoyé",
         "reason.noConnection": "Service de connexion de l’hôte indisponible",
         "reason.notRead": "Non lu",
@@ -1477,6 +1525,7 @@ window.__ModuleLoader__.load({
       },
       ar: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (دولي)",
         "goReset.in": "إعادة الضبط خلال {countdown}",
@@ -1582,6 +1631,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · حسابات الأعضاء المتاحة: {n}",
         "plugin.doubao": "موصل Doubao",
         "plugin.freeModel": "حزمة قنوات النماذج المجانية",
+        "plugin.minimaxCode": "موصل MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "موصل Qoder",
         "plugin.qwenwork": "موصل Qwen Work",
@@ -1593,7 +1643,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "الأرصدة غير متاحة",
         "reason.doubaoMissing": "موصل Doubao غير مثبَّت (dsh-connect-doubao)",
         "reason.exhausted": "نفدت الحصة المتاحة",
+        "reason.expiryAt": "انتهاء الأرصدة التالية {time}",
+        "reason.expiryMonth": "{value} تنتهي خلال 30 يومًا",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "موصل MiniMax Code غير مثبَّت (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "انتهت جلسة MiniMax Code — أعد فتح تطبيق سطح المكتب لتسجيل الدخول",
         "reason.noAccount": "لم يُرجَع أي حساب",
         "reason.noConnection": "خدمة اتصال المضيف غير متاحة",
         "reason.notRead": "لم تُقرأ",
@@ -1652,6 +1706,7 @@ window.__ModuleLoader__.load({
       },
       bn: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (আন্তর্জাতিক)",
         "goReset.in": "{countdown} পরে রিসেট",
@@ -1757,6 +1812,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · খোলা সদস্য অ্যাকাউন্ট: {n}",
         "plugin.doubao": "Doubao কানেক্টর",
         "plugin.freeModel": "ফ্রি-মডেল চ্যানেল প্যাক",
+        "plugin.minimaxCode": "MiniMax Code কানেক্টর",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder কানেক্টর",
         "plugin.qwenwork": "Qwen Work কানেক্টর",
@@ -1768,7 +1824,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "ক্রেডিট অনুপলব্ধ",
         "reason.doubaoMissing": "Doubao কানেক্টর ইনস্টল নেই (dsh-connect-doubao)",
         "reason.exhausted": "উপলব্ধ কোটা শেষ",
+        "reason.expiryAt": "পরবর্তী ক্রেডিট মেয়াদ শেষ {time}",
+        "reason.expiryMonth": "৩০ দিনে {value} মেয়াদ শেষ",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "MiniMax Code কানেক্টর ইনস্টল নেই (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "MiniMax Code সাইন-ইন মেয়াদোত্তীর্ণ — ডেস্কটপ অ্যাপ আবার খুলে সাইন ইন করুন",
         "reason.noAccount": "কোনো অ্যাকাউন্ট ফেরত আসেনি",
         "reason.noConnection": "হোস্ট কানেকশন সার্ভিস অনুপলব্ধ",
         "reason.notRead": "পড়া হয়নি",
@@ -1827,6 +1887,7 @@ window.__ModuleLoader__.load({
       },
       pt: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work Internacional",
         "goReset.in": "Reinicia em {countdown}",
@@ -1932,6 +1993,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · contas de membro abertas: {n}",
         "plugin.doubao": "Conector Doubao",
         "plugin.freeModel": "Pacote de canais de modelos gratuitos",
+        "plugin.minimaxCode": "Conector MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Conector Qoder",
         "plugin.qwenwork": "Conector Qwen Work",
@@ -1943,7 +2005,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "Créditos indisponíveis",
         "reason.doubaoMissing": "Conector Doubao não instalado (dsh-connect-doubao)",
         "reason.exhausted": "Cota disponível esgotada",
+        "reason.expiryAt": "Próxima expiração de créditos {time}",
+        "reason.expiryMonth": "{value} expira em 30 dias",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "Conector MiniMax Code não instalado (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "Sessão do MiniMax Code expirou — reabra o app de desktop para entrar novamente",
         "reason.noAccount": "Nenhuma conta retornada",
         "reason.noConnection": "Serviço de conexão do host indisponível",
         "reason.notRead": "Não lido",
@@ -2002,6 +2068,7 @@ window.__ModuleLoader__.load({
       },
       ur: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (بین الاقوامی)",
         "goReset.in": "{countdown} میں ری سیٹ",
@@ -2107,6 +2174,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · کھلے ممبر اکاؤنٹس: {n}",
         "plugin.doubao": "Doubao کنیکٹر",
         "plugin.freeModel": "مفت ماڈل چینل پیک",
+        "plugin.minimaxCode": "MiniMax Code کنیکٹر",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder کنیکٹر",
         "plugin.qwenwork": "Qwen Work کنیکٹر",
@@ -2118,7 +2186,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "کریڈٹس دستیاب نہیں",
         "reason.doubaoMissing": "Doubao کنیکٹر انسٹال نہیں (dsh-connect-doubao)",
         "reason.exhausted": "دستیاب کوٹہ ختم",
+        "reason.expiryAt": "اگلے کریڈٹس کی میعاد {time}",
+        "reason.expiryMonth": "30 دن میں {value} میعاد ختم",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "MiniMax Code کنیکٹر انسٹال نہیں (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "MiniMax Code سائن اِن کی میعاد ختم — ڈیسک ٹاپ ایپ دوبارہ کھول کر سائن اِن کریں",
         "reason.noAccount": "کوئی اکاؤنٹ واپس نہیں آیا",
         "reason.noConnection": "ہوسٹ کنکشن سروس دستیاب نہیں",
         "reason.notRead": "نہیں پڑھا",
@@ -2177,6 +2249,7 @@ window.__ModuleLoader__.load({
       },
       id: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (Internasional)",
         "goReset.in": "Reset dalam {countdown}",
@@ -2282,6 +2355,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · akun anggota tersedia: {n}",
         "plugin.doubao": "Konektor Doubao",
         "plugin.freeModel": "Paket kanal model gratis",
+        "plugin.minimaxCode": "Konektor MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Konektor Qoder",
         "plugin.qwenwork": "Konektor Qwen Work",
@@ -2293,7 +2367,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "Kredit tidak tersedia",
         "reason.doubaoMissing": "Konektor Doubao belum terpasang (dsh-connect-doubao)",
         "reason.exhausted": "Kuota tersedia habis",
+        "reason.expiryAt": "Kredit berikutnya kedaluwarsa {time}",
+        "reason.expiryMonth": "{value} kedaluwarsa dalam 30 hari",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "Konektor MiniMax Code belum terpasang (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "Sesi MiniMax Code kedaluwarsa — buka lagi aplikasi desktop untuk masuk",
         "reason.noAccount": "Tidak ada akun yang dikembalikan",
         "reason.noConnection": "Layanan koneksi host tidak tersedia",
         "reason.notRead": "Belum dibaca",
@@ -2352,6 +2430,7 @@ window.__ModuleLoader__.load({
       },
       de: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
         "goReset.in": "Zurücksetzen in {countdown}",
@@ -2457,6 +2536,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · offene Mitgliedskonten: {n}",
         "plugin.doubao": "Doubao-Connector",
         "plugin.freeModel": "Paket für Kanäle mit kostenlosen Modellen",
+        "plugin.minimaxCode": "MiniMax Code-Connector",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder-Connector",
         "plugin.qwenwork": "Qwen Work Connector",
@@ -2468,7 +2548,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "Guthaben nicht verfügbar",
         "reason.doubaoMissing": "Doubao-Connector nicht installiert (dsh-connect-doubao)",
         "reason.exhausted": "Verfügbares Kontingent erschöpft",
+        "reason.expiryAt": "Nächstes Guthaben verfällt {time}",
+        "reason.expiryMonth": "{value} verfällt innerhalb von 30 Tagen",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "MiniMax Code-Connector nicht installiert (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "MiniMax Code-Anmeldung abgelaufen – öffne die Desktop-App erneut und melde dich an",
         "reason.noAccount": "Kein Konto zurückgegeben",
         "reason.noConnection": "Verbindungsdienst des Hosts nicht verfügbar",
         "reason.notRead": "Nicht gelesen",
@@ -2527,6 +2611,7 @@ window.__ModuleLoader__.load({
       },
       tr: {
         "channel.doubao": "Doubao",
+        "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (Uluslararası)",
         "goReset.in": "{countdown} sonra sıfırlanır",
@@ -2632,6 +2717,7 @@ window.__ModuleLoader__.load({
         "panel.usableTitle": "{label} · açık üye hesap: {n}",
         "plugin.doubao": "Doubao bağlayıcısı",
         "plugin.freeModel": "Ücretsiz model kanal paketi",
+        "plugin.minimaxCode": "MiniMax Code bağlayıcısı",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder bağlayıcısı",
         "plugin.qwenwork": "Qwen Work bağlayıcısı",
@@ -2643,7 +2729,11 @@ window.__ModuleLoader__.load({
         "reason.creditsUnavailable": "Kredi kullanılamıyor",
         "reason.doubaoMissing": "Doubao bağlayıcısı kurulu değil (dsh-connect-doubao)",
         "reason.exhausted": "Kullanılabilir kota tükendi",
+        "reason.expiryAt": "Sonraki kredi bitişi {time}",
+        "reason.expiryMonth": "{value} 30 gün içinde bitiyor",
         "reason.http": "HTTP {status}",
+        "reason.minimaxCodeMissing": "MiniMax Code bağlayıcısı kurulu değil (dsh-connect-minimaxcode)",
+        "reason.minimaxCodeExpired": "MiniMax Code oturumu sona erdi — masaüstü uygulamasını yeniden açıp giriş yapın",
         "reason.noAccount": "Hesap dönmedi",
         "reason.noConnection": "Ana makine bağlantı hizmeti kullanılamıyor",
         "reason.notRead": "Okunmadı",
@@ -2703,21 +2793,21 @@ window.__ModuleLoader__.load({
     };
     /** 插件市场元数据（locale/*.json 由 tools/gen-locales.mjs 生成）。 */
     var I18N_META = {
-      zh: { title: "连接器积分总览", description: "在侧栏底部聚合 WorkBuddy、Trae、Qoder、豆包与免费模型渠道池的积分和临期积分，按渠道-账号分组显示；模型列表补促销胶囊与服务商积分，支持模型名关键词高亮、会话图片条和手机端界面精简，并向 dsh-pocket 提供 opencode-go 三窗口的只读额度字段。数据只读已登录连接器暴露的路由，不碰账号凭据。", detail: 'docs/DETAIL.md' },
-      en: { title: "Connector credits", description: "Aggregates credits and expiring credits from WorkBuddy, Trae, Qoder, Doubao and the free-model channel pool in a sidebar panel, grouped by channel and account; adds promo badges and provider credit totals to the model picker, keyword highlighting, a session image strip and mobile UI tweaks, and exposes read-only opencode-go quota windows for dsh-pocket. Reads only routes already exposed by logged-in connectors.", detail: 'docs/DETAIL.md' },
-      ja: { title: "コネクターのクレジット", description: "WorkBuddy、Trae、Qoder、Doubao と無料モデルチャネルプールのクレジットおよび失効間近のクレジットをサイドバーパネルに集約し、チャネルとアカウント別にグループ表示します。モデル選択画面にキャンペーンバッジとプロバイダー別クレジット合計を追加し、キーワードハイライト、セッション画像バー、モバイル UI の調整も行います。さらに dsh-pocket 向けに opencode-go の 3 つのクォータ枠を読み取り専用で公開します。読み取りはログイン済みコネクターが公開しているルートのみを使用します。", detail: 'docs/DETAIL.md' },
-      ko: { title: "커넥터 크레딧", description: "WorkBuddy, Trae, Qoder, Doubao 및 무료 모델 채널 풀의 크레딧과 만료 예정 크레딧을 사이드바 패널에 모아 채널·계정별로 그룹화합니다. 모델 선택기에 프로모션 배지와 제공자별 크레딧 합계를 더하고, 키워드 강조, 세션 이미지 바, 모바일 UI 조정을 제공하며, dsh-pocket용 opencode-go 할당량 구간을 읽기 전용으로 노출합니다. 로그인된 커넥터가 이미 노출한 라우트만 읽습니다.", detail: 'docs/DETAIL.md' },
-      ru: { title: "Кредиты коннекторов", description: "Собирает кредиты и истекающие кредиты из WorkBuddy, Trae, Qoder, Doubao и пула каналов бесплатных моделей в боковой панели, группируя по каналу и аккаунту; добавляет промо-бейджи и суммы кредитов провайдеров в выбор модели, подсветку ключевых слов, полосу изображений сессии и правки мобильного интерфейса, а также отдаёт dsh-pocket три окна квоты opencode-go только для чтения. Читает только маршруты, уже доступные авторизованным коннекторам.", detail: 'docs/DETAIL.md' },
-      hi: { title: "कनेक्टर क्रेडिट", description: "साइडबार पैनल में WorkBuddy, Trae, Qoder, Doubao और मुफ़्त मॉडल चैनल पूल से क्रेडिट और समाप्त होने वाले क्रेडिट चैनल-खाते के हिसाब से इकट्ठा करता है; मॉडल चयन में प्रोमो बैज और प्रोवाइडर क्रेडिट कुल जोड़ता है, साथ में कीवर्ड हाइलाइट, सत्र छवि पट्टी और मोबाइल UI सुधार देता है, तथा dsh-pocket के लिए opencode-go की तीन विंडो वाला केवल-पढ़ने योग्य कोटा देता है। डेटा सिर्फ़ पहले से लॉग-इन कनेक्टर की खुली रूट से पढ़ता है।", detail: 'docs/DETAIL.md' },
-      es: { title: "Créditos de conectores", description: "Agrega los créditos y los créditos que caducan de WorkBuddy, Trae, Qoder, Doubao y el conjunto de canales de modelos gratuitos en un panel lateral, agrupados por canal y cuenta; añade distintivos de promoción y totales de créditos por proveedor al selector de modelos, resaltado de palabras clave, una tira de imágenes de la sesión y ajustes de interfaz móvil, y expone ventanas de cuota de opencode-go de solo lectura para dsh-pocket. Solo lee rutas que los conectores con sesión iniciada ya exponen.", detail: 'docs/DETAIL.md' },
-      fr: { title: "Crédits des connecteurs", description: "Regroupe les crédits et les crédits expirant de WorkBuddy, Trae, Qoder, Doubao et du vivier de canaux de modèles gratuits dans un panneau latéral, groupés par canal et par compte ; ajoute des badges promo et les totaux de crédits par fournisseur au sélecteur de modèles, la coloration par mots-clés, une bande d’images de session et des ajustements d’interface mobile, et expose en lecture seule les fenêtres de quota opencode-go pour dsh-pocket. Lit uniquement les routes déjà exposées par les connecteurs connectés.", detail: 'docs/DETAIL.md' },
-      ar: { title: "أرصدة الموصلات", description: "يجمع الأرصدة والأرصدة القريبة من الانتهاء من WorkBuddy وTrae وQoder وDoubao ومجموعة قنوات النماذج المجانية في لوحة على الشريط الجانبي، مجمَّعة حسب القناة والحساب؛ ويضيف شارات العروض وإجماليات أرصدة المزوّدين إلى منتقي النماذج، وتلوين الكلمات المفتاحية، وشريط صور الجلسة، وتعديلات واجهة الهاتف، ويعرّض نوافذ حصة opencode-go للقراءة فقط لـ dsh-pocket. لا يقرأ إلا المسارات التي تعرّضها الموصلات المسجّل دخولها بالفعل.", detail: 'docs/DETAIL.md' },
-      bn: { title: "কানেক্টর ক্রেডিট", description: "সাইডবার প্যানেলে WorkBuddy, Trae, Qoder, Doubao ও ফ্রি-মডেল চ্যানেল পুলের ক্রেডিট এবং মেয়াদ শেষ হতে চলা ক্রেডিট চ্যানেল-অ্যাকাউন্ট অনুযায়ী গুছিয়ে দেখায়; মডেল নির্বাচনে প্রোমো ব্যাজ ও প্রোভাইডার ক্রেডিট মোট যোগ করে, সাথে কীওয়ার্ড হাইলাইট, সেশন ছবির স্ট্রিপ ও মোবাইল UI সমন্বয় দেয়, এবং dsh-pocket-এর জন্য opencode-go-র তিন উইন্ডোর রিড-অনলি কোটা দেয়। ডেটা শুধু আগে থেকেই লগ-ইন করা কানেক্টরের খোলা রুট থেকে পড়ে।", detail: 'docs/DETAIL.md' },
-      pt: { title: "Créditos dos conectores", description: "Agrega créditos e créditos a expirar de WorkBuddy, Trae, Qoder, Doubao e do conjunto de canais de modelos gratuitos em um painel lateral, agrupados por canal e conta; adiciona selos promocionais e totais de créditos por provedor ao seletor de modelos, destaque de palavras-chave, uma faixa de imagens da sessão e ajustes de interface mobile, e expõe janelas de cota do opencode-go somente leitura para o dsh-pocket. Lê apenas rotas já expostas por conectores com sessão iniciada.", detail: 'docs/DETAIL.md' },
-      ur: { title: "کنیکٹر کریڈٹس", description: "سائیڈبار پینل میں WorkBuddy، Trae، Qoder، Doubao اور مفت ماڈل چینل پول سے کریڈٹس اور میعاد ختم ہونے والے کریڈٹس چینل اور اکاؤنٹ کے حساب سے یکجا دکھاتا ہے؛ ماڈل چناؤ میں پرومو بیج اور پرووائیڈر کریڈٹس کا کل جوڑتا ہے، ساتھ میں کلیدی لفظ نمایاں کرنا، سیشن تصویر پٹی اور موبائل UI کی تطبیق دیتا ہے، اور dsh-pocket کے لیے opencode-go کی تین ونڈو والی صرف پڑھنے کی کوٹہ فراہم کرتا ہے۔ ڈیٹا صرف پہلے سے لاگ اِن کنیکٹرز کے کھلے روٹس سے پڑھتا ہے۔", detail: 'docs/DETAIL.md' },
-      id: { title: "Kredit konektor", description: "Menggabungkan kredit dan kredit yang segera habis dari WorkBuddy, Trae, Qoder, Doubao, dan kumpulan kanal model gratis di panel bilah sisi, dikelompokkan per kanal dan akun; menambahkan lencana promo dan total kredit penyedia ke pemilih model, penyorotan kata kunci, strip gambar sesi, dan penyesuaian UI ponsel, serta menyediakan jendela kuota opencode-go hanya-baca untuk dsh-pocket. Hanya membaca rute yang sudah diekspos oleh konektor yang sudah masuk.", detail: 'docs/DETAIL.md' },
-      de: { title: "Connector-Guthaben", description: "Fasst Guthaben und verfallendes Guthaben von WorkBuddy, Trae, Qoder, Doubao und dem Kanalpool für kostenlose Modelle in einem Seitenleisten-Panel zusammen, gruppiert nach Kanal und Konto; ergänzt Aktions-Badges und Anbieter-Guthaben-Summen in der Modellauswahl, Keyword-Hervorhebung, eine Sitzungsbildleiste und Anpassungen der mobilen Oberfläche und stellt schreibgeschützte opencode-go-Kontingentfenster für dsh-pocket bereit. Liest nur Routen, die bereits angemeldete Connectoren bereitstellen.", detail: 'docs/DETAIL.md' },
-      tr: { title: "Bağlayıcı kredileri", description: "WorkBuddy, Trae, Qoder, Doubao ve ücretsiz model kanal havuzundaki kredileri ve yakında bitecek kredileri kenar çubuğu panelinde kanal ve hesaba göre gruplayarak toplar; model seçiciye promosyon rozetleri ve sağlayıcı kredi toplamları, anahtar sözcük vurgulama, oturum görsel şeridi ve mobil arayüz düzeltmeleri ekler, dsh-pocket için opencode-go kota pencerelerini salt okunur olarak sunar. Yalnızca oturum açmış bağlayıcıların zaten sunduğu rotaları okur.", detail: 'docs/DETAIL.md' },
+      zh: { title: "连接器积分总览", description: "在侧栏底部聚合 WorkBuddy、Trae、Qoder、豆包、MiniMax Code 与免费模型渠道池的积分和临期积分，按渠道-账号分组显示；模型列表补促销胶囊与服务商积分，支持模型名关键词高亮、会话图片条和手机端界面精简，并向 dsh-pocket 提供 opencode-go 三窗口的只读额度字段。数据只读已登录连接器暴露的路由，不碰账号凭据。", detail: 'docs/DETAIL.md' },
+      en: { title: "Connector credits", description: "Aggregates credits and expiring credits from WorkBuddy, Trae, Qoder, Doubao, MiniMax Code and the free-model channel pool in a sidebar panel, grouped by channel and account; adds promo badges and provider credit totals to the model picker, keyword highlighting, a session image strip and mobile UI tweaks, and exposes read-only opencode-go quota windows for dsh-pocket. Reads only routes already exposed by logged-in connectors.", detail: 'docs/DETAIL.md' },
+      ja: { title: "コネクターのクレジット", description: "WorkBuddy、Trae、Qoder、Doubao、MiniMax Code と無料モデルチャネルプールのクレジットおよび失効間近のクレジットをサイドバーパネルに集約し、チャネルとアカウント別にグループ表示します。モデル選択画面にキャンペーンバッジとプロバイダー別クレジット合計を追加し、キーワードハイライト、セッション画像バー、モバイル UI の調整も行います。さらに dsh-pocket 向けに opencode-go の 3 つのクォータ枠を読み取り専用で公開します。読み取りはログイン済みコネクターが公開しているルートのみを使用します。", detail: 'docs/DETAIL.md' },
+      ko: { title: "커넥터 크레딧", description: "WorkBuddy, Trae, Qoder, Doubao, MiniMax Code 및 무료 모델 채널 풀의 크레딧과 만료 예정 크레딧을 사이드바 패널에 모아 채널·계정별로 그룹화합니다. 모델 선택기에 프로모션 배지와 제공자별 크레딧 합계를 더하고, 키워드 강조, 세션 이미지 바, 모바일 UI 조정을 제공하며, dsh-pocket용 opencode-go 할당량 구간을 읽기 전용으로 노출합니다. 로그인된 커넥터가 이미 노출한 라우트만 읽습니다.", detail: 'docs/DETAIL.md' },
+      ru: { title: "Кредиты коннекторов", description: "Собирает кредиты и истекающие кредиты из WorkBuddy, Trae, Qoder, Doubao, MiniMax Code и пула каналов бесплатных моделей в боковой панели, группируя по каналу и аккаунту; добавляет промо-бейджи и суммы кредитов провайдеров в выбор модели, подсветку ключевых слов, полосу изображений сессии и правки мобильного интерфейса, а также отдаёт dsh-pocket три окна квоты opencode-go только для чтения. Читает только маршруты, уже доступные авторизованным коннекторам.", detail: 'docs/DETAIL.md' },
+      hi: { title: "कनेक्टर क्रेडिट", description: "साइडबार पैनल में WorkBuddy, Trae, Qoder, Doubao, MiniMax Code और मुफ़्त मॉडल चैनल पूल से क्रेडिट और समाप्त होने वाले क्रेडिट चैनल-खाते के हिसाब से इकट्ठा करता है; मॉडल चयन में प्रोमो बैज और प्रोवाइडर क्रेडिट कुल जोड़ता है, साथ में कीवर्ड हाइलाइट, सत्र छवि पट्टी और मोबाइल UI सुधार देता है, तथा dsh-pocket के लिए opencode-go की तीन विंडो वाला केवल-पढ़ने योग्य कोटा देता है। डेटा सिर्फ़ पहले से लॉग-इन कनेक्टर की खुली रूट से पढ़ता है।", detail: 'docs/DETAIL.md' },
+      es: { title: "Créditos de conectores", description: "Agrega los créditos y los créditos que caducan de WorkBuddy, Trae, Qoder, Doubao, MiniMax Code y el conjunto de canales de modelos gratuitos en un panel lateral, agrupados por canal y cuenta; añade distintivos de promoción y totales de créditos por proveedor al selector de modelos, resaltado de palabras clave, una tira de imágenes de la sesión y ajustes de interfaz móvil, y expone ventanas de cuota de opencode-go de solo lectura para dsh-pocket. Solo lee rutas que los conectores con sesión iniciada ya exponen.", detail: 'docs/DETAIL.md' },
+      fr: { title: "Crédits des connecteurs", description: "Regroupe les crédits et les crédits expirant de WorkBuddy, Trae, Qoder, Doubao, MiniMax Code et du vivier de canaux de modèles gratuits dans un panneau latéral, groupés par canal et par compte ; ajoute des badges promo et les totaux de crédits par fournisseur au sélecteur de modèles, la coloration par mots-clés, une bande d’images de session et des ajustements d’interface mobile, et expose en lecture seule les fenêtres de quota opencode-go pour dsh-pocket. Lit uniquement les routes déjà exposées par les connecteurs connectés.", detail: 'docs/DETAIL.md' },
+      ar: { title: "أرصدة الموصلات", description: "يجمع الأرصدة والأرصدة القريبة من الانتهاء من WorkBuddy وTrae وQoder وDoubao وMiniMax Code ومجموعة قنوات النماذج المجانية في لوحة على الشريط الجانبي، مجمَّعة حسب القناة والحساب؛ ويضيف شارات العروض وإجماليات أرصدة المزوّدين إلى منتقي النماذج، وتلوين الكلمات المفتاحية، وشريط صور الجلسة، وتعديلات واجهة الهاتف، ويعرّض نوافذ حصة opencode-go للقراءة فقط لـ dsh-pocket. لا يقرأ إلا المسارات التي تعرّضها الموصلات المسجّل دخولها بالفعل.", detail: 'docs/DETAIL.md' },
+      bn: { title: "কানেক্টর ক্রেডিট", description: "সাইডবার প্যানেলে WorkBuddy, Trae, Qoder, Doubao, MiniMax Code ও ফ্রি-মডেল চ্যানেল পুলের ক্রেডিট এবং মেয়াদ শেষ হতে চলা ক্রেডিট চ্যানেল-অ্যাকাউন্ট অনুযায়ী গুছিয়ে দেখায়; মডেল নির্বাচনে প্রোমো ব্যাজ ও প্রোভাইডার ক্রেডিট মোট যোগ করে, সাথে কীওয়ার্ড হাইলাইট, সেশন ছবির স্ট্রিপ ও মোবাইল UI সমন্বয় দেয়, এবং dsh-pocket-এর জন্য opencode-go-র তিন উইন্ডোর রিড-অনলি কোটা দেয়। ডেটা শুধু আগে থেকেই লগ-ইন করা কানেক্টরের খোলা রুট থেকে পড়ে।", detail: 'docs/DETAIL.md' },
+      pt: { title: "Créditos dos conectores", description: "Agrega créditos e créditos a expirar de WorkBuddy, Trae, Qoder, Doubao, MiniMax Code e do conjunto de canais de modelos gratuitos em um painel lateral, agrupados por canal e conta; adiciona selos promocionais e totais de créditos por provedor ao seletor de modelos, destaque de palavras-chave, uma faixa de imagens da sessão e ajustes de interface mobile, e expõe janelas de cota do opencode-go somente leitura para o dsh-pocket. Lê apenas rotas já expostas por conectores com sessão iniciada.", detail: 'docs/DETAIL.md' },
+      ur: { title: "کنیکٹر کریڈٹس", description: "سائیڈبار پینل میں WorkBuddy، Trae، Qoder، Doubao، MiniMax Code اور مفت ماڈل چینل پول سے کریڈٹس اور میعاد ختم ہونے والے کریڈٹس چینل اور اکاؤنٹ کے حساب سے یکجا دکھاتا ہے؛ ماڈل چناؤ میں پرومو بیج اور پرووائیڈر کریڈٹس کا کل جوڑتا ہے، ساتھ میں کلیدی لفظ نمایاں کرنا، سیشن تصویر پٹی اور موبائل UI کی تطبیق دیتا ہے، اور dsh-pocket کے لیے opencode-go کی تین ونڈو والی صرف پڑھنے کی کوٹہ فراہم کرتا ہے۔ ڈیٹا صرف پہلے سے لاگ اِن کنیکٹرز کے کھلے روٹس سے پڑھتا ہے۔", detail: 'docs/DETAIL.md' },
+      id: { title: "Kredit konektor", description: "Menggabungkan kredit dan kredit yang segera habis dari WorkBuddy, Trae, Qoder, Doubao, MiniMax Code, dan kumpulan kanal model gratis di panel bilah sisi, dikelompokkan per kanal dan akun; menambahkan lencana promo dan total kredit penyedia ke pemilih model, penyorotan kata kunci, strip gambar sesi, dan penyesuaian UI ponsel, serta menyediakan jendela kuota opencode-go hanya-baca untuk dsh-pocket. Hanya membaca rute yang sudah diekspos oleh konektor yang sudah masuk.", detail: 'docs/DETAIL.md' },
+      de: { title: "Connector-Guthaben", description: "Fasst Guthaben und verfallendes Guthaben von WorkBuddy, Trae, Qoder, Doubao, MiniMax Code und dem Kanalpool für kostenlose Modelle in einem Seitenleisten-Panel zusammen, gruppiert nach Kanal und Konto; ergänzt Aktions-Badges und Anbieter-Guthaben-Summen in der Modellauswahl, Keyword-Hervorhebung, eine Sitzungsbildleiste und Anpassungen der mobilen Oberfläche und stellt schreibgeschützte opencode-go-Kontingentfenster für dsh-pocket bereit. Liest nur Routen, die bereits angemeldete Connectoren bereitstellen.", detail: 'docs/DETAIL.md' },
+      tr: { title: "Bağlayıcı kredileri", description: "WorkBuddy, Trae, Qoder, Doubao, MiniMax Code ve ücretsiz model kanal havuzundaki kredileri ve yakında bitecek kredileri kenar çubuğu panelinde kanal ve hesaba göre gruplayarak toplar; model seçiciye promosyon rozetleri ve sağlayıcı kredi toplamları, anahtar sözcük vurgulama, oturum görsel şeridi ve mobil arayüz düzeltmeleri ekler, dsh-pocket için opencode-go kota pencerelerini salt okunur olarak sunar. Yalnızca oturum açmış bağlayıcıların zaten sunduğu rotaları okur.", detail: 'docs/DETAIL.md' },
     };
 
     /** 把 DSH 的 locale id（可能带地区后缀）归一到插件支持的语言。 */
@@ -2789,6 +2879,7 @@ window.__ModuleLoader__.load({
       'dsh-connect-qoder': 'plugin.qoder',
       'dsh-connect-doubao': 'plugin.doubao',
       'dsh-qwenwork-connect': 'plugin.qwenwork',
+      'dsh-connect-minimaxcode': 'plugin.minimaxCode',
       'our-free-model': 'plugin.freeModel',
       'dsh-opencode-go': 'plugin.opencodeGo'
     };
@@ -4694,11 +4785,12 @@ window.__ModuleLoader__.load({
           title: providerCreditTitle(doubaoGroup.label || t('channel.doubao'), doubaoTotal)
         };
       }
-      // 千问办公：每个站点一个分组，provider id 直接来自插件的状态响应。
+      // 单账号连接器（千问办公每个站点一个分组、MiniMax Code 一个分组）：
+      // provider id 直接来自插件自己的状态响应，模型分组头按它挂徽标。
       // 读不到积分就整组不画，绝不画假 0。
       for (index = 0; index < groups.length; index += 1) {
         var qw = groups[index];
-        if (!qw || !qw.qwenwork || !qw.provider) continue;
+        if (!qw || !(qw.qwenwork || qw.minimaxCode) || !qw.provider) continue;
         var qwTotal = { credits: 0, expiringSoon: 0, accounts: [], known: 0 };
         var qwOk = false;
         for (var qwBlockIndex = 0; qwBlockIndex < (qw.blocks || []).length; qwBlockIndex += 1) {
@@ -4716,7 +4808,7 @@ window.__ModuleLoader__.load({
           credits: qwTotal.credits,
           expiringSoon: qwTotal.expiringSoon,
           accounts: qwTotal.accounts.length,
-          title: providerCreditTitle(qw.label || t('channel.qwenwork'), qwTotal)
+          title: providerCreditTitle(qw.label || qw.provider, qwTotal)
         };
       }
       // our-free-model 的渠道：分组 key 是 `ofm:<渠道>`，渠道 id 就是 provider id。
@@ -5312,6 +5404,111 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // ── MiniMax Code 连接器 ───────────────────────────────────────────────────
+    // dsh-connect-minimaxcode 自己维护账号余额：/status 里的 credits 就是桌面 App
+    // 上那张余额卡片，直接归一化即可：
+    //   total          剩余积分（免费 + 购买），作积分列
+    //   expiring       3 天内到期积分，作临期列 —— 桌面卡片把它标成「即将过期」
+    //   expiringSoon   30 天内到期积分，只进 tooltip
+    //   nextExpiryAtMs 最近一批到期时刻，只进 tooltip
+    //
+    // 临期列不能用 expiringSoon：MiniMax 的积分是每日发放、30 天后到期，账号余额
+    // 几乎全部落在 30 天窗口内（实测 15,400 全部命中），拿它当临期会让这一列永远
+    // 等于积分列，看着像「全部积分马上作废」。桌面卡片自己也是用 3 天的 expiring
+    // 表达「即将过期」，这里跟它保持一致，30 天的口径放 tooltip 里说清楚。
+    // 只读这条已暴露的路由：不碰凭据、不记日志、不新增端点。404 = 插件没装；
+    // state 不是 ok（未登录 / 凭据过期 / 上游读不到）时整组不画，绝不画假 0。
+    var MINIMAX_CODE_STATUS_URL = '/plugins/dsh-connect-minimaxcode/status';
+
+    async function readMiniMaxCode() {
+      var failure = function (reason, missing) {
+        return {
+          key: 'minimaxcode',
+          label: t('channel.minimaxCode'),
+          // 插件没装只提示安装，不当成「积分读取失败」。
+          missingPlugin: missing === true,
+          blocks: [{ ok: false, reason: reason, accounts: [] }]
+        };
+      };
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
+      try {
+        var response = await fetch(MINIMAX_CODE_STATUS_URL, {
+          headers: { accept: 'application/json' },
+          signal: controller ? controller.signal : undefined
+        });
+        if (response.status === 404) return failure(t('reason.minimaxCodeMissing'), true);
+        // 401 / 403：这条路由只认 loopback（手机经 dsh-pocket 从局域网地址进来时
+        // Host 不是 127.0.0.1，插件会拒绝）。那是连接器自己的策略，不是读数坏了，
+        // 也不是「插件没装」：静默隐藏这一组，别在面板上挂一条永远修不好的错误。
+        if (response.status === 401 || response.status === 403) {
+          return { key: 'minimaxcode', label: t('channel.minimaxCode'), blocks: [] };
+        }
+        if (!response.ok) return failure(t('reason.http', { status: response.status }));
+        var data = await response.json();
+        if (!data || typeof data !== 'object') return failure(t('reason.statusUnavailable'));
+        var credits = data.credits && typeof data.credits === 'object' ? data.credits : null;
+        // 没有 credits 文档 = 插件还没读到过余额（未登录 / 上游失败）。
+        if (!credits) {
+          var authState = typeof data.state === 'string' ? data.state : '';
+          return failure(authState === 'expired' ? t('reason.minimaxCodeExpired') : t('reason.signedOut'));
+        }
+        if (credits.state !== 'ok') {
+          var creditState = typeof credits.state === 'string' ? credits.state : '';
+          if (creditState === 'signed-out' || creditState === 'expired') return failure(t('reason.signedOut'));
+          return failure(t('reason.creditsUnavailable'));
+        }
+        var total = numberOrNull(credits.total);
+        if (total === null) return failure(t('reason.creditsUnavailable'));
+        // 临期列用连接器算好的 3 天值（见上面注释）。两个数都没给（账本读不到）
+        // 就留 null，让面板画「—」，别拿 0 冒充「没有要到期的积分」。
+        var expiringSoon = numberOrNull(credits.expiring);
+        if (expiringSoon === null) expiringSoon = numberOrNull(credits.expiringSoon);
+        var nowMs = Date.now();
+        var tips = [];
+        var monthExpiring = numberOrNull(credits.expiringSoon);
+        // 30 天口径和临期列不是同一个窗口：只有两者真的不同才补一句，免得同一
+        // 个数字在 tooltip 里重复一遍。
+        if (monthExpiring !== null && monthExpiring > 0 && monthExpiring !== expiringSoon) {
+          tips.push(t('reason.expiryMonth', { value: fmt(monthExpiring) }));
+        }
+        var nextExpiry = numberOrNull(credits.nextExpiryAtMs);
+        if (nextExpiry !== null && nextExpiry > nowMs) {
+          tips.push(t('reason.expiryAt', { time: untilText(nextExpiry, nowMs) }));
+        }
+        var tipExtra = tips.join(' · ');
+        var plan = data.plan && typeof data.plan === 'object' ? data.plan : null;
+        var tier = plan && plan.active === true && typeof plan.tier === 'string' ? plan.tier : '';
+        return {
+          key: 'minimaxcode',
+          label: t('channel.minimaxCode'),
+          tag: tier,
+          minimaxCode: true,
+          provider: 'minimaxcode',
+          blocks: [{
+            ok: true,
+            regionCode: '',
+            accounts: [{
+              name: t('panel.currentAccount'),
+              credits: total,
+              expiringSoon: expiringSoon,
+              current: true,
+              regionCode: '',
+              member: true,
+              limit: null,
+              tipExtra: tipExtra,
+              probeModelId: null
+            }]
+          }]
+        };
+      } catch (error) {
+        var timeout = error && error.name === 'AbortError';
+        return failure(timeout ? t('reason.timeout') : t('reason.unreadable'));
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
     function buildGroups(results, extraGroups) {
       var groups = [];
       for (var index = 0; index < SOURCES.length; index += 1) {
@@ -5430,6 +5627,7 @@ window.__ModuleLoader__.load({
         var freeModel = await readFreeModel();
         var doubao = await readDoubao();
         var qwenWork = await readQwenWork();
+        var miniMaxCode = await readMiniMaxCode();
         // 依赖插件没装：外层就把这一路摘掉，只记一条安装提示；不要把它当成
         // 「读取失败」，也不要让缺失的渠道在面板上显示成 0 或报错。
         var missing = [];
@@ -5440,13 +5638,14 @@ window.__ModuleLoader__.load({
         }
         if (freeModel.missingPlugin) addMissingPlugin(missing, 'our-free-model');
         if (doubao.missingPlugin) addMissingPlugin(missing, 'dsh-connect-doubao');
+        if (miniMaxCode.missingPlugin) addMissingPlugin(missing, 'dsh-connect-minimaxcode');
         for (var qwIndex = 0; qwIndex < qwenWork.length; qwIndex += 1) {
           if (qwenWork[qwIndex] && qwenWork[qwIndex].missingPlugin) {
             addMissingPlugin(missing, 'dsh-qwenwork-connect');
           }
         }
         var extras = [];
-        var extraGroups = freeModel.groups.concat([doubao], qwenWork);
+        var extraGroups = freeModel.groups.concat([doubao], qwenWork, [miniMaxCode]);
         for (var extraIndex = 0; extraIndex < extraGroups.length; extraIndex += 1) {
           var extra = extraGroups[extraIndex];
           if (extra && !extra.missingPlugin) extras.push(extra);

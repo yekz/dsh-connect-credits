@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **概要：** WorkBuddy / Trae / Qoder / Doubao / Qwen Work の各コネクタと `dsh-opencode-go` が持つクレジット、期限間近のクレジット、クォータを、折りたたみ式のサイドバーパネルに集約する DeepSeek Harness（DSH）プラグインです。読み取り専用で、認証情報の保存、ログインの自動化、認証不要エンドポイントの追加はいずれも行いません。インストールは `dsh plugin --profile web add dsh-connect-credits -w`。
+> **概要：** WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code の各コネクタと `dsh-opencode-go` が持つクレジット、期限間近のクレジット、クォータを、折りたたみ式のサイドバーパネルに集約する DeepSeek Harness（DSH）プラグインです。読み取り専用で、認証情報の保存、ログインの自動化、認証不要エンドポイントの追加はいずれも行いません。インストールは `dsh plugin --profile web add dsh-connect-credits -w`。
 
 > 卵はもう、いくつもの巣に散らばっています。それ自体はまだいい。つらいのは、あちこちのチャネルでたくさんのアカウント分を集めたせいで、期限切れに気づかないことのほうです 🧺
 >
-> 独立した DSH プラグインです。WorkBuddy、Trae、Qoder、Doubao、Qwen Work などの接続アカウントが持つクレジットと期限間近のクレジット、そして dsh-opencode-go の 5 時間 / 週次 / 月次という三つの枠をサイドバーに集め、一箇所で見渡せるようにします。
+> 独立した DSH プラグインです。WorkBuddy、Trae、Qoder、Doubao、Qwen Work、MiniMax Code などの接続アカウントが持つクレジットと期限間近のクレジット、そして dsh-opencode-go の 5 時間 / 週次 / 月次という三つの枠をサイドバーに集め、一箇所で見渡せるようにします。
 
 ## 主な機能
 
@@ -105,7 +105,7 @@ dsh-pocket-plugin と dsh-pocket-app の両方が入っていれば、クレジ�
 
 パッケージを一つ入れるだけで、サイドバーの下に折りたたみ式のクレジットパネルが増えます（畳むと一行のピル）。開けば、チャネル → アカウント → クレジット / 期限間近という順のグループ表示になります。
 
-- **データの出どころ**：WorkBuddy、Trae、Qoder、Doubao、Qwen Work のクレジット用ルート、`channel-pack` のチャネルプール残高、そして `dsh-opencode-go` の三窓クォータ（`rolling` / `weekly` / `monthly`）。
+- **データの出どころ**：WorkBuddy、Trae、Qoder、Doubao、Qwen Work、MiniMax Code のクレジット用ルート、`channel-pack` のチャネルプール残高、そして `dsh-opencode-go` の三窓クォータ（`rolling` / `weekly` / `monthly`）。
 - **クォータのフィールド**：`GET /plugins/dsh-connect-credits/quota` がアプリ向けに読み取り専用のクォータを返し、`window.__DCC_CREDITS__.goQuota` が同じ形のデータを同期します。読めないときはフィールドごと欠落し、受け側はその節を隠します。偽の 0 は描きません。
 - **設定の正**：キーワードハイライトの設定は `$DSH_HOME/dsh-connect-credits/keywords.json` にあり、全クライアントで一つを共有します。localStorage は端末ごとのキャッシュにすぎません。
 - **セッションの画像の帯**：セッションイベントの画像ブロックを読み、ホストの `session.attachment` 経由でバイト列を取得します。自前の HTTP ルートは開きません。`attachmentId` で重複を除き、上限は 30 枚。タスクリストと帯が重なるときは自動でせり上がって避けます。帯がクリックを受けるのはサムネイルの上だけで、それ以外の領域のタッチは下のセッションリストへ抜けます。
@@ -127,6 +127,7 @@ dsh-pocket-plugin と dsh-pocket-app の両方が入っていれば、クレジ�
 | `dsh-connect-qoder` | アカウントのクレジット | `GET /plugins/dsh-connect-qoder/usage`（`region=cn` または `global`） |
 | `dsh-connect-doubao` | 単一アカウントのクォータ | `GET /plugins/dsh-connect-doubao/quota`。`available` をクレジットとして、`resetsAt` をリセット通知として使う |
 | `dsh-qwenwork-connect` | 中国版 / 海外版の二サイトのクレジット | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`。`remaining` をクレジット、`nickname`/`account` をアカウント名に使う |
+| `dsh-connect-minimaxcode` | MiniMax Code の単一アカウント残高 | `GET /plugins/dsh-connect-minimaxcode/status`。`credits.total` をクレジット、`expiring`（3 日以内）を期限間近、30 日口径と `nextExpiryAtMs` を期限のヒントに使う |
 | `dsh-opencode-go` | 三つの窓の循環クォータ | `rolling` / `weekly` / `monthly` だけを読み、クレジットプールとは合算しない。一つでも欠けたらブロックごと描かない |
 | `our-free-model` | 無料モデルのチャネル | `channel-pack` RPC 経由でチャネルプール残高を読み、`ofm:<id>` 単位でグループ化する |
 

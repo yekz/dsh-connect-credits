@@ -15,6 +15,7 @@ Web 半边的状态路由（Host 侧已缓存并计算好）：
 | Qoder | `GET /plugins/dsh-connect-qoder/usage?region=cn|global` |
 | 豆包 | `GET /plugins/dsh-connect-doubao/quota` |
 | 千问办公 | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl` |
+| MiniMax Code | `GET /plugins/dsh-connect-minimaxcode/status` |
 
 逐账号的权威字段是 `pool.accounts[]`：
 
@@ -63,6 +64,37 @@ tooltip，不挂 `account.limit`——否则顶部合计会凭空多出「限流
 按这两个 id 挂积分徽标。404（插件没装或站点未启用）只提示安装，不当成读取失败；
 HTTP 失败 / 超时 / 字段异常都返回 `ok:false` 的 block，静默隐藏。回归用例：
 `test/qwenwork-credits.test.js`。
+
+### MiniMax Code（单账号余额卡片）
+
+`dsh-connect-minimaxcode` 把桌面 App 的余额卡片算好后放在只读状态路由
+`GET /plugins/dsh-connect-minimaxcode/status` 里（该路由只接受 loopback 调用）。
+余额在 `credits` 字段中：
+
+- `credits.total`：剩余积分（免费 + 购买），作积分列。非数字就整组不画，不画假 0。
+- `credits.expiring`：**3 天内**到期积分，作临期列。桌面卡片把它标成「即将过期」，
+  这里跟它对齐。
+- `credits.expiringSoon`：30 天内到期积分，只进账号行 tooltip，不占列。
+- `credits.nextExpiryAtMs`：最近一批到期时刻，只进账号行 tooltip。
+- 两个临期字段都没给（账本读不到）时留 `null`（面板画「—」），不拿 0 冒充
+  「没有要到期的积分」。
+- 401 / 403：这条路由只认 loopback。手机经 dsh-pocket 从局域网地址进来时 Host 不是
+  `127.0.0.1`，连接器会拒绝——那是它自己的策略，不是读数坏了，也不是插件没装：
+  整组静默隐藏，不在面板上挂一条永远修不好的错误。
+- `credits.state`：只有 `ok` 才画。`signed-out` / `expired` 写「未登录」，其余
+  （`unavailable`）写「积分不可用」；连 `credits` 文档都没有时按 `state` 区分
+  过期与未登录。
+- `plan.tier`：套餐名，作分组标签。
+
+**为什么临期列不用 30 天的 `expiringSoon`：** MiniMax 的积分是每日发放、30 天后到期，
+账号余额几乎全部落在 30 天窗口内（本机实测 15,400 积分全部命中），拿它当临期会让
+「临期」永远等于「积分」，看起来像所有积分马上作废。3 天窗口才对应「马上要损失」的
+那部分（同一次实测里是 1,200），和桌面 App 自己标「即将过期」的口径一致。
+
+数据由 `readMiniMaxCode()` 归一化成一个 group（`minimaxcode`），`provider` 取插件
+自己注册的 `minimaxcode`，模型分组头按这个 id 挂积分徽标。404（插件没装）只提示
+安装，不当成读取失败；HTTP 失败 / 超时 / 字段异常都返回 `ok:false` 的 block，
+静默隐藏。回归用例：`test/minimaxcode-credits.test.js`。
 
 ### dsh-opencode-go（三窗口循环额度）
 

@@ -33,11 +33,11 @@
   <a href="https://awesome-dsh-plugin.com/p/yekz/dsh-connect-credits/"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
 </p>
 
-> **Özet:** WorkBuddy / Trae / Qoder / Doubao / Qwen Work bağlayıcılarından ve `dsh-opencode-go`'dan gelen kredi, süresi yaklaşan kredi ve kota bilgilerini daraltılabilir bir kenar çubuğu panelinde toplayan bir DeepSeek Harness (DSH) eklentisi. Salt okunur: kimlik bilgisi saklanmaz, oturum açma otomatikleştirilmez, kimlik doğrulaması istemeyen uç nokta eklenmez. Kurulum: `dsh plugin --profile web add dsh-connect-credits -w`.
+> **Özet:** WorkBuddy / Trae / Qoder / Doubao / Qwen Work / MiniMax Code bağlayıcılarından ve `dsh-opencode-go`'dan gelen kredi, süresi yaklaşan kredi ve kota bilgilerini daraltılabilir bir kenar çubuğu panelinde toplayan bir DeepSeek Harness (DSH) eklentisi. Salt okunur: kimlik bilgisi saklanmaz, oturum açma otomatikleştirilmez, kimlik doğrulaması istemeyen uç nokta eklenmez. Kurulum: `dsh plugin --profile web add dsh-connect-credits -w`.
 
 > Krediler birden çok yuvaya dağılmış, her yuvada da birden fazla hesap var. Asıl can sıkıcı olan bir şeyi kaçırmak değil; o kadar çok kanal ve hesap var ki süresi dolduğunda haberin bile olmuyor 🧺
 >
-> Bağımsız bir DSH eklentisi. WorkBuddy, Trae, Qoder, Doubao, Qwen Work gibi bağlayıcı hesaplarının kredilerini ve süresi yaklaşan kredilerini, `dsh-opencode-go`'nun 5 saatlik / haftalık / aylık üç penceresini tek yerde görebilmeniz için kenar çubuğunda toplar.
+> Bağımsız bir DSH eklentisi. WorkBuddy, Trae, Qoder, Doubao, Qwen Work, MiniMax Code gibi bağlayıcı hesaplarının kredilerini ve süresi yaklaşan kredilerini, `dsh-opencode-go`'nun 5 saatlik / haftalık / aylık üç penceresini tek yerde görebilmeniz için kenar çubuğunda toplar.
 
 ## Öne çıkanlar
 
@@ -105,7 +105,7 @@ Oturumda üretilen görseller giriş kutusunun üstünde küçük resim sırası
 
 Tek bir paket kurun, kenar çubuğunun altında daraltılabilir bir kredi paneli belirir (daraltıldığında tek satırlık kapsül). Açtığınızda kanal → hesap → kredi / süresi yaklaşan sırasıyla gruplanmış olarak görürsünüz.
 
-- **Veri kaynakları**: WorkBuddy, Trae, Qoder, Doubao, Qwen Work'ün kredi rotaları, `channel-pack` kanal havuzu bakiyesi ve `dsh-opencode-go`'nun üç pencereli kotası (`rolling` / `weekly` / `monthly`).
+- **Veri kaynakları**: WorkBuddy, Trae, Qoder, Doubao, Qwen Work, MiniMax Code kredi rotaları, `channel-pack` kanal havuzu bakiyesi ve `dsh-opencode-go`'nun üç pencereli kotası (`rolling` / `weekly` / `monthly`).
 - **Kota alanı**: `GET /plugins/dsh-connect-credits/quota` uygulamaya salt okunur kota verir; `window.__DCC_CREDITS__.goQuota` aynı biçimdeki veriyi eşitler. Okunamadığında alan tamamen eksik olur, tüketen taraf o bölümü gizler; sahte 0 çizilmez.
 - **Yapılandırmanın kaynağı**: anahtar sözcük vurgusu ayarları `$DSH_HOME/dsh-connect-credits/keywords.json` dosyasındadır ve tüm istemciler tek bir kopyayı paylaşır. localStorage yalnızca cihaz başına önbellektir.
 - **Oturum görsel şeridi**: oturum olaylarındaki görsel bloklarını okur, baytları ana makinenin `session.attachment`'ı üzerinden alır — kendi HTTP rotasını açmaz. `attachmentId` ile tekrarlar ayıklanır, üst sınır 30 görseldir. Görev listesiyle çakıştığında şerit kendiliğinden yukarı kayar. Şerit yalnızca küçük resimlerdeki tıklamaları alır; geri kalan alanda dokunma altındaki oturum listesine geçer.
@@ -127,6 +127,7 @@ Bu eklenti kendi başına veri üretmez ve ana makinenin arayüzünü çizmez. A
 | `dsh-connect-qoder` | Hesap kredileri | `GET /plugins/dsh-connect-qoder/usage` (`region=cn` veya `global`) |
 | `dsh-connect-doubao` | Tek hesap kotası | `GET /plugins/dsh-connect-doubao/quota`; `available` kredi sayılır, `resetsAt` sıfırlama ipucuna girer |
 | `dsh-qwenwork-connect` | Yurt içi / yurt dışı iki site kredisi | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`; `remaining` kredi sayılır, `nickname`/`account` hesap adı olur |
+| `dsh-connect-minimaxcode` | MiniMax Code tek hesap bakiyesi | `GET /plugins/dsh-connect-minimaxcode/status`; `credits.total` kredi, `expiring` (3 gün içinde) süresi yaklaşan kredi sayılır; 30 günlük değer ve `nextExpiryAtMs` bitiş ipucunu besler |
 | `dsh-opencode-go` | Üç pencereli dönen kota | Yalnızca `rolling` / `weekly` / `monthly` okunur, kredi havuzuna eklenmez; bir pencere eksikse blok hiç çizilmez |
 | `our-free-model` | Ücretsiz model kanalları | Kanal havuzu bakiyesini `channel-pack` RPC üzerinden okur, `ofm:<id>` bazında gruplar |
 
