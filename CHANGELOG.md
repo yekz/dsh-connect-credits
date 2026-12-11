@@ -4,8 +4,10 @@
 
 ## 2026-12-11
 
-- 15 语 README 页头新增 `i18n 15 languages`、`read-only zero credentials`、`🥚 expiry radar` 三个徽章，
+- 15 语 README 页头新增 `i18n 15 languages`、`read-only zero credentials`、`🥚 领鸡蛋党大喜` 三个徽章，
   按「构建与包信息 → 项目特性 → 收录站点」分组排序；各语言版本徽章块保持一致。
+- 页头 `🥚` 徽章文案由 `expiry radar` 改为 `领鸡蛋党大喜`，配色由 `orange` 改为与
+  `read-only zero credentials` 一致的 `brightgreen`；15 语 README 同步，`alt` 一并更新。
 
 ## 2026-12-10
 
