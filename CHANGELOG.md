@@ -5,6 +5,7 @@
 ## 2026-12-12
 
 - 15 语 README 页头徽章重排： licence / npm / i18n / ci 排在最前，其余徽章保持原序。
+- npm 下载量徽章移到 licence / npm version / i18n / ci 之后。
 
 ## 2026-12-11
 
