@@ -2,6 +2,10 @@
 
 > 本文件按 `git log` 的提交日期整理（仓库未打 tag），版本号以 `package.json` 与 npm 发布记录为准。
 
+## 2026-12-12
+
+- 15 语 README 页头徽章重排： licence / npm / i18n / ci 排在最前，其余徽章保持原序。
+
 ## 2026-12-11
 
 - 接入 `dsh-connect-minimaxcode`：读它的只读状态路由 `GET /plugins/dsh-connect-minimaxcode/status`，
