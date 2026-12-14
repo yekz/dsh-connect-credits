@@ -303,6 +303,24 @@ test('大图可左右翻：箭头 / ← → / 横向滑动，越界不动', () =
   assert.match(source, /dcc-imgview-nav dcc-imgview-next/)
 })
 
+test('点遮罩空白区切下一张（非关闭），末张不动；单张仍可点空白关闭', () => {
+  // 用户诉求：预览时点空白改为「直接切下一张」，不再关掉预览窗口。
+  // 空白既可能是 layer 自身，也可能是铺满它的 stage 空地（图周围留白落在 stage 上）。
+  assert.match(source, /function isBlankTarget\(target\)/)
+  assert.match(source, /return target === layer \|\| target === stage/)
+  // 空白点击走 stepViewer(1) → 下一张，并给「下一张」toast；不再 closeViewer。
+  assert.match(source, /if \(event && isBlankTarget\(event\.target\)\)[\s\S]{0,120}stepViewer\(1\)/)
+  assert.match(source, /stepViewer\(1\);\s*\n\s*showToast\(t\('image\.next'\)\)/)
+  // 单张图时没有下一张可切，维持原来的点空白关闭。
+  assert.match(source, /viewerItems\.length > 1[\s\S]{0,200}只有一张图时空白处没有/)
+  assert.match(source, /closeViewer\(\);\s*\n\s*\}\s*\n\s*\}/)
+  // 滑动产生的补发 click 必须被 viewerSwiped 吃掉，别点一下空白就翻两张。
+  assert.match(source, /if \(viewerSwiped\) \{ viewerSwiped = false; return; \}/)
+  // 光标从 zoom-out（关）改成 pointer（可点下一张）。
+  assert.match(source, /\.dcc-imgview\{[^}]*cursor:pointer/)
+  assert.match(source, /\.dcc-imgview-stage\{[^}]*cursor:pointer/)
+})
+
 test('插入输入框：把图当成一次拖放交给宿主，成功与否只看附件栏有没有多一张', () => {
   // 早先冒充「粘贴」是错的：宿主没有在 document 挂 paste 监听，粘贴走的是编辑器
   // 命令层，事件只有落在内容区才会被消费 —— 所以那条路在 Electron 下必然落空。

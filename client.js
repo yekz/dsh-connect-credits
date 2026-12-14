@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.14.4';
+    var BUILD = '1.14.5';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -3282,13 +3282,13 @@ window.__ModuleLoader__.load({
 
       // 点缩略图在页面内看大图。不用 window.open：Electron 里那个新窗口没有插件样式、
       // 还会把焦点从对话上抢走（用户反馈「点了没反应」多半是窗口开在别处/被拦了）。
-      '.dcc-imgview{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.72);cursor:zoom-out;touch-action:pan-y}',
+      '.dcc-imgview{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.72);cursor:pointer;touch-action:pan-y}',
       // 主图让出底部胶片条的高度，图再大也不会压到条子上。
       // data-ready 之前一律透明：宿主给的是 blob: 地址，赋值到解码完成之间会先画出
       // 一个破图占位（alt 文字/图标），闪一下很难看。
       // stage 必须有确定高度，否则图片的 max-height:100% 算成 0、整张图看不见。
       // 底部留出胶片条的高度，图再大也不会被条子压住。
-      '.dcc-imgview-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;min-height:0;padding-bottom:120px;box-sizing:border-box}',
+      '.dcc-imgview-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;min-height:0;padding-bottom:120px;box-sizing:border-box;cursor:pointer}',
       '.dcc-imgview-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex:0 0 auto}',
       '.dcc-imgview-stage>img{flex:0 1 auto;min-height:0;max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none;opacity:0;transition:opacity .14s ease}',
       '.dcc-imgview>img[data-ready="true"], .dcc-imgview-stage>img[data-ready="true"]{opacity:1}',
@@ -8064,10 +8064,23 @@ window.__ModuleLoader__.load({
         });
         layer.addEventListener('pointercancel', function () { tracking = false; });
 
-        // 点遮罩空白处关；点图本身不动。
+        // 点遮罩空白处切到下一张；点图本身、按钮、小样都不动。
+        // 空白既可能是 layer 自身，也可能是铺满它的 stage 上的空地（图片周围的留白
+        // 落在 stage 上），两者都算空白。末张再点不动（与左右箭头/toast 一致，不回绕）。
+        function isBlankTarget(target) {
+          return target === layer || target === stage;
+        }
         layer.addEventListener('click', function (event) {
           if (viewerSwiped) { viewerSwiped = false; return; }
-          if (event && event.target === layer) closeViewer();
+          if (event && isBlankTarget(event.target)) {
+            if (viewerItems.length > 1) {
+              stepViewer(1);
+              showToast(t('image.next'));
+            } else {
+              // 只有一张图时空白处没有「下一张」可切，维持原来「点空白关闭」的手感。
+              closeViewer();
+            }
+          }
         });
 
         // 右键：自己出「复制 / 下载」菜单。大图和小样都接，小样右键先切到那张再出菜单。

@@ -770,7 +770,11 @@ body [data-mobile-nav="frame"] [data-phase] header { padding: 0 10px 0 !importan
 `window.open` —— Electron 里新窗口没有插件样式、还会把焦点抢走，用户看到的就是
 「点了没反应」。
 
-- 关闭：点遮罩空白、点右上角 ×、按 Esc。
+- 空白区点一下 = 切下一张（末张停住，不回绕），并闪一行「下一张」toast；不再关闭
+  预览。这里的「空白」包括遮罩层自身，也包括铺满它的 stage 上图片周围的留白——
+  两者都算点空白。只有一张图时没有下一张可切，仍按原来的「点空白关闭」处理。
+  stage 空地也吃到点击，所以 `.dcc-imgview` / `.dcc-imgview-stage` 的光标从
+  `zoom-out` 改成 `pointer`，提示这里可点。关闭改用右上角 × 或 Esc。
 - 翻页：底部 `n / 总数`；两侧箭头按钮、键盘 ← →、触摸横向滑动（位移 ≥48px 且横向
   大于纵向才算翻页）。滑完抬手浏览器会补一个 click，用 `viewerSwiped` 吃掉，
   否则一滑就把大图关了。
