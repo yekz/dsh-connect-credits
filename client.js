@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.14.6';
+    var BUILD = '1.14.7';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -3316,12 +3316,12 @@ window.__ModuleLoader__.load({
       '.dcc-imgview-insert{position:static;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 18px;border:0;border-radius:17px;background:transparent;color:#fff;font-family:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;transition:opacity .12s ease}',
       '.dcc-imgview-insert:hover{opacity:.8}',
       '.dcc-imgview-insert[disabled]{opacity:.4;cursor:default}',
-      // 左右翻页：和插入 / 关闭并排在图片下方，不再贴屏幕两侧边缘。
-      // dimension 跟操作行的按钮一致（34px 高），只把 ‹ › 字号放大一点当箭头使。
-      '.dcc-imgview-nav{position:static;display:inline-flex;align-items:center;justify-content:center;width:38px;height:34px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:17px;background:transparent;color:rgba(255,255,255,.92);font-family:inherit;font-size:20px;line-height:1;cursor:pointer;transition:background .12s ease}',
-      '.dcc-imgview-nav:hover{background:rgba(255,255,255,.10)}',
+      // 左右翻页：贴图片两侧、垂直居中；手机上留出拇指够得着的宽度。
+      '.dcc-imgview-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:64px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+      '.dcc-imgview-nav:hover{background:rgba(255,255,255,.26)}',
       '.dcc-imgview-nav[hidden]{display:none}',
-      '.dcc-imgview-prev,.dcc-imgview-next{}',
+      '.dcc-imgview-prev{left:10px}',
+      '.dcc-imgview-next{right:10px}',
       // 张数：贴在胶片条正上方居中，暗底上只做提示，不抢图的视觉。
       '.dcc-imgview-count{position:absolute;bottom:112px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.82);font-size:12px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.04em;pointer-events:none}',
       // 右键菜单：复制 / 下载。自己做，不用宿主菜单——Electron 默认右键菜单里
@@ -3333,7 +3333,7 @@ window.__ModuleLoader__.load({
       // 操作反馈：菜单收起后原地闪一行小字，不弹窗。
       '.dcc-imgtoast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483002;padding:7px 14px;border-radius:8px;background:rgba(28,28,30,.96);color:#fff;font-size:12px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .18s ease}',
       '.dcc-imgtoast[data-on="true"]{opacity:1}',
-      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:32px;height:30px;font-size:18px}.dcc-imgview img{max-height:calc(100% - 128px)}.dcc-imgview-strip{padding:12px 116px 14px 12px;gap:6px}.dcc-imgview-strip img{height:60px;min-width:28px;max-width:120px}.dcc-imgview-insert{right:10px;bottom:30px;height:30px;padding:0 12px;font-size:12px}.dcc-imgview-count{bottom:96px}}',
+      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}.dcc-imgview img{max-height:calc(100% - 128px)}.dcc-imgview-strip{padding:12px 116px 14px 12px;gap:6px}.dcc-imgview-strip img{height:60px;min-width:28px;max-width:120px}.dcc-imgview-insert{right:10px;bottom:30px;height:30px;padding:0 12px;font-size:12px}.dcc-imgview-count{bottom:96px}}',
       // 关键词高亮。不拆 DOM（拆 span 会破坏连接器的标签结构、也会让
       // display:contents 链上的文字失去盒子），只给外层节点打属性、由 CSS 上色。
       // 颜色下发给容器，连接器自己的促销标签用 !important 保住原色。
@@ -7981,24 +7981,24 @@ window.__ModuleLoader__.load({
           }
           layer.appendChild(strip);
         }
-        // 操作行放在图片下方：上一张/下一张、插入、关闭并排。
-        var actions = document.createElement('div');
-        actions.className = 'dcc-imgview-actions';
-        stage.appendChild(actions);
-        // 左右翻页按钮收进操作行，和「插入 / 关闭」做邻居：都在图片下方一排，
-        // 不再贴屏幕两侧（那样手指够不着，也和 App 自己的边缘手势打架）。
+        // 左右翻页按钮贴图片两侧、垂直居中：点图翻页是看图最直觉的位置，
+        // 操作行只留「插入 / 关闭」。
         var prev = document.createElement('button');
         prev.type = 'button';
         prev.className = 'dcc-imgview-nav dcc-imgview-prev';
         prev.setAttribute('aria-label', t('image.prev'));
         prev.textContent = '‹';
-        actions.appendChild(prev);
+        layer.appendChild(prev);
         var next = document.createElement('button');
         next.type = 'button';
         next.className = 'dcc-imgview-nav dcc-imgview-next';
         next.setAttribute('aria-label', t('image.next'));
         next.textContent = '›';
-        actions.appendChild(next);
+        layer.appendChild(next);
+        // 两个操作并排放在图片下方：插入是主操作（主题色），关闭低调跟在右边。
+        var actions = document.createElement('div');
+        actions.className = 'dcc-imgview-actions';
+        stage.appendChild(actions);
         // 把当前这张塞进输入框：当成用户拖进来的文件交给 composer（详见 insertIntoComposer）。
         var insert = document.createElement('button');
         insert.type = 'button';

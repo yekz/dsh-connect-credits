@@ -316,14 +316,15 @@ test('点遮罩空白区关闭预览：layer 与 stage 空地都算，图/按钮
   assert.match(source, /\.dcc-imgview-stage\{[^}]*cursor:zoom-out/)
 })
 
-test('左右翻页按钮收进图片下方操作行，和「插入 / 关闭」并排', () => {
-  // 不再贴屏幕两侧边缘（够不着、和 App 边缘手势打架），改成操作行里的普通按钮。
-  assert.match(source, /actions\.appendChild\(prev\)/)
-  assert.match(source, /actions\.appendChild\(next\)/)
-  assert.doesNotMatch(source, /layer\.appendChild\(prev\)/)
-  assert.doesNotMatch(source, /layer\.appendChild\(next\)/)
-  assert.match(source, /\.dcc-imgview-nav\{[^}]*position:static/)
-  assert.match(source, /\.dcc-imgview-nav\{[^}]*height:34px/)
+test('左右翻页按钮贴图片两侧、垂直居中', () => {
+  // 按钮挂在 layer 上（不在底部操作行），CSS 贴左右两边、垂直居中。
+  assert.match(source, /layer\.appendChild\(prev\)/)
+  assert.match(source, /layer\.appendChild\(next\)/)
+  assert.doesNotMatch(source, /actions\.appendChild\(prev\)/)
+  assert.doesNotMatch(source, /actions\.appendChild\(next\)/)
+  assert.match(source, /\.dcc-imgview-nav\{[^}]*position:absolute[^}]*top:50%/)
+  assert.match(source, /\.dcc-imgview-prev\{left:\d+px\}/)
+  assert.match(source, /\.dcc-imgview-next\{right:\d+px\}/)
 })
 
 test('插入输入框：把图当成一次拖放交给宿主，成功与否只看附件栏有没有多一张', () => {
