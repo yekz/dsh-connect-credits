@@ -130,6 +130,7 @@
 | `dsh-connect-doubao` | 单账号额度 | `GET /plugins/dsh-connect-doubao/quota`，`available` 当积分，`resetsAt` 进重置提示 |
 | `dsh-qwenwork-connect` | 国内/国际双站点积分 | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl`，`remaining` 当积分，`nickname`/`account` 作账号名 |
 | `dsh-connect-minimaxcode` | MiniMax Code 单账号余额 | `GET /plugins/dsh-connect-minimaxcode/status`，`credits.total` 当积分，`expiring`（3 天内）当临期，30 天口径与 `nextExpiryAtMs` 进提示 |
+| `dsh-qoder-connect` | Qoder Connect 国内/国际双变体积分 | `GET /plugins/dsh-qoder-connect/status`（国内）与 `/global/status`（国际），`credits.accounts[].remain` 当积分、`packageEndTime` 7 天内算临期；`credits.total` 是占用百分比不当积分；`unlimited` 画「不限量」不画 0 |
 | `dsh-opencode-go` | 三窗口循环额度 | 只读 `rolling` / `weekly` / `monthly`，与积分池不相加；缺一个窗口整块不画 |
 | `our-free-model` | 免费模型渠道 | 经 `channel-pack` RPC 读渠道池余额，按 `ofm:<id>` 分组 |
 

@@ -16,6 +16,16 @@ Web 半边的状态路由（Host 侧已缓存并计算好）：
 | 豆包 | `GET /plugins/dsh-connect-doubao/quota` |
 | 千问办公 | `GET /plugins/dsh-qwenwork-connect/status?site=cn\|intl` |
 | MiniMax Code | `GET /plugins/dsh-connect-minimaxcode/status` |
+| Qoder Connect | `GET /plugins/dsh-qoder-connect/status`（cn）与 `/global/status`（国际版） |
+
+三个 `usage` 连接器（WorkBuddy / Trae / Qoder）的轮询都带 `detail=fast`，
+读连接器暴露的「首屏文档」：只用本机已缓存的账号/积分，实测 4–17ms，
+且 `pool.accounts[]` 仍带 `credits` / `expiringSoon`。不带的完整 `/usage`
+在冷启动时要读上游（本机实测 10–20s），会撞上 `FETCH_TIMEOUT_MS=10s`
+被 abort，面板就偶发画成「读取超时」；同一路由缓存热了又恢复正常。
+首屏文档里缺的 `credits` / `expiringSoon` 仍由 `fillKnownCredits()` 走
+`/account-credits` 补齐（10 分钟缓存，手动刷新绕过）。回归用例：
+`test/usage-fast-route.test.js`。
 
 逐账号的权威字段是 `pool.accounts[]`：
 
@@ -95,6 +105,26 @@ HTTP 失败 / 超时 / 字段异常都返回 `ok:false` 的 block，静默隐藏
 自己注册的 `minimaxcode`，模型分组头按这个 id 挂积分徽标。404（插件没装）只提示
 安装，不当成读取失败；HTTP 失败 / 超时 / 字段异常都返回 `ok:false` 的 block，
 静默隐藏。回归用例：`test/minimaxcode-credits.test.js`。
+
+### dsh-qoder-connect（Qoder Connect 国内 / 国际双变体）
+
+`dsh-qoder-connect`（masknull 版，和上面的 `dsh-connect-qoder` 是两个不同插件、
+互不替代）把自己的只读状态路由暴露给 Web 半边：国内 `GET /plugins/dsh-qoder-connect/status`、
+国际 `GET /plugins/dsh-qoder-connect/global/status`。两条各自归一化成一个 group，
+`provider` 取插件注册的 `qoder` / `qoder-global`（模型分组头按这个 id 挂徽标）。
+只读已暴露路由，不碰凭据、不记日志。
+
+- `status` 必须 `signed-in`；否则整组不画。`creditsError` 表示上游读不到，同样不画假 0。
+- `credits.accounts[]`：每个资源包一行。`remain` 作积分，`packageEndTime` 落在
+  **7 天**窗口内的积分求和作临期（与 ofm 同口径）；`9999` 年占位（永不到期）和已过期的
+  都不计。临期是整组口径，写到每行账号行上。
+- `credits.total` 是**占用百分比**（0~100），不是积分，绝不当余额画。
+- `credits.unlimited === true`：个人额度无上限、`remain` 可能缺失，补一行「不限量」
+  （积分画「—」），不画 0。
+- 404 = 插件没装或该变体未启用，只提示安装，不当成读取失败；401 / 403 = 状态路由只认
+  loopback（手机经 dsh-pocket 从局域网进来 Host 不是 `127.0.0.1`，连接器拒绝），静默隐藏。
+
+数据由 `readQoderConnect()` 归一化。回归用例：`test/qoder-connect-credits.test.js`。
 
 ### dsh-opencode-go（三窗口循环额度）
 

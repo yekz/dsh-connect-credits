@@ -2,6 +2,18 @@
 
 > 本文件按 `git log` 的提交日期整理（仓库未打 tag），版本号以 `package.json` 与 npm 发布记录为准。
 
+## 2026-12-15
+
+- 接入 `dsh-qoder-connect`（masknull 版 Qoder 连接器，本机实际安装的那一版）：读国内
+  `/status` 与国际 `/global/status` 两条只读路由，`credits.accounts[].remain` 作积分、
+  `packageEndTime` 7 天内算临期，`credits.total`（占用百分比）不当积分，`unlimited` 画
+  「不限量」不画 0；旧的 `dsh-connect-qoder` 一路保持不动，两者并存。15 语补渠道/插件/
+  提示文案，回归用例 `test/qoder-connect-credits.test.js`。
+- 修复积分面板偶发「国内/国际 · 读取超时」：三个 `usage` 连接器改读 `detail=fast`
+  首屏文档（实测 4–17ms，含 `pool.accounts[]` 的积分/临期字段），不再让冷读上游的
+  10–20s 完整路由撞上 10s fetch 超时。缺字段仍走 `/account-credits` 补齐。
+  回归用例 `test/usage-fast-route.test.js`。
+
 ## 2026-12-14
 
 - 修复看图层点空白关不掉：stage 铺满遮罩层，点空白实际命中 stage，老代码只判 layer

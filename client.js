@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.14.7';
+    var BUILD = '1.14.8';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -80,6 +80,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "千问办公",
         "channel.qwenworkIntl": "千问办公国际版",
+        "channel.qoderConnect": "Qoder 连接器",
+        "channel.qoderConnectIntl": "Qoder 连接器国际版",
         "goReset.in": "{countdown} 重置",
         "goReset.now": "即将重置",
         "host.account": "账号",
@@ -186,6 +188,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "MiniMax Code 连接器",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder 连接器",
+        "plugin.qoderConnect": "Qoder 连接器（masknull）",
         "plugin.qwenwork": "千问办公连接器",
         "plugin.trae": "Trae 连接器",
         "plugin.workbuddy": "WorkBuddy 连接器",
@@ -200,6 +203,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "未安装 MiniMax Code 连接器（dsh-connect-minimaxcode）",
         "reason.minimaxCodeExpired": "MiniMax Code 登录已过期，请打开桌面 App 重新登录",
+        "reason.qoderConnectMissing": "未安装 Qoder 连接器（dsh-qoder-connect）",
+        "reason.qoderUnlimited": "不限量",
         "reason.noAccount": "未返回账号",
         "reason.noConnection": "宿主未提供连接服务",
         "reason.notRead": "未读取",
@@ -261,6 +266,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "Resets in {countdown}",
         "goReset.now": "Resetting soon",
         "host.account": "Account",
@@ -367,6 +374,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "MiniMax Code connector",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder connector",
+        "plugin.qoderConnect": "Qoder connector (masknull)",
         "plugin.qwenwork": "Qwen Work connector",
         "plugin.trae": "Trae connector",
         "plugin.workbuddy": "WorkBuddy connector",
@@ -381,6 +389,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "MiniMax Code connector not installed (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "MiniMax Code sign-in expired — reopen the desktop app to sign in again",
+        "reason.qoderConnectMissing": "Qoder connector not installed (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "Unlimited",
         "reason.noAccount": "No account returned",
         "reason.noConnection": "Host connection service unavailable",
         "reason.notRead": "Not read",
@@ -442,6 +452,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
+        "channel.qoderConnect": "Qoder コネクター",
+        "channel.qoderConnectIntl": "Qoder コネクター国際版",
         "goReset.in": "{countdown}後にリセット",
         "goReset.now": "まもなくリセット",
         "host.account": "アカウント",
@@ -548,6 +560,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "MiniMax Code コネクター",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder コネクター",
+        "plugin.qoderConnect": "Qoder コネクター（masknull）",
         "plugin.qwenwork": "Qwen Work コネクター",
         "plugin.trae": "Trae コネクター",
         "plugin.workbuddy": "WorkBuddy コネクター",
@@ -562,6 +575,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "MiniMax Code コネクター未インストール（dsh-connect-minimaxcode）",
         "reason.minimaxCodeExpired": "MiniMax Code のログインが期限切れです。デスクトップアプリを開き直して再ログインしてください",
+        "reason.qoderConnectMissing": "Qoder コネクター未インストール（dsh-qoder-connect）",
+        "reason.qoderUnlimited": "無制限",
         "reason.noAccount": "アカウントが返されない",
         "reason.noConnection": "ホストの接続サービスが利用不可",
         "reason.notRead": "未取得",
@@ -623,6 +638,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
+        "channel.qoderConnect": "Qoder 커넥터",
+        "channel.qoderConnectIntl": "Qoder 커넥터 국제판",
         "goReset.in": "{countdown} 후 재설정",
         "goReset.now": "곧 재설정",
         "host.account": "계정",
@@ -729,6 +746,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "MiniMax Code 커넥터",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder 커넥터",
+        "plugin.qoderConnect": "Qoder 커넥터 (masknull)",
         "plugin.qwenwork": "Qwen Work 커넥터",
         "plugin.trae": "Trae 커넥터",
         "plugin.workbuddy": "WorkBuddy 커넥터",
@@ -743,6 +761,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "MiniMax Code 커넥터 미설치 (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "MiniMax Code 로그인이 만료되었습니다. 데스크톱 앱을 다시 열어 로그인하세요",
+        "reason.qoderConnectMissing": "Qoder 커넥터 미설치 (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "무제한",
         "reason.noAccount": "반환된 계정 없음",
         "reason.noConnection": "호스트 연결 서비스 사용 불가",
         "reason.notRead": "읽지 않음",
@@ -804,6 +824,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "Сброс через {countdown}",
         "goReset.now": "Скоро сброс",
         "host.account": "Аккаунт",
@@ -910,6 +932,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "Коннектор MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Коннектор Qoder",
+        "plugin.qoderConnect": "Коннектор Qoder (masknull)",
         "plugin.qwenwork": "Коннектор Qwen Work",
         "plugin.trae": "Коннектор Trae",
         "plugin.workbuddy": "Коннектор WorkBuddy",
@@ -924,6 +947,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "Коннектор MiniMax Code не установлен (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "Вход в MiniMax Code истёк — откройте настольное приложение и войдите снова",
+        "reason.qoderConnectMissing": "Коннектор Qoder не установлен (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "Безлимит",
         "reason.noAccount": "Аккаунт не получен",
         "reason.noConnection": "Служба подключения хоста недоступна",
         "reason.notRead": "Не прочитано",
@@ -985,6 +1010,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (अंतर्राष्ट्रीय)",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "{countdown} में रीसेट",
         "goReset.now": "जल्द रीसेट",
         "host.account": "खाता",
@@ -1091,6 +1118,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "MiniMax Code कनेक्टर",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder कनेक्टर",
+        "plugin.qoderConnect": "Qoder कनेक्टर (masknull)",
         "plugin.qwenwork": "Qwen Work कनेक्टर",
         "plugin.trae": "Trae कनेक्टर",
         "plugin.workbuddy": "WorkBuddy कनेक्टर",
@@ -1105,6 +1133,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "MiniMax Code कनेक्टर इंस्टॉल नहीं (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "MiniMax Code साइन-इन समाप्त हो गया — डेस्कटॉप ऐप फिर से खोलकर साइन इन करें",
+        "reason.qoderConnectMissing": "Qoder कनेक्टर इंस्टॉल नहीं (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "असीमित",
         "reason.noAccount": "कोई खाता नहीं लौटा",
         "reason.noConnection": "होस्ट कनेक्शन सेवा अनुपलब्ध",
         "reason.notRead": "नहीं पढ़ा",
@@ -1166,6 +1196,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work Internacional",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "Se reinicia en {countdown}",
         "goReset.now": "Se reinicia pronto",
         "host.account": "Cuenta",
@@ -1272,6 +1304,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "Conector MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Conector Qoder",
+        "plugin.qoderConnect": "Conector Qoder (masknull)",
         "plugin.qwenwork": "Conector Qwen Work",
         "plugin.trae": "Conector Trae",
         "plugin.workbuddy": "Conector WorkBuddy",
@@ -1286,6 +1319,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "Conector MiniMax Code no instalado (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "La sesión de MiniMax Code caducó: vuelve a abrir la app de escritorio para iniciar sesión",
+        "reason.qoderConnectMissing": "Conector Qoder no instalado (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "Ilimitado",
         "reason.noAccount": "No se devolvió cuenta",
         "reason.noConnection": "Servicio de conexión del host no disponible",
         "reason.notRead": "Sin leer",
@@ -1347,6 +1382,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "Réinitialisation dans {countdown}",
         "goReset.now": "Réinitialisation imminente",
         "host.account": "Compte",
@@ -1453,6 +1490,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "Connecteur MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Connecteur Qoder",
+        "plugin.qoderConnect": "Connecteur Qoder (masknull)",
         "plugin.qwenwork": "Connecteur Qwen Work",
         "plugin.trae": "Connecteur Trae",
         "plugin.workbuddy": "Connecteur WorkBuddy",
@@ -1467,6 +1505,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "Connecteur MiniMax Code non installé (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "Session MiniMax Code expirée — rouvrez l’application de bureau pour vous reconnecter",
+        "reason.qoderConnectMissing": "Connecteur Qoder non installé (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "Illimité",
         "reason.noAccount": "Aucun compte renvoyé",
         "reason.noConnection": "Service de connexion de l’hôte indisponible",
         "reason.notRead": "Non lu",
@@ -1528,6 +1568,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (دولي)",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "إعادة الضبط خلال {countdown}",
         "goReset.now": "إعادة ضبط قريبًا",
         "host.account": "الحساب",
@@ -1634,6 +1676,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "موصل MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "موصل Qoder",
+        "plugin.qoderConnect": "موصل Qoder (masknull)",
         "plugin.qwenwork": "موصل Qwen Work",
         "plugin.trae": "موصل Trae",
         "plugin.workbuddy": "موصل WorkBuddy",
@@ -1648,6 +1691,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "موصل MiniMax Code غير مثبَّت (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "انتهت جلسة MiniMax Code — أعد فتح تطبيق سطح المكتب لتسجيل الدخول",
+        "reason.qoderConnectMissing": "موصل Qoder غير مثبَّت (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "غير محدود",
         "reason.noAccount": "لم يُرجَع أي حساب",
         "reason.noConnection": "خدمة اتصال المضيف غير متاحة",
         "reason.notRead": "لم تُقرأ",
@@ -1709,6 +1754,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (আন্তর্জাতিক)",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "{countdown} পরে রিসেট",
         "goReset.now": "শিগগির রিসেট",
         "host.account": "অ্যাকাউন্ট",
@@ -1815,6 +1862,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "MiniMax Code কানেক্টর",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder কানেক্টর",
+        "plugin.qoderConnect": "Qoder কানেক্টর (masknull)",
         "plugin.qwenwork": "Qwen Work কানেক্টর",
         "plugin.trae": "Trae কানেক্টর",
         "plugin.workbuddy": "WorkBuddy কানেক্টর",
@@ -1829,6 +1877,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "MiniMax Code কানেক্টর ইনস্টল নেই (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "MiniMax Code সাইন-ইন মেয়াদোত্তীর্ণ — ডেস্কটপ অ্যাপ আবার খুলে সাইন ইন করুন",
+        "reason.qoderConnectMissing": "Qoder কানেক্টর ইনস্টল নেই (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "সীমাহীন",
         "reason.noAccount": "কোনো অ্যাকাউন্ট ফেরত আসেনি",
         "reason.noConnection": "হোস্ট কানেকশন সার্ভিস অনুপলব্ধ",
         "reason.notRead": "পড়া হয়নি",
@@ -1890,6 +1940,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work Internacional",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "Reinicia em {countdown}",
         "goReset.now": "Reinicia em breve",
         "host.account": "Conta",
@@ -1996,6 +2048,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "Conector MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Conector Qoder",
+        "plugin.qoderConnect": "Conector Qoder (masknull)",
         "plugin.qwenwork": "Conector Qwen Work",
         "plugin.trae": "Conector Trae",
         "plugin.workbuddy": "Conector WorkBuddy",
@@ -2010,6 +2063,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "Conector MiniMax Code não instalado (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "Sessão do MiniMax Code expirou — reabra o app de desktop para entrar novamente",
+        "reason.qoderConnectMissing": "Conector Qoder não instalado (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "Ilimitado",
         "reason.noAccount": "Nenhuma conta retornada",
         "reason.noConnection": "Serviço de conexão do host indisponível",
         "reason.notRead": "Não lido",
@@ -2071,6 +2126,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (بین الاقوامی)",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "{countdown} میں ری سیٹ",
         "goReset.now": "جلد ری سیٹ",
         "host.account": "اکاؤنٹ",
@@ -2177,6 +2234,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "MiniMax Code کنیکٹر",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder کنیکٹر",
+        "plugin.qoderConnect": "Qoder کنیکٹر (masknull)",
         "plugin.qwenwork": "Qwen Work کنیکٹر",
         "plugin.trae": "Trae کنیکٹر",
         "plugin.workbuddy": "WorkBuddy کنیکٹر",
@@ -2191,6 +2249,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "MiniMax Code کنیکٹر انسٹال نہیں (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "MiniMax Code سائن اِن کی میعاد ختم — ڈیسک ٹاپ ایپ دوبارہ کھول کر سائن اِن کریں",
+        "reason.qoderConnectMissing": "Qoder کنیکٹر انسٹال نہیں (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "لامحدود",
         "reason.noAccount": "کوئی اکاؤنٹ واپس نہیں آیا",
         "reason.noConnection": "ہوسٹ کنکشن سروس دستیاب نہیں",
         "reason.notRead": "نہیں پڑھا",
@@ -2252,6 +2312,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (Internasional)",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "Reset dalam {countdown}",
         "goReset.now": "Segera reset",
         "host.account": "Akun",
@@ -2358,6 +2420,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "Konektor MiniMax Code",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Konektor Qoder",
+        "plugin.qoderConnect": "Konektor Qoder (masknull)",
         "plugin.qwenwork": "Konektor Qwen Work",
         "plugin.trae": "Konektor Trae",
         "plugin.workbuddy": "Konektor WorkBuddy",
@@ -2372,6 +2435,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "Konektor MiniMax Code belum terpasang (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "Sesi MiniMax Code kedaluwarsa — buka lagi aplikasi desktop untuk masuk",
+        "reason.qoderConnectMissing": "Konektor Qoder belum terpasang (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "Tanpa batas",
         "reason.noAccount": "Tidak ada akun yang dikembalikan",
         "reason.noConnection": "Layanan koneksi host tidak tersedia",
         "reason.notRead": "Belum dibaca",
@@ -2433,6 +2498,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work International",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "Zurücksetzen in {countdown}",
         "goReset.now": "Wird bald zurückgesetzt",
         "host.account": "Konto",
@@ -2539,6 +2606,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "MiniMax Code-Connector",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder-Connector",
+        "plugin.qoderConnect": "Qoder-Connector (masknull)",
         "plugin.qwenwork": "Qwen Work Connector",
         "plugin.trae": "Trae-Connector",
         "plugin.workbuddy": "WorkBuddy-Connector",
@@ -2553,6 +2621,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "MiniMax Code-Connector nicht installiert (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "MiniMax Code-Anmeldung abgelaufen – öffne die Desktop-App erneut und melde dich an",
+        "reason.qoderConnectMissing": "Qoder-Connector nicht installiert (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "Unbegrenzt",
         "reason.noAccount": "Kein Konto zurückgegeben",
         "reason.noConnection": "Verbindungsdienst des Hosts nicht verfügbar",
         "reason.notRead": "Nicht gelesen",
@@ -2614,6 +2684,8 @@ window.__ModuleLoader__.load({
         "channel.minimaxCode": "MiniMax Code",
         "channel.qwenwork": "Qwen Work",
         "channel.qwenworkIntl": "Qwen Work (Uluslararası)",
+        "channel.qoderConnect": "Qoder Connect",
+        "channel.qoderConnectIntl": "Qoder Connect Global",
         "goReset.in": "{countdown} sonra sıfırlanır",
         "goReset.now": "Sıfırlanmak üzere",
         "host.account": "Hesap",
@@ -2720,6 +2792,7 @@ window.__ModuleLoader__.load({
         "plugin.minimaxCode": "MiniMax Code bağlayıcısı",
         "plugin.opencodeGo": "OpenCode Go",
         "plugin.qoder": "Qoder bağlayıcısı",
+        "plugin.qoderConnect": "Qoder bağlayıcısı (masknull)",
         "plugin.qwenwork": "Qwen Work bağlayıcısı",
         "plugin.trae": "Trae bağlayıcısı",
         "plugin.workbuddy": "WorkBuddy bağlayıcısı",
@@ -2734,6 +2807,8 @@ window.__ModuleLoader__.load({
         "reason.http": "HTTP {status}",
         "reason.minimaxCodeMissing": "MiniMax Code bağlayıcısı kurulu değil (dsh-connect-minimaxcode)",
         "reason.minimaxCodeExpired": "MiniMax Code oturumu sona erdi — masaüstü uygulamasını yeniden açıp giriş yapın",
+        "reason.qoderConnectMissing": "Qoder bağlayıcısı kurulu değil (dsh-qoder-connect)",
+        "reason.qoderUnlimited": "Sınırsız",
         "reason.noAccount": "Hesap dönmedi",
         "reason.noConnection": "Ana makine bağlantı hizmeti kullanılamıyor",
         "reason.notRead": "Okunmadı",
@@ -2877,6 +2952,7 @@ window.__ModuleLoader__.load({
       'dsh-connect-workbuddy': 'plugin.workbuddy',
       'dsh-connect-trae': 'plugin.trae',
       'dsh-connect-qoder': 'plugin.qoder',
+      'dsh-qoder-connect': 'plugin.qoderConnect',
       'dsh-connect-doubao': 'plugin.doubao',
       'dsh-qwenwork-connect': 'plugin.qwenwork',
       'dsh-connect-minimaxcode': 'plugin.minimaxCode',
@@ -2953,6 +3029,15 @@ window.__ModuleLoader__.load({
       { site: 'intl', labelKey: 'channel.qwenworkIntl', provider: 'qwenwork-intl' }
     ];
     var QWENWORK_STATUS_URL = '/plugins/dsh-qwenwork-connect/status';
+
+    // dsh-qoder-connect（masknull 版，和上面的 dsh-connect-qoder 是两个不同插件）：
+    // 国内 / 国际两版各有自己的状态路由，浏览器侧 GET 即返回该变体当前 PAT 的额度。
+    // 只读已暴露路由；credits.accounts[] 每个资源包一行（remain/size/packageEndTime），
+    // credits.total 是「占用百分比」不是积分，不能直接当余额用。
+    var QODER_CONNECT_VARIANTS = [
+      { site: 'cn', labelKey: 'channel.qoderConnect', provider: 'qoder', path: '/plugins/dsh-qoder-connect/status' },
+      { site: 'global', labelKey: 'channel.qoderConnectIntl', provider: 'qoder-global', path: '/plugins/dsh-qoder-connect/global/status' }
+    ];
 
     // 视觉跟随宿主主题：优先用 claude 主题插件暴露的 --dsh-claude-* 令牌，
     // 没有该主题时自然回落到标准的 --dsw-alias-* 令牌。
@@ -5026,7 +5111,11 @@ window.__ModuleLoader__.load({
     }
 
     async function readSource(source, force) {
-      var url = '/plugins/' + source.entry + '/usage?region=' + encodeURIComponent(source.region);
+      // 走连接器的 detail=fast 首屏文档：只读本机已缓存的账号/积分，实测 4–17ms。
+      // 完整 /usage 冷读上游要 10–20s，会撞上 FETCH_TIMEOUT_MS=10s，把这一路画成
+      // 「读取超时」；同一路由缓存热了又快得起来，就是面板一会儿失败一会儿成功。
+      // 缺的 credits/expiringSoon 仍由 fillKnownCredits() 走 /account-credits 补齐。
+      var url = '/plugins/' + source.entry + '/usage?region=' + encodeURIComponent(source.region) + '&detail=fast';
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
       var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
       try {
@@ -5514,6 +5603,135 @@ window.__ModuleLoader__.load({
       }
     }
 
+    // ── dsh-qoder-connect（masknull 版 Qoder 连接器） ───────────────────────
+    // 与上面的 dsh-connect-qoder 并存、互不替代：这是本机实际安装的那一版，
+    // 读它自己的只读状态路由 cn=/status、global=/global/status。
+    // 返回文档（signed-in 时）：
+    //   credits.accounts[] = [{ packageName, remain, size, packageEndTime, ... }]
+    //     —— 每个资源包一行，remain 是剩余积分，packageEndTime 是到期时刻；
+    //   credits.total —— 占用百分比（0~100），不是积分，绝不当余额画；
+    //   credits.unlimited === true —— 个人额度不限量（total=0），remain 可能缺失；
+    // signed-out / creditsError = 没登录或上游读不到，整组不画，不画假 0。
+    // 临期列按 EXPIRING_WINDOW_MS（7 天）从 packageEndTime 算，与 ofmExpiring 同口径。
+    function qoderConnectAccountName(pack) {
+      if (!pack || typeof pack !== 'object') return t('panel.currentAccount');
+      var titles = pack.packageNameI18n;
+      var name = (titles && (titles[activeLocale()] || titles.zh || titles.en)) || pack.packageName;
+      return typeof name === 'string' && name.trim() !== '' ? name.trim() : (pack.packageCode || t('panel.currentAccount'));
+    }
+
+    function qoderConnectExpiring(credits) {
+      var rows = credits && Array.isArray(credits.accounts) ? credits.accounts : [];
+      var sum = 0;
+      var seen = false;
+      var nowMs = Date.now();
+      for (var index = 0; index < rows.length; index += 1) {
+        var pack = rows[index] || {};
+        var when = pack.packageEndTime || pack.expiresAt || pack.expireTime;
+        if (!when) continue;
+        var ms = Date.parse(String(when).replace(' ', 'T'));
+        if (isNaN(ms)) continue;
+        var left = ms - nowMs;
+        // 上游用 9999 年占位表示「永不到期」，别把它当临期。
+        if (left <= 0 || left > EXPIRING_WINDOW_MS) continue;
+        var remain = numberOrNull(pack.remain);
+        if (remain === null || remain <= 0) continue;
+        sum += remain;
+        seen = true;
+      }
+      return seen ? sum : null;
+    }
+
+    async function readQoderConnectVariant(variant) {
+      var failure = function (reason, missing) {
+        return {
+          key: 'qoderconnect:' + variant.site,
+          label: t(variant.labelKey),
+          missingPlugin: missing === true,
+          blocks: [{ ok: false, reason: reason, accounts: [] }]
+        };
+      };
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS) : null;
+      try {
+        var response = await fetch(variant.path, {
+          headers: { accept: 'application/json' },
+          signal: controller ? controller.signal : undefined
+        });
+        // 404 = 插件没装或该变体没启用：只提示安装，不当成积分读取失败。
+        if (response.status === 404) return failure(t('reason.qoderConnectMissing'), true);
+        // 401 / 403 = 这条状态路由只认 loopback（手机经 dsh-pocket 从局域网进来时
+        // Host 不是 127.0.0.1，插件拒绝）。那是连接器自己的策略，静默隐藏这一组。
+        if (response.status === 401 || response.status === 403) {
+          return { key: 'qoderconnect:' + variant.site, label: t(variant.labelKey), blocks: [] };
+        }
+        if (!response.ok) return failure(t('reason.http', { status: response.status }));
+        var data = await response.json();
+        if (!data || typeof data !== 'object') return failure(t('reason.statusUnavailable'));
+        if (data.status === 'signed-out' || data.creditsError) {
+          return failure(t('reason.signedOut'));
+        }
+        var credits = data.credits && typeof data.credits === 'object' ? data.credits : null;
+        var rows = credits && Array.isArray(credits.accounts) ? credits.accounts : [];
+        // 不限量：个人额度无上限，remain 可能缺失，画一行「不限量」而不是 0。
+        var unlimited = credits && credits.unlimited === true;
+        if (!unlimited && rows.length === 0) return failure(t('reason.creditsUnavailable'));
+        var accounts = [];
+        for (var index = 0; index < rows.length; index += 1) {
+          var pack = rows[index] || {};
+          var remain = numberOrNull(pack.remain);
+          if (!unlimited && remain === null) continue;
+          accounts.push({
+            name: qoderConnectAccountName(pack),
+            credits: remain,
+            expiringSoon: null,
+            current: accounts.length === 0,
+            regionCode: '',
+            member: true,
+            limit: null,
+            tipExtra: unlimited ? t('reason.qoderUnlimited') : '',
+            probeModelId: null
+          });
+        }
+        // 不限量但上游没给资源包行：补一行「不限量」，别让整组空着或画 0。
+        if (accounts.length === 0 && unlimited) {
+          accounts.push({
+            name: t('panel.currentAccount'),
+            credits: null,
+            expiringSoon: null,
+            current: true,
+            regionCode: '',
+            member: true,
+            limit: null,
+            tipExtra: t('reason.qoderUnlimited'),
+            probeModelId: null
+          });
+        }
+        if (accounts.length === 0) return failure(t('reason.creditsUnavailable'));
+        var expiring = qoderConnectExpiring(credits);
+        if (expiring !== null) {
+          for (var ai = 0; ai < accounts.length; ai += 1) {
+            accounts[ai].expiringSoon = expiring;
+          }
+        }
+        return {
+          key: 'qoderconnect:' + variant.site,
+          label: t(variant.labelKey),
+          provider: variant.provider,
+          blocks: [{ ok: true, regionCode: '', accounts: accounts }]
+        };
+      } catch (error) {
+        var timeout = error && error.name === 'AbortError';
+        return failure(timeout ? t('reason.timeout') : t('reason.unreadable'));
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    async function readQoderConnect() {
+      return Promise.all(QODER_CONNECT_VARIANTS.map(function (variant) { return readQoderConnectVariant(variant); }));
+    }
+
     function buildGroups(results, extraGroups) {
       var groups = [];
       for (var index = 0; index < SOURCES.length; index += 1) {
@@ -5633,6 +5851,7 @@ window.__ModuleLoader__.load({
         var doubao = await readDoubao();
         var qwenWork = await readQwenWork();
         var miniMaxCode = await readMiniMaxCode();
+        var qoderConnect = await readQoderConnect();
         // 依赖插件没装：外层就把这一路摘掉，只记一条安装提示；不要把它当成
         // 「读取失败」，也不要让缺失的渠道在面板上显示成 0 或报错。
         var missing = [];
@@ -5644,13 +5863,18 @@ window.__ModuleLoader__.load({
         if (freeModel.missingPlugin) addMissingPlugin(missing, 'our-free-model');
         if (doubao.missingPlugin) addMissingPlugin(missing, 'dsh-connect-doubao');
         if (miniMaxCode.missingPlugin) addMissingPlugin(missing, 'dsh-connect-minimaxcode');
+        for (var qcIndex = 0; qcIndex < qoderConnect.length; qcIndex += 1) {
+          if (qoderConnect[qcIndex] && qoderConnect[qcIndex].missingPlugin) {
+            addMissingPlugin(missing, 'dsh-qoder-connect');
+          }
+        }
         for (var qwIndex = 0; qwIndex < qwenWork.length; qwIndex += 1) {
           if (qwenWork[qwIndex] && qwenWork[qwIndex].missingPlugin) {
             addMissingPlugin(missing, 'dsh-qwenwork-connect');
           }
         }
         var extras = [];
-        var extraGroups = freeModel.groups.concat([doubao], qwenWork, [miniMaxCode]);
+        var extraGroups = freeModel.groups.concat([doubao], qwenWork, [miniMaxCode], qoderConnect);
         for (var extraIndex = 0; extraIndex < extraGroups.length; extraIndex += 1) {
           var extra = extraGroups[extraIndex];
           if (extra && !extra.missingPlugin) extras.push(extra);

@@ -151,7 +151,7 @@ test('plugin label 表覆盖 MiniMax Code 连接器', () => {
 test('refresh() 把 MiniMax Code 并进 extras 与 missingPlugins', () => {
   assert.match(source, /var miniMaxCode = await readMiniMaxCode\(\)/)
   assert.match(source, /if \(miniMaxCode\.missingPlugin\) addMissingPlugin\(missing, 'dsh-connect-minimaxcode'\)/)
-  assert.match(source, /freeModel\.groups\.concat\(\[doubao\], qwenWork, \[miniMaxCode\]\)/)
+  assert.match(source, /freeModel\.groups\.concat\(\[doubao\], qwenWork, \[miniMaxCode\](, qoderConnect)?\)/)
 })
 
 test('providerCredits 把 minimaxcode 分组映射成模型分组头徽标数据', () => {
