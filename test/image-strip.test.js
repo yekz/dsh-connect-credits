@@ -303,22 +303,27 @@ test('大图可左右翻：箭头 / ← → / 横向滑动，越界不动', () =
   assert.match(source, /dcc-imgview-nav dcc-imgview-next/)
 })
 
-test('点遮罩空白区切下一张（非关闭），末张不动；单张仍可点空白关闭', () => {
-  // 用户诉求：预览时点空白改为「直接切下一张」，不再关掉预览窗口。
-  // 空白既可能是 layer 自身，也可能是铺满它的 stage 空地（图周围留白落在 stage 上）。
+test('点遮罩空白区关闭预览：layer 与 stage 空地都算，图/按钮不关', () => {
+  // stage 铺满整层，点空白永远命中 stage；旧代码只判 layer，关闭于是失效，
+  // 用户实测「点空白关不掉」。两处都判才真正能关。
   assert.match(source, /function isBlankTarget\(target\)/)
   assert.match(source, /return target === layer \|\| target === stage/)
-  // 空白点击走 stepViewer(1) → 下一张，并给「下一张」toast；不再 closeViewer。
-  assert.match(source, /if \(event && isBlankTarget\(event\.target\)\)[\s\S]{0,120}stepViewer\(1\)/)
-  assert.match(source, /stepViewer\(1\);\s*\n\s*showToast\(t\('image\.next'\)\)/)
-  // 单张图时没有下一张可切，维持原来的点空白关闭。
-  assert.match(source, /viewerItems\.length > 1[\s\S]{0,200}只有一张图时空白处没有/)
-  assert.match(source, /closeViewer\(\);\s*\n\s*\}\s*\n\s*\}/)
-  // 滑动产生的补发 click 必须被 viewerSwiped 吃掉，别点一下空白就翻两张。
+  assert.match(source, /if \(event && isBlankTarget\(event\.target\)\) closeViewer\(\)/)
+  // 滑动补发的 click 必须被 viewerSwiped 吃掉，别滑完顺手就把大图关了。
   assert.match(source, /if \(viewerSwiped\) \{ viewerSwiped = false; return; \}/)
-  // 光标从 zoom-out（关）改成 pointer（可点下一张）。
-  assert.match(source, /\.dcc-imgview\{[^}]*cursor:pointer/)
-  assert.match(source, /\.dcc-imgview-stage\{[^}]*cursor:pointer/)
+  // 空白区光标保持 zoom-out（提示可关闭）。
+  assert.match(source, /\.dcc-imgview\{[^}]*cursor:zoom-out/)
+  assert.match(source, /\.dcc-imgview-stage\{[^}]*cursor:zoom-out/)
+})
+
+test('左右翻页按钮收进图片下方操作行，和「插入 / 关闭」并排', () => {
+  // 不再贴屏幕两侧边缘（够不着、和 App 边缘手势打架），改成操作行里的普通按钮。
+  assert.match(source, /actions\.appendChild\(prev\)/)
+  assert.match(source, /actions\.appendChild\(next\)/)
+  assert.doesNotMatch(source, /layer\.appendChild\(prev\)/)
+  assert.doesNotMatch(source, /layer\.appendChild\(next\)/)
+  assert.match(source, /\.dcc-imgview-nav\{[^}]*position:static/)
+  assert.match(source, /\.dcc-imgview-nav\{[^}]*height:34px/)
 })
 
 test('插入输入框：把图当成一次拖放交给宿主，成功与否只看附件栏有没有多一张', () => {

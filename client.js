@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.14.5';
+    var BUILD = '1.14.6';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -3282,13 +3282,13 @@ window.__ModuleLoader__.load({
 
       // 点缩略图在页面内看大图。不用 window.open：Electron 里那个新窗口没有插件样式、
       // 还会把焦点从对话上抢走（用户反馈「点了没反应」多半是窗口开在别处/被拦了）。
-      '.dcc-imgview{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.72);cursor:pointer;touch-action:pan-y}',
+      '.dcc-imgview{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.72);cursor:zoom-out;touch-action:pan-y}',
       // 主图让出底部胶片条的高度，图再大也不会压到条子上。
       // data-ready 之前一律透明：宿主给的是 blob: 地址，赋值到解码完成之间会先画出
       // 一个破图占位（alt 文字/图标），闪一下很难看。
       // stage 必须有确定高度，否则图片的 max-height:100% 算成 0、整张图看不见。
       // 底部留出胶片条的高度，图再大也不会被条子压住。
-      '.dcc-imgview-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;min-height:0;padding-bottom:120px;box-sizing:border-box;cursor:pointer}',
+      '.dcc-imgview-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;height:100%;min-height:0;padding-bottom:120px;box-sizing:border-box;cursor:zoom-out}',
       '.dcc-imgview-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex:0 0 auto}',
       '.dcc-imgview-stage>img{flex:0 1 auto;min-height:0;max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 24px 64px rgba(0,0,0,.45);cursor:default;-webkit-user-drag:none;user-select:none;opacity:0;transition:opacity .14s ease}',
       '.dcc-imgview>img[data-ready="true"], .dcc-imgview-stage>img[data-ready="true"]{opacity:1}',
@@ -3316,12 +3316,12 @@ window.__ModuleLoader__.load({
       '.dcc-imgview-insert{position:static;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 18px;border:0;border-radius:17px;background:transparent;color:#fff;font-family:inherit;font-size:13px;font-weight:700;line-height:1;cursor:pointer;white-space:nowrap;transition:opacity .12s ease}',
       '.dcc-imgview-insert:hover{opacity:.8}',
       '.dcc-imgview-insert[disabled]{opacity:.4;cursor:default}',
-      // 左右翻页：贴边的竖条按钮，手机上留出拇指够得着的宽度。
-      '.dcc-imgview-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:64px;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}',
-      '.dcc-imgview-nav:hover{background:rgba(255,255,255,.26)}',
+      // 左右翻页：和插入 / 关闭并排在图片下方，不再贴屏幕两侧边缘。
+      // dimension 跟操作行的按钮一致（34px 高），只把 ‹ › 字号放大一点当箭头使。
+      '.dcc-imgview-nav{position:static;display:inline-flex;align-items:center;justify-content:center;width:38px;height:34px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:17px;background:transparent;color:rgba(255,255,255,.92);font-family:inherit;font-size:20px;line-height:1;cursor:pointer;transition:background .12s ease}',
+      '.dcc-imgview-nav:hover{background:rgba(255,255,255,.10)}',
       '.dcc-imgview-nav[hidden]{display:none}',
-      '.dcc-imgview-prev{left:10px}',
-      '.dcc-imgview-next{right:10px}',
+      '.dcc-imgview-prev,.dcc-imgview-next{}',
       // 张数：贴在胶片条正上方居中，暗底上只做提示，不抢图的视觉。
       '.dcc-imgview-count{position:absolute;bottom:112px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.82);font-size:12px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.04em;pointer-events:none}',
       // 右键菜单：复制 / 下载。自己做，不用宿主菜单——Electron 默认右键菜单里
@@ -3333,7 +3333,7 @@ window.__ModuleLoader__.load({
       // 操作反馈：菜单收起后原地闪一行小字，不弹窗。
       '.dcc-imgtoast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483002;padding:7px 14px;border-radius:8px;background:rgba(28,28,30,.96);color:#fff;font-size:12px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .18s ease}',
       '.dcc-imgtoast[data-on="true"]{opacity:1}',
-      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:34px;height:56px;font-size:22px}.dcc-imgview img{max-height:calc(100% - 128px)}.dcc-imgview-strip{padding:12px 116px 14px 12px;gap:6px}.dcc-imgview-strip img{height:60px;min-width:28px;max-width:120px}.dcc-imgview-insert{right:10px;bottom:30px;height:30px;padding:0 12px;font-size:12px}.dcc-imgview-count{bottom:96px}}',
+      '@media (max-width:767px){.dcc-imgview{padding:12px}.dcc-imgview-nav{width:32px;height:30px;font-size:18px}.dcc-imgview img{max-height:calc(100% - 128px)}.dcc-imgview-strip{padding:12px 116px 14px 12px;gap:6px}.dcc-imgview-strip img{height:60px;min-width:28px;max-width:120px}.dcc-imgview-insert{right:10px;bottom:30px;height:30px;padding:0 12px;font-size:12px}.dcc-imgview-count{bottom:96px}}',
       // 关键词高亮。不拆 DOM（拆 span 会破坏连接器的标签结构、也会让
       // display:contents 链上的文字失去盒子），只给外层节点打属性、由 CSS 上色。
       // 颜色下发给容器，连接器自己的促销标签用 !important 保住原色。
@@ -7981,22 +7981,24 @@ window.__ModuleLoader__.load({
           }
           layer.appendChild(strip);
         }
+        // 操作行放在图片下方：上一张/下一张、插入、关闭并排。
+        var actions = document.createElement('div');
+        actions.className = 'dcc-imgview-actions';
+        stage.appendChild(actions);
+        // 左右翻页按钮收进操作行，和「插入 / 关闭」做邻居：都在图片下方一排，
+        // 不再贴屏幕两侧（那样手指够不着，也和 App 自己的边缘手势打架）。
         var prev = document.createElement('button');
         prev.type = 'button';
         prev.className = 'dcc-imgview-nav dcc-imgview-prev';
         prev.setAttribute('aria-label', t('image.prev'));
         prev.textContent = '‹';
-        layer.appendChild(prev);
+        actions.appendChild(prev);
         var next = document.createElement('button');
         next.type = 'button';
         next.className = 'dcc-imgview-nav dcc-imgview-next';
         next.setAttribute('aria-label', t('image.next'));
         next.textContent = '›';
-        layer.appendChild(next);
-        // 两个操作并排放在图片下方：插入是主操作（主题色），关闭低调跟在右边。
-        var actions = document.createElement('div');
-        actions.className = 'dcc-imgview-actions';
-        stage.appendChild(actions);
+        actions.appendChild(next);
         // 把当前这张塞进输入框：当成用户拖进来的文件交给 composer（详见 insertIntoComposer）。
         var insert = document.createElement('button');
         insert.type = 'button';
@@ -8064,23 +8066,16 @@ window.__ModuleLoader__.load({
         });
         layer.addEventListener('pointercancel', function () { tracking = false; });
 
-        // 点遮罩空白处切到下一张；点图本身、按钮、小样都不动。
+        // 点遮罩空白处关闭；点图本身、按钮、小样都不动。
         // 空白既可能是 layer 自身，也可能是铺满它的 stage 上的空地（图片周围的留白
-        // 落在 stage 上），两者都算空白。末张再点不动（与左右箭头/toast 一致，不回绕）。
+        // 落在 stage 上），两者都算空白 —— 旧代码只判 layer，而 stage 铺满整层，
+        // 点空白永远命中 stage，关闭于是失效，用户实测就是「点空白关不掉」。
         function isBlankTarget(target) {
           return target === layer || target === stage;
         }
         layer.addEventListener('click', function (event) {
           if (viewerSwiped) { viewerSwiped = false; return; }
-          if (event && isBlankTarget(event.target)) {
-            if (viewerItems.length > 1) {
-              stepViewer(1);
-              showToast(t('image.next'));
-            } else {
-              // 只有一张图时空白处没有「下一张」可切，维持原来「点空白关闭」的手感。
-              closeViewer();
-            }
-          }
+          if (event && isBlankTarget(event.target)) closeViewer();
         });
 
         // 右键：自己出「复制 / 下载」菜单。大图和小样都接，小样右键先切到那张再出菜单。
