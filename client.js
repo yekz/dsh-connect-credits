@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.14.3';
+    var BUILD = '1.14.4';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -8687,7 +8687,7 @@ window.__ModuleLoader__.load({
             });
             try {
               slots.inject('settings.notice', function () {
-                return slots.register({ name: 'settings.notice' }, function SettingsNoticeBridge(props) {
+                return slots.register({ name: 'settings.notice', priority: 100 }, function SettingsNoticeBridge(props) {
                   openDshSettings = props.openSettings || null;
                   return null;
                 });

@@ -111,6 +111,7 @@ test('settings.section 注册积分总览，且用 settings.notice 桥接打开�
   assert.match(source, /id: 'credits-overview'/)
   assert.match(source, /label: function \(\) \{ return t\('panel\.title'\); \}/)
   assert.match(source, /slots\.inject\('settings\.notice'/)
+  assert.match(source, /slots\.register\(\{ name: 'settings\.notice', priority: 100 \}, function SettingsNoticeBridge/)
   // 齿轮按钮改为打开 DSH 设置页对应 section
   assert.match(source, /openDshSettings\('credits-overview'\)/)
   // slots 通过 ctx.get 兜底拿到（未声明 inject 时 ctx.slots 会抛）

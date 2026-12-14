@@ -885,7 +885,7 @@ POST 给 Host，本机照旧先写 localStorage，所以 Host 不在/路由缺�
 
 开关状态存本机 `localStorage`（键 `dsh-connect-credits:features`），跨标签页走 `storage` 事件同步。
 面板齿轮打开 DSH 设置窗口的「积分总览」页签（`settings.section`），不再维护独立浮层窗口。
-桥接方式：注册隐藏的 `settings.notice` 组件拿到宿主下发的 `openSettings(sectionId)`。
+桥接方式：注册隐藏的 `settings.notice` 组件拿到宿主下发的 `openSettings(sectionId)`。该位置只显示一个组件，数值越小越优先。积分插件使用 `priority: 100`，让宿主账号提示（默认 0）优先显示。未拿到打开函数时，齿轮沿用设置按钮、账号菜单和快捷键的备用路径。
 注意 client 模块返回对象的 `inject` 必须与 `package.json` 的 `dsh.client.inject` 一致，写 `[]` 会覆盖宿主声明，导致 `ctx.slots` 抛「without inject」。
 
 设置页采用瑞士网格（编号分区 + 强对比标题）。00 概览含 dsh-pocket-app 引导条（图标 + 说明 + GitHub 链接）。
