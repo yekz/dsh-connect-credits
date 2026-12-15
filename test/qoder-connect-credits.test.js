@@ -32,9 +32,16 @@ const helpers =
   '  { site: "global", labelKey: "channel.qoderConnectIntl", provider: "qoder-global", path: "/plugins/dsh-qoder-connect/global/status" }\n' +
   '];\n'
 
+const groupsEnd = source.indexOf('var alive = true', endAt)
+assert.ok(groupsEnd > endAt, 'client.js 里找不到 buildGroups 结束位置')
+const groupHelpers =
+  sliceFn('sourceHasFreeModel', 'function countLimitFor') +
+  sliceFn('countLimitFor', 'function limitOfAccount')
+
 function makeHarness(fetchImpl) {
-  const body = source.slice(startAt, endAt) + helpers + 'return { readQoderConnect, readQoderConnectVariant, qoderConnectExpiring };'
-  return new Function('fetch', 'FETCH_TIMEOUT_MS', i18nPrelude() + body)(fetchImpl, 10000)
+  const body = source.slice(startAt, groupsEnd) + helpers + groupHelpers +
+    'return { readQoderConnect, readQoderConnectVariant, buildGroups };'
+  return new Function('fetch', 'FETCH_TIMEOUT_MS', 'SOURCES', i18nPrelude() + body)(fetchImpl, 10000, [])
 }
 
 function okResponse(data) {
@@ -74,22 +81,41 @@ test('credits.accounts[].remain 作积分；total 是占用百分比，绝不当
   assert.deepEqual(group.blocks[0].accounts.map((a) => a.credits), [1200.5, 300])
 })
 
-test('临期按 packageEndTime 的 7 天窗口算，9999 占位与过期的不算', () => {
+test('多个资源包的 7 天临期只计入各自行，分组和总计不重复', async () => {
   const now = Date.now()
-  const soon = new Date(now + 3 * 24 * 3600 * 1000).toISOString()
-  const later = new Date(now + 30 * 24 * 3600 * 1000).toISOString()
-  const past = new Date(now - 1000).toISOString()
-  const exp = api0 => api0
-  const api = makeHarness(() => Promise.resolve())
-  const sum = api.qoderConnectExpiring({
+  const day = 24 * 60 * 60 * 1000
+  const api = makeHarness(() => okResponse({ status: 'signed-in', credits: {
     accounts: [
-      { packageName: '3天后到期', remain: 120, packageEndTime: soon },
-      { packageName: '30天后到期', remain: 999, packageEndTime: later },
-      { packageName: '已过期', remain: 500, packageEndTime: past },
-      { packageName: '永不到期', remain: 888, packageEndTime: '9999-12-31 23:59:59' },
+      { packageName: '3天后到期', remain: 120, packageEndTime: new Date(now + 3 * day).toISOString() },
+      { packageName: '30天后到期', remain: 400, packageEndTime: new Date(now + 30 * day).toISOString() },
     ],
-  })
-  assert.equal(sum, 120)
+  } }))
+  const [group] = await api.readQoderConnect()
+  const { groups, totals } = api.buildGroups([], [group])
+  assert.equal(groups[0].expiringSoon, 120)
+  assert.equal(totals.expiringSoon, 120)
+  assert.equal(totals.hasExpiring, true)
+  assert.equal(totals.credits, 520)
+  assert.deepEqual(group.blocks[0].accounts.map((a) => a.expiringSoon), [120, null])
+})
+
+test('没有符合 7 天窗口的积分时，临期留空，不画假 0', async () => {
+  const now = Date.now()
+  const day = 24 * 60 * 60 * 1000
+  const api = makeHarness(() => okResponse({ status: 'signed-in', credits: {
+    accounts: [
+      { packageName: '30天后到期', remain: 400, packageEndTime: new Date(now + 30 * day).toISOString() },
+      { packageName: '已过期', remain: 500, packageEndTime: new Date(now - day).toISOString() },
+      { packageName: '永不到期', remain: 888, packageEndTime: '9999-12-31 23:59:59' },
+      { packageName: '未提供到期日', remain: 100 },
+      { packageName: '无剩余', remain: 0, packageEndTime: new Date(now + day).toISOString() },
+    ],
+  } }))
+  const [group] = await api.readQoderConnect()
+  const { groups, totals } = api.buildGroups([], [group])
+  assert.ok(group.blocks[0].accounts.every((a) => a.expiringSoon === null))
+  assert.equal(groups[0].hasExpiring, false)
+  assert.equal(totals.hasExpiring, false)
 })
 
 test('unlimited 画一行不限量，不画 0；signed-out 与缺 credits 整组不画', async () => {
@@ -100,6 +126,7 @@ test('unlimited 画一行不限量，不画 0；signed-out 与缺 credits 整组
   assert.equal(unGroup.blocks[0].ok, true)
   assert.equal(unGroup.blocks[0].accounts.length, 1)
   assert.equal(unGroup.blocks[0].accounts[0].credits, null)
+  assert.equal(unGroup.blocks[0].accounts[0].expiringSoon, null)
 
   const outApi = makeHarness(() => okResponse({ status: 'signed-out' }))
   const outGroup = (await outApi.readQoderConnect())[0]

@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.14.8';
+    var BUILD = '1.14.9';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -5620,26 +5620,13 @@ window.__ModuleLoader__.load({
       return typeof name === 'string' && name.trim() !== '' ? name.trim() : (pack.packageCode || t('panel.currentAccount'));
     }
 
-    function qoderConnectExpiring(credits) {
-      var rows = credits && Array.isArray(credits.accounts) ? credits.accounts : [];
-      var sum = 0;
-      var seen = false;
-      var nowMs = Date.now();
-      for (var index = 0; index < rows.length; index += 1) {
-        var pack = rows[index] || {};
-        var when = pack.packageEndTime || pack.expiresAt || pack.expireTime;
-        if (!when) continue;
-        var ms = Date.parse(String(when).replace(' ', 'T'));
-        if (isNaN(ms)) continue;
-        var left = ms - nowMs;
-        // 上游用 9999 年占位表示「永不到期」，别把它当临期。
-        if (left <= 0 || left > EXPIRING_WINDOW_MS) continue;
-        var remain = numberOrNull(pack.remain);
-        if (remain === null || remain <= 0) continue;
-        sum += remain;
-        seen = true;
-      }
-      return seen ? sum : null;
+    function qoderConnectPackExpiring(pack, remain, nowMs) {
+      if (remain === null || remain <= 0) return null;
+      var when = pack.packageEndTime || pack.expiresAt || pack.expireTime;
+      if (!when) return null;
+      var left = Date.parse(String(when).replace(' ', 'T')) - nowMs;
+      // 上游用 9999 年占位表示「永不到期」，别把它当临期。
+      return left > 0 && left <= EXPIRING_WINDOW_MS ? remain : null;
     }
 
     async function readQoderConnectVariant(variant) {
@@ -5677,6 +5664,7 @@ window.__ModuleLoader__.load({
         var unlimited = credits && credits.unlimited === true;
         if (!unlimited && rows.length === 0) return failure(t('reason.creditsUnavailable'));
         var accounts = [];
+        var nowMs = Date.now();
         for (var index = 0; index < rows.length; index += 1) {
           var pack = rows[index] || {};
           var remain = numberOrNull(pack.remain);
@@ -5684,7 +5672,7 @@ window.__ModuleLoader__.load({
           accounts.push({
             name: qoderConnectAccountName(pack),
             credits: remain,
-            expiringSoon: null,
+            expiringSoon: qoderConnectPackExpiring(pack, remain, nowMs),
             current: accounts.length === 0,
             regionCode: '',
             member: true,
@@ -5708,12 +5696,6 @@ window.__ModuleLoader__.load({
           });
         }
         if (accounts.length === 0) return failure(t('reason.creditsUnavailable'));
-        var expiring = qoderConnectExpiring(credits);
-        if (expiring !== null) {
-          for (var ai = 0; ai < accounts.length; ai += 1) {
-            accounts[ai].expiringSoon = expiring;
-          }
-        }
         return {
           key: 'qoderconnect:' + variant.site,
           label: t(variant.labelKey),
