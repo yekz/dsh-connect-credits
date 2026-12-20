@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.14.9';
+    var BUILD = '1.14.10';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -3070,6 +3070,8 @@ window.__ModuleLoader__.load({
       // 收起态只留最紧凑的内容：标题栏（积分总览 / 设置 / 刷新 / 展开）整条藏掉，
       // 整块面板都是「点一下展开」的热区，桌面和手机一致。
       '.dcc-panel[data-collapsed="true"] .dcc-head{display:none}',
+      // 槽位独占时用专用属性隐藏浮动层，不和实例归属共用 inline display。
+      '.dcc-panel[data-dcc-slot-only="true"]{display:none}',
       '.dcc-panel[data-collapsed="true"]{cursor:pointer}',
       // 手机上面板可拖：标题栏当把手（正文仍可滚动），拖起来有个「抓着」的手感。
       // 手机端把标题栏撑成一个够拇指按住的把手（约 26px 高、整条宽），
@@ -5995,8 +5997,8 @@ window.__ModuleLoader__.load({
           return;
         }
       }
-      // 持有者别让上一轮非持有者留下的 display:none 赖着：收起态只藏标题栏，
-      // 整块面板的 display 不该是 none。
+      // 清掉上一轮归属让位留下的内联 display。槽位独占由属性和 CSS 控制，
+      // 不会被这里的清理意外显示出来。
       if (panelNode) {
         try { panelNode.style.removeProperty('display'); } catch (error) { /* ignore */ }
       }
@@ -6395,6 +6397,10 @@ window.__ModuleLoader__.load({
       publishCredits(state);
       while (node.firstChild) node.removeChild(node.firstChild);
       var collapsed = !state.shown;
+      // 宽侧栏只在页脚槽位实际占位时交给槽位，否则浮动层（或主题嵌入层）兜底。
+      var slotOnly = collapsed && !isMobileLayout() && !isRailLayout() && slotCardVisible();
+      if (slotOnly) node.setAttribute('data-dcc-slot-only', 'true');
+      else node.removeAttribute('data-dcc-slot-only');
       if (!collapsed) node.style.removeProperty('display');
       node.setAttribute('data-collapsed', collapsed ? 'true' : 'false');
       node.removeAttribute('data-dcc-fallback');
@@ -6421,14 +6427,7 @@ window.__ModuleLoader__.load({
       node.appendChild(head);
 
       if (collapsed) {
-        // 桌面端（非手机）收起态优先交给槽位迷你卡：槽位真的占位时才把浮动层
-        // 藏掉，否则切换瞬间会出现 13px 空壳。但 claude-style 的页脚接管会把
-        // 槽位内容镜像进账号浮层，原地槽位变成 0×0 —— 这时不能再躲，必须由
-        // 浮动层顶上，不然侧栏里一块积分都看不到。窄轨同理，槽位不渲染。
-        if (!isMobileLayout() && !isRailLayout() && slotCardVisible()) {
-          node.style.display = 'none';
-          return;
-        }
+        if (slotOnly) return;
         node.style.removeProperty('display');
         if (!isMobileLayout() && !isRailLayout()) {
           node.setAttribute('data-dcc-fallback', 'slot');

@@ -485,8 +485,8 @@ handler 不该自己再判一遍源，只认宿主交给它的 peer。
 - `hideForeignPanels()` 先找页面上**别的** `.dcc-panel` 节点。一个都没有 → 归属
   是幽灵，无条件接管（`takeOwnership()`），并把面板的 `display` 清掉；
 - 有别的节点 → 照旧让位：只藏自己，不动对方；
-- 持有者每次定位都清一次自己面板的 inline `display`（收起态只藏标题栏，整块
-  面板不该是 none）；
+- 持有者定位时清理自己面板的内联 `display`；宽侧栏的槽位独占由
+  `data-dcc-slot-only` 控制，不会随归属清理被取消；
 - `mountPanel()` 挂载后清 `display`；卸载时 `releaseOwnership()` 只删除自己的
   归属，不覆盖下一份实例。
 
@@ -505,6 +505,9 @@ claude-style 0.22.x 的页脚接管会把 `sidebar.footer.action` 里的内容�
 - 只认 `[data-slot="sidebar.footer.action"] .dcc-slot-mini`；账号浮层里的克隆
   不在此作用域，浮动兜底自己也不叫这个类；
 - 宽 < 40 或高 < 16、`display:none`、`visibility:hidden` 都算不可见；
+- 默认主题宽侧栏收起时，槽位卡可见就用 `data-dcc-slot-only="true"` 隐藏浮动
+  面板；连续定位不会露出只剩边框的空壳（GitHub #1）。展开、槽位失去占位或改用
+  手机/窄轨布局时，重画会清掉标记；
 - 不可见时面板保留，打 `data-dcc-fallback="slot"`，内容复用 `buildMiniCard()`；
   面板自身去掉边框/底色/内边距，`.dcc-mini-card` 补一张不透明底卡，避免半透明
   行压在会话标题上；

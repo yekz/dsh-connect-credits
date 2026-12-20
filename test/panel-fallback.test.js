@@ -113,3 +113,145 @@ test('页脚接管期隐藏槽位卡 + overlay 标记，避免两份积分', () 
   assert.match(card, /className: 'dcc-slot-mini'/)
 })
 
+
+// 执行真实的渲染、面板归属与定位代码；DOM 只模拟这些路径用到的 API。
+function makePositionHarness() {
+  function makeNode(className = '') {
+    const attrs = new Map()
+    const priorities = new Map()
+    const children = []
+    return {
+      className, children, parentNode: null, isConnected: true,
+      get parentElement() { return this.parentNode },
+      get firstChild() { return children[0] },
+      style: {
+        display: '',
+        setProperty(name, value, priority = '') { this[name] = value; priorities.set(name, priority) },
+        getPropertyValue(name) { return this[name] ?? '' },
+        getPropertyPriority(name) { return priorities.get(name) ?? '' },
+        removeProperty(name) { delete this[name]; priorities.delete(name) },
+      },
+      setAttribute(name, value) { attrs.set(name, value) },
+      getAttribute(name) { return attrs.get(name) ?? null },
+      hasAttribute(name) { return attrs.has(name) },
+      removeAttribute(name) { attrs.delete(name) },
+      appendChild(child) {
+        child.parentNode?.removeChild(child)
+        children.push(child)
+        child.parentNode = this
+      },
+      removeChild(child) { children.splice(children.indexOf(child), 1); child.parentNode = null },
+    }
+  }
+
+  const state = { shown: false, status: 'ready', totals: { hasCredits: true, credits: 13438.07 }, groups: [{}] }
+  const layout = { rail: false, mobile: false, slotWidth: 264 }
+  const panel = makeNode('dcc-panel')
+  const slot = { isConnected: true, getBoundingClientRect: () => ({ width: layout.slotWidth, height: 76 }) }
+  const body = makeNode()
+  body.appendChild(panel)
+  const foot = makeNode()
+  foot.querySelector = () => null
+  foot.getBoundingClientRect = () => ({ width: 264, height: 96, top: 800 })
+  body.appendChild(foot)
+  const document = {
+    body,
+    querySelector(selector) {
+      if (selector === '[data-slot="sidebar.footer.action"] .dcc-slot-mini') return slot
+      if (selector === '[data-dsh-claude-part~="foot-area"]') return foot
+      return null
+    },
+    querySelectorAll: selector => selector === '.dcc-panel' ? [panel] : [],
+  }
+  const window = { innerWidth: 1280, innerHeight: 900, getComputedStyle: () => ({ display: 'block', visibility: 'visible' }) }
+  const api = new Function('document', 'window', 'panelNode', 'state', 'layout', 'makeNode', `
+    var BUILD = 'test', panel = panelNode, store = { get: () => state };
+    var console = { log() {} };
+    var lastSlotVisible = null, lastRailMode = false, dragging = false;
+    var ICONS = {}, POCKET_APP_URL = '';
+    var publishCredits = () => {}, isRtlLocale = () => false;
+    var t = key => key, fmt = String, goQuotaNode = () => null;
+    var make = (tag, cls) => makeNode(cls), makeButton = () => makeNode();
+    var groupNode = () => makeNode('group'), buildMiniCard = () => makeNode('dcc-mini-card');
+    var isRailLayout = () => layout.rail, isMobileLayout = () => layout.mobile;
+    var avatarRowRect = () => null, placeMobile = () => {};
+    ${slice('var INSTANCE_ID = BUILD', 'function make(')}
+    ${slice('function renderPanel(', 'function avatarRowRect(')}
+    ${slice('function positionPanel()', 'var dragPosition =')}
+    ${slice('function slotCardVisible()', 'function removeStalePanels')}
+    return { positionPanel, render: () => renderPanel(panel, state) };
+  `)(document, window, panel, state, layout, makeNode)
+
+  function hidden() {
+    // 仅模拟本用例依赖的一条插件 CSS；浏览器优先采用内联 display。
+    if (panel.style.display) return panel.style.display === 'none'
+    return panel.getAttribute('data-dcc-slot-only') === 'true' &&
+      source.includes('.dcc-panel[data-dcc-slot-only="true"]{display:none}')
+  }
+  return { ...api, state, layout, panel, body, foot, hidden }
+}
+
+test('默认主题宽侧栏：有积分的槽位卡可见时，持续定位也不显示折叠空壳，仍可展开', () => {
+  const h = makePositionHarness()
+  h.render()
+  h.positionPanel()
+  assert.equal(h.hidden(), true, '首次定位后只显示槽位卡')
+  h.positionPanel()
+  h.positionPanel()
+  assert.equal(h.hidden(), true, '槽位可见性未变化，不应重新显示空壳')
+
+  h.state.shown = true
+  h.render()
+  h.positionPanel()
+  assert.equal(h.hidden(), false, '展开后必须显示完整面板')
+  assert.ok(h.panel.children.some(node => node.className === 'dcc-total'))
+})
+
+test('折叠时槽位消失、恢复，或进入窄轨，仍只有对应布局的面板', () => {
+  const h = makePositionHarness()
+  h.positionPanel()
+  h.layout.slotWidth = 0
+  h.positionPanel()
+  assert.equal(h.hidden(), false)
+  assert.equal(h.panel.getAttribute('data-dcc-fallback'), 'slot')
+  assert.ok(h.panel.children.some(node => node.className === 'dcc-mini-card'))
+
+  h.layout.slotWidth = 264
+  h.positionPanel()
+  assert.equal(h.hidden(), true)
+
+  h.layout.rail = true
+  h.positionPanel()
+  assert.equal(h.hidden(), false)
+  assert.equal(h.panel.getAttribute('data-rail'), 'true')
+
+  h.layout.rail = false
+  h.positionPanel()
+  assert.equal(h.hidden(), true)
+
+  h.layout.mobile = true
+  h.render()
+  h.positionPanel()
+  assert.equal(h.hidden(), false)
+  assert.ok(h.panel.children.some(node => node.className === 'dcc-mobile-line'))
+})
+
+test('Claude-style 页脚接管后再回到默认主题，不会露出折叠空壳', () => {
+  const h = makePositionHarness()
+  h.positionPanel()
+
+  h.body.setAttribute('data-dsh-claude-footer-takeover', 'true')
+  h.layout.slotWidth = 0
+  h.positionPanel()
+  h.positionPanel()
+  assert.equal(h.panel.parentNode, h.foot)
+  assert.equal(h.hidden(), false)
+
+  h.body.removeAttribute('data-dsh-claude-footer-takeover')
+  h.layout.slotWidth = 264
+  h.positionPanel()
+  assert.equal(h.panel.parentNode, h.body)
+  assert.equal(h.hidden(), true, '解除嵌入时清除内联样式，不应影响槽位独占')
+  h.positionPanel()
+  assert.equal(h.hidden(), true)
+})
