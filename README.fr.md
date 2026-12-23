@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/l/dsh-connect-credits" alt="license"></a>
+  [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
   <a href="https://www.npmjs.com/package/dsh-connect-credits"><img src="https://img.shields.io/npm/v/dsh-connect-credits" alt="npm version"></a>
   <img src="https://img.shields.io/badge/i18n-15%20languages-blue" alt="i18n">
   <a href="https://github.com/yekz/dsh-connect-credits/actions/workflows/ci.yml"><img src="https://github.com/yekz/dsh-connect-credits/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -173,4 +173,4 @@ Les données de crédits proviennent des routes de connecteurs sur lesquels l’
 
 ## Licence
 
-GPL-2.0.
+[MITNC-1.0](https://github.com/the-shop/mitnc/blob/main/LICENSE).

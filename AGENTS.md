@@ -56,4 +56,4 @@
 
 ## License
 
-GPL-2.0。
+MITNC-1.0（见 LICENSE，SPDX: LicenseRef-MITNC-1.0）。

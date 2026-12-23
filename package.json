@@ -42,7 +42,7 @@
     "test": "node --test test/*.test.js",
     "gen:locales": "node tools/gen-locales.mjs"
   },
-  "license": "GPL-2.0",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/yekz/dsh-connect-credits.git"
