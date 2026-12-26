@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-connect-credits',
   factory(require) {
-    var BUILD = '1.14.10';
+    var BUILD = '1.14.11';
     // React 只用于 DSH 设置窗口的「积分总览」页与侧栏槽位迷你卡。
     var React = null;
     try { React = require('react'); } catch (error) { /* 老宿主没有 React：不注册设置页 */ }
@@ -21,7 +21,7 @@ window.__ModuleLoader__.load({
     var ARMORY_ENTRY_KEY = 'dsh-armory/entry';
     // 上一次成功读到的积分快照：打开 App 先拿它渲染（毫秒级），后台再刷新覆盖。
     var CREDITS_CACHE_KEY = 'dsh-connect-credits:cache';
-    var POLL_MS = 120000;
+    var POLL_MS = 30000;
     var FETCH_TIMEOUT_MS = 10000;
     // ═══════════════════════════════════════════════════════════════════════
     // i18n 单源：所有用户可见文案只在这里定义，语言只跟随 DSH locale。
@@ -5073,7 +5073,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    async function fillKnownCredits(source, accounts, force, data) {
+    async function fillKnownCredits(source, accounts, force, data, fastOnly) {
       var missing = false;
       var index;
       for (index = 0; index < accounts.length; index += 1) {
@@ -5082,7 +5082,7 @@ window.__ModuleLoader__.load({
         if (accounts[index].credits === null || accounts[index].expiringSoon === null) { missing = true; break; }
       }
       if (!missing) return accounts;
-      var index2 = await readAccountCredits(source, force);
+      var index2 = fastOnly ? null : await readAccountCredits(source, force);
       var byId = index2 ? index2.byId : {};
       var byName = index2 ? index2.byName : {};
       for (index = 0; index < accounts.length; index += 1) {
@@ -5112,7 +5112,7 @@ window.__ModuleLoader__.load({
       return accounts;
     }
 
-    async function readSource(source, force) {
+    async function readSource(source, force, fastOnly) {
       // 走连接器的 detail=fast 首屏文档：只读本机已缓存的账号/积分，实测 4–17ms。
       // 完整 /usage 冷读上游要 10–20s，会撞上 FETCH_TIMEOUT_MS=10s，把这一路画成
       // 「读取超时」；同一路由缓存热了又快得起来，就是面板一会儿失败一会儿成功。
@@ -5140,7 +5140,7 @@ window.__ModuleLoader__.load({
           return { ok: false, missing: true, reason: data.error };
         }
         var accounts = readAccounts(source, data);
-        await fillKnownCredits(source, accounts, force, data);
+        await fillKnownCredits(source, accounts, force, data, fastOnly);
         return {
           ok: true,
           accounts: accounts,
@@ -5181,14 +5181,21 @@ window.__ModuleLoader__.load({
         return { ok: false, code: 'no-connection', reason: t('reason.noConnection') };
       }
       var controller = typeof AbortController === 'function' ? new AbortController() : null;
-      var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 25000) : null;
+      // 部分宿主不响应 abort，仍须在本地结束等待并释放刷新锁。
+      var timer;
+      var deadline = new Promise(function (resolve) {
+        timer = setTimeout(function () {
+          resolve({ ok: false, error: { message: t('reason.timeout') } });
+          if (controller) controller.abort();
+        }, timeoutMs || 25000);
+      });
       try {
-        var result = await connection.rpc.call(
+        var result = await Promise.race([deadline, connection.rpc.call(
           '/api',
           'channel-pack',
           { method: method, payload: payload || {} },
           controller ? controller.signal : undefined
-        );
+        )]);
         if (result && result.ok === false) {
           var code = result.error && (result.error.code || result.error.message);
           return { ok: false, reason: code ? String(code) : t('reason.rejected') };
@@ -5820,22 +5827,109 @@ window.__ModuleLoader__.load({
     var alive = true;
     var refreshing = false;
 
-    async function refresh(force) {
-      if (refreshing) return;
+    var pendingForce = false;
+    var activeSources = [];
+    var extraOrder = ['ofm', 'doubao', 'qwenwork', 'minimaxcode', 'qoderconnect'];
+
+    function extraRank(group) {
+      return extraOrder.indexOf(group.key.split(':')[0]);
+    }
+
+    // 快照过期时空值不抹掉上轮补读的数字。只对同一账号沿用，0 是有效新值。
+    function keepKnownBalances(result, previous) {
+      if (!previous.ok) return;
+      var known = new Map();
+      previous.accounts.forEach(function (row) {
+        known.set(row.id ? 'id:' + row.id : 'name:' + row.name, row);
+      });
+      result.accounts.forEach(function (row) {
+        var old = known.get(row.id ? 'id:' + row.id : 'name:' + row.name);
+        if (!old) return;
+        if (row.credits === null) row.credits = old.credits;
+        if (row.expiringSoon === null) row.expiringSoon = old.expiringSoon;
+      });
+    }
+
+    // 首次载入也保留磁盘快照中尚未返回的区域。buildGroups 会重算分组字段，
+    // 因此附加渠道只传浅拷贝，不能修改正在显示的 state。
+    function previousSource(groups, source) {
+      var group = groups.find(function (item) { return item.key === source.channel; });
+      var block = group && group.blocks.find(function (item) { return item.regionCode === source.regionCode; });
+      return block || { ok: false, missing: true };
+    }
+
+    async function refresh(force, fastOnly) {
+      if (!alive) return;
+      if (refreshing) {
+        if (force === true) pendingForce = true;
+        return;
+      }
       refreshing = true;
-      patch({ status: store.get().status === 'ready' ? 'refreshing' : 'loading' });
+      var closed = false;
+      var previewTimer = null;
       try {
-        // 额度走 opencode-go 自己的只读远程，和积分源并发读取；它失败只影响额度卡。
-        var quotaPromise = readGoQuota();
-        // 手动刷新把 force 传到底：模型目录与逐账号余额都绕过各自的缓存，
-        // 账号刚更新完立刻能在面板上看到新数字。
-        var results = await Promise.all(SOURCES.map(function (source) { return readSource(source, force === true); }));
-        var traeCatalog = await readTraeCatalog(force === true);
-        var freeModel = await readFreeModel();
-        var doubao = await readDoubao();
-        var qwenWork = await readQwenWork();
-        var miniMaxCode = await readMiniMaxCode();
-        var qoderConnect = await readQoderConnect();
+        var previous = store.get().groups;
+        var results = SOURCES.map(function (source) { return previousSource(previous, source); });
+        var previewExtras = previous.filter(function (group) {
+          return !SOURCES.some(function (source) { return source.channel === group.key; });
+        });
+        function showPreview() {
+          previewTimer = null;
+          if (!alive) return;
+          previewExtras.sort(function (a, b) { return extraRank(a) - extraRank(b); });
+          var partial = buildGroups(results, previewExtras.map(function (group) { return Object.assign({}, group); }));
+          if (!partial.groups.length && !previous.length) return;
+          patch({ status: 'refreshing', groups: partial.groups, totals: partial.totals, failures: partial.failures });
+        }
+        function schedulePreview() {
+          if (!closed && !fastOnly && previewTimer === null) previewTimer = setTimeout(showPreview, 100);
+        }
+        function replaceExtras(prefix, groups) {
+          previewExtras = previewExtras.filter(function (group) { return !group.key.startsWith(prefix); })
+            .concat(groups.filter(function (group) { return group && !group.missingPlugin; }));
+          schedulePreview();
+        }
+        if (!fastOnly) patch({ status: previous.length ? 'refreshing' : 'loading' });
+        var changed = false;
+        var sourceReads = Promise.all(SOURCES.map(async function (source, index) {
+          // 快轮只查已发现的区域，不探测缺失插件，不触发上游逐账号补读。
+          if (fastOnly && !activeSources[index]) return;
+          var result = await readSource(source, force === true, fastOnly);
+          if (fastOnly) {
+            if (!result.ok) return;
+            keepKnownBalances(result, results[index]);
+            if (results[index].ok && JSON.stringify(result.accounts) === JSON.stringify(results[index].accounts)) return;
+          }
+          results[index] = result;
+          changed = true;
+          schedulePreview();
+        }));
+        if (fastOnly) {
+          await sourceReads;
+          if (!alive || !changed) return;
+          var quick = buildGroups(results, previewExtras.map(function (group) { return Object.assign({}, group); }));
+          // 仅更新积分，额度卡和页脚仍显示上次完整刷新时间。
+          patch(quick);
+          return;
+        }
+        // 各读取器内部保留必要的前后依赖，独立渠道同时启动。
+        var batch = await Promise.all([
+          sourceReads, readGoQuota(), readTraeCatalog(force === true),
+          readFreeModel().then(function (value) { replaceExtras('ofm:', value.groups); return value; }),
+          readDoubao().then(function (value) { replaceExtras('doubao', [value]); return value; }),
+          readQwenWork().then(function (value) { replaceExtras('qwenwork:', value); return value; }),
+          readMiniMaxCode().then(function (value) { replaceExtras('minimaxcode', [value]); return value; }),
+          readQoderConnect().then(function (value) { replaceExtras('qoderconnect:', value); return value; })
+        ]);
+        if (!alive) return;
+        activeSources = results.map(function (result) { return result.ok; });
+        var goQuota = batch[1];
+        var traeCatalog = batch[2];
+        var freeModel = batch[3];
+        var doubao = batch[4];
+        var qwenWork = batch[5];
+        var miniMaxCode = batch[6];
+        var qoderConnect = batch[7];
         // 依赖插件没装：外层就把这一路摘掉，只记一条安装提示；不要把它当成
         // 「读取失败」，也不要让缺失的渠道在面板上显示成 0 或报错。
         var missing = [];
@@ -5864,8 +5958,6 @@ window.__ModuleLoader__.load({
           if (extra && !extra.missingPlugin) extras.push(extra);
         }
         var built = buildGroups(results, extras);
-        var goQuota = await quotaPromise;
-        if (!alive) return;
         // 额度偶尔读失败就沿用上次读数，不能把三圆环清掉；只有真正没安装才隐藏。
         if (!goQuota && store.get().goQuota) goQuota = store.get().goQuota;
         modelTags = buildModelTags(results, [{ provider: 'trae', models: traeCatalog }]);
@@ -5893,11 +5985,16 @@ window.__ModuleLoader__.load({
         var message = String((error && error.message) || error || t('reason.readFailed'));
         patch({
           status: store.get().groups && store.get().groups.length > 0 ? 'ready' : 'error',
-          failures: [{ source: 'credits', reason: message }],
-          updatedAt: Date.now()
+          failures: [{ source: 'credits', reason: message }]
         });
       } finally {
+        closed = true;
+        if (previewTimer !== null) clearTimeout(previewTimer);
         refreshing = false;
+        if (pendingForce && alive) {
+          pendingForce = false;
+          refresh(true);
+        }
       }
     }
 
@@ -6517,7 +6614,8 @@ window.__ModuleLoader__.load({
         phoneLink.target = '_blank';
         phoneLink.rel = 'noopener noreferrer';
         foot.appendChild(phoneLink);
-        foot.appendChild(make('span', null, t('panel.footUpdated', { time: stamp, version: BUILD })));
+        foot.appendChild(make('span', null, state.status === 'refreshing'
+          ? t('panel.loading') : t('panel.footUpdated', { time: stamp, version: BUILD })));
         node.appendChild(foot);
       }
     }
@@ -8967,11 +9065,14 @@ window.__ModuleLoader__.load({
 
         safeEffect(ctx, function () {
           refresh();
+          var tick = 0;
           var timer = setInterval(function () {
-            if (document.visibilityState !== 'hidden') refresh();
+            if (document.visibilityState !== 'hidden') refresh(false, ++tick % 4 !== 0);
           }, POLL_MS);
           function onVisible() {
-            if (document.visibilityState !== 'hidden') refresh();
+            if (document.visibilityState === 'hidden') return;
+            tick = 0;
+            refresh();
           }
           document.addEventListener('visibilitychange', onVisible);
           return function () {

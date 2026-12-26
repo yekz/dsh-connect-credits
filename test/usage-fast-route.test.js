@@ -24,7 +24,7 @@ function slice(start, end) {
 }
 
 test('readSource 的 usage URL 必须精确带 detail=fast，走首屏文档避开上游冷读', () => {
-  const body = slice('async function readSource(source, force)', '// ── our-free-model 的渠道')
+  const body = slice('async function readSource(source, force, fastOnly)', '// ── our-free-model 的渠道')
   assert.match(body, /region=' \+ encodeURIComponent\(source\.region\) \+ '&detail=fast'/)
   assert.doesNotMatch(body, /region=' \+ encodeURIComponent\(source\.region\) \+ ['"]\s*\n/)
 

@@ -166,3 +166,11 @@ test('/account-credits 不存在（老连接器 404）时退到顶层 credits，
   assert.equal(read.accounts[0].credits, null)
   assert.equal(read.accounts[0].expiringSoon, null)
 })
+
+test('快轮快照缺字段也不调用逐账号上游', async () => {
+  const h = makeHarness()
+  h.state.usage = { pool: { accounts: [{ accountName: '甲', credits: 5 }] } }
+  const result = await h.readSource(sourceDef, false, true)
+  assert.equal(result.accounts[0].credits, 5)
+  assert.equal(h.state.calls, 0)
+})

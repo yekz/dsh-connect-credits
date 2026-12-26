@@ -151,7 +151,7 @@ test('404 = 插件没装只提示安装；401/403 静默隐藏', async () => {
 })
 
 test('refresh() 把 qoder-connect 并进 extras 与 missingPlugins', () => {
-  assert.match(source, /var qoderConnect = await readQoderConnect\(\)/)
+  assert.match(source, /readQoderConnect\(\)/)
   assert.match(source, /freeModel\.groups\.concat\(\[doubao\], qwenWork, \[miniMaxCode\], qoderConnect\)/)
   assert.match(source, /addMissingPlugin\(missing, 'dsh-qoder-connect'\)/)
 })
