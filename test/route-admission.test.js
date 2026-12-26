@@ -1,8 +1,8 @@
-// 宿主准入：四条 Host 路由都声明 auth: required，准入由 webServer 完成并把 peer 交给
-// handler；拿到 peer 就不再重跑 connection.admit（桌面壳 dsh-app:// 转发会被它误判 403）。
+// 四条路由均声明 auth: required。支持统一准入的 webServer 将已认证的 peer 交给
+// handler。插件检查身份后不再重跑 connection.admit，避免桌面转发二次判源。
 // 宿主没交 peer 时才回退到 admit，拒绝时不能透传业务读数，也不能把方法抽成裸函数丢掉 this。
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
@@ -28,7 +28,10 @@ function usage() {
   }
 }
 
-function setup(admission = { peer: {} }, options = {}) {
+const operator = { id: 'operator', ctx: {}, async dispose() {} }
+const owner = { ...operator, principal: { kind: 'owner' }, signal: new AbortController().signal }
+
+function setup(admission = { peer: operator }, options = {}) {
   const routes = new Map()
   const admitCalls = []
   const gatewayCalls = []
@@ -38,7 +41,8 @@ function setup(admission = { peer: {} }, options = {}) {
     admit(req) {
       if (this.owner !== 'host-connection') throw new Error('lost this')
       admitCalls.push(req)
-      return admission
+      if (options.throwAdmit) throw new Error('unavailable')
+      return options.missingResult ? undefined : admission
     }
   }
   const connection = options.noConnection ? undefined : new FakeConnection()
@@ -63,6 +67,7 @@ function setup(admission = { peer: {} }, options = {}) {
       })
     }
   }
+  if (options.noAdmit) connection.admit = undefined
   apply(ctx)
   return { routes, connection, admitCalls, gatewayCalls }
 }
@@ -83,9 +88,11 @@ async function call(route, method = 'GET', body, peer) {
 
 test('四条 Host 路由都声明 auth: required', () => {
   const { routes } = setup()
+  assert.equal(routes.size, PATHS.length)
   for (const path of PATHS) {
     const route = routes.get(path)
     assert.ok(route, `${path} 没有注册`)
+    assert.equal(route.kind, 'exact')
     assert.equal(route.auth, 'required', `${path} 必须走宿主准入`)
   }
 })
@@ -117,7 +124,7 @@ test('admit 放行后路由照常工作', async () => {
 })
 
 test('宿主交了 peer 就不再重跑 admit：桌面壳 dsh-app:// 转发不再被误判 403', async () => {
-  const peer = { principal: { kind: 'owner' } }
+  const peer = owner
   // admit 恒拒绝，模拟桌面壳转发时重跑源校验得到的 403；peer 在场必须直接放行。
   const { routes, admitCalls, gatewayCalls } = setup({ rejection: 403 })
   const theme = await call(routes.get(PATHS[0]), 'GET', undefined, peer)
@@ -132,7 +139,7 @@ test('宿主交了 peer 就不再重跑 admit：桌面壳 dsh-app:// 转发不�
 })
 
 test('没有 peer 也调不了 admit 时仍然 fail closed', async () => {
-  const { routes, admitCalls } = setup({ peer: {} }, { noConnection: true })
+  const { routes, admitCalls } = setup(undefined, { noConnection: true })
   for (const path of PATHS) {
     const result = await call(routes.get(path))
     assert.equal(result.status, 403, `${path} 缺 peer 且缺 connection 时必须拒绝`)
@@ -140,8 +147,95 @@ test('没有 peer 也调不了 admit 时仍然 fail closed', async () => {
   assert.deepEqual(admitCalls, [])
 })
 
-test('package.json 声明 engines.dsh >= 0.2.0', () => {
+const requests = [[0, 'GET'], [1, 'GET'], [2, 'GET'], [2, 'POST'], [3, 'POST']]
+const validBody = JSON.stringify({ groups: [{ words: 'fixture' }] })
+const file = name => join(process.env.DSH_HOME, 'dsh-connect-credits', name + '.json')
+
+async function assertDenied(host, status, peer) {
+  for (const [i, method] of requests) {
+    const result = await call(host.routes.get(PATHS[i]), method, method === 'POST' ? validBody : undefined, peer)
+    assert.equal(result.status, status, method + ' ' + PATHS[i])
+    assert.equal(result.json, null)
+  }
+  assert.deepEqual(host.gatewayCalls, [])
+  for (const name of ['keywords', 'snapshot']) assert.equal(existsSync(file(name)), false)
+}
+
+test('回退只接受明确的准入结果，异常或不明状态一律 403', async () => {
+  for (const result of [null, false, true, {}, [], { peer: {} }, { peer: null }, { peer: true },
+    { rejection: '401' }, { rejection: 200 }, { rejection: 999 }, { rejection: null, peer: owner },
+    Promise.resolve({ peer: owner })]) {
+    await assertDenied(setup(result), 403)
+  }
+  for (const options of [{ missingResult: true }, { throwAdmit: true }, { noAdmit: true }, { noConnection: true }]) {
+    await assertDenied(setup(undefined, options), 403)
+  }
+})
+
+test('不接受异步准入，Promise 拒绝不能变成未处理异常', async () => {
+  await assertDenied(setup(Promise.reject(new Error('unexpected async admit'))), 403)
+})
+
+test('拒绝先于方法判断，已获准的错误方法才回 405', async () => {
+  const host = setup({ rejection: 401 })
+  for (const path of PATHS) {
+    assert.equal((await call(host.routes.get(path), 'DELETE')).status, 401)
+    assert.equal((await call(host.routes.get(path), 'DELETE', undefined, owner)).status, 405)
+  }
+  assert.deepEqual(host.gatewayCalls, [])
+})
+
+test('回退拒绝优先，合法 POST 也不能落盘', async () => {
+  for (const rejection of [401, 403, 503]) {
+    await assertDenied(setup({ rejection, peer: owner }), rejection)
+  }
+})
+
+test('第三参只认有效 owner，错误身份不能再回退', async () => {
+  for (const peer of [null, false, true, {}, operator, { ...owner, principal: null }, { ...owner, signal: undefined }]) {
+    const host = setup()
+    await assertDenied(host, 403, peer)
+    assert.deepEqual(host.admitCalls, [])
+  }
+})
+
+test('两条路径都拒绝非 owner 和已撤销的 peer', async () => {
+  for (const [peer, status] of [
+    [{ ...owner, principal: { kind: 'share-viewer' } }, 403],
+    [{ ...owner, signal: AbortSignal.abort() }, 401],
+  ]) {
+    await assertDenied(setup({ peer }), status)
+    const host = setup()
+    await assertDenied(host, status, peer)
+    assert.deepEqual(host.admitCalls, [])
+  }
+})
+
+test('宿主 peer、回退 owner 和旧 operator 均能写入，拒绝不能覆盖已有文件', async () => {
+  try {
+    for (const [words, peer, fallback] of [
+      ['direct', owner, owner], ['fallback', undefined, owner], ['legacy', undefined, operator],
+    ]) {
+      const host = setup({ peer: fallback })
+      const body = JSON.stringify({ groups: [{ words }] })
+      for (const [i, name] of [[2, 'keywords'], [3, 'snapshot']]) {
+        const route = host.routes.get(PATHS[i])
+        assert.equal((await call(route, 'POST', body, peer)).status, 200)
+        const saved = readFileSync(file(name), 'utf8')
+        assert.equal(JSON.parse(saved).groups[0].words, words)
+        assert.equal((await call(setup({ rejection: 401 }).routes.get(PATHS[i]), 'POST', validBody)).status, 401)
+        assert.equal(readFileSync(file(name), 'utf8'), saved)
+      }
+      assert.equal(host.admitCalls.length, peer ? 0 : 2)
+    }
+  } finally {
+    for (const name of ['keywords', 'snapshot']) rmSync(file(name), { force: true })
+  }
+})
+
+test('清单和文档统一声明 DSH 预发布范围', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  const range = pkg.engines && pkg.engines.dsh
-  assert.match(range || '', /^>=0\.2\.0(?:-|\s|$)/, `engines.dsh 实际为 ${range}`)
+  assert.equal(pkg.engines?.dsh, '>=0.2.0-0')
+  const doc = readFileSync(new URL('../docs/DETAIL.md', import.meta.url), 'utf8')
+  assert.ok(doc.includes('`engines.dsh` = `' + pkg.engines.dsh + '`'))
 })
