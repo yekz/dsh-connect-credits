@@ -21,7 +21,7 @@ function routesFromHost() {
     inject(names, factory) {
       factory({
         effect: task => task(),
-        connection: { admit: () => ({ peer: {} }) },
+        connection: { admit: () => ({ peer: { id: 'operator', ctx: {}, async dispose() {} } }) },
         webServer: {
           register(route) {
             routes.set(route.path, route.handler)

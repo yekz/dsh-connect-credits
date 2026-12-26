@@ -182,22 +182,36 @@ export function apply(ctx) {
 
   ctx.inject(['webServer', 'connection'], scoped => {
     scoped.effect(() => {
-      // 四条 Host 路由都声明 auth: 'required'，准入由 webServer 自己完成：它先做
-      // Host/Origin 源校验与凭据校验，再把准入的 peer 作为第三个参数交给 handler。
-      // 这里只认这个 peer —— 拿到 peer 就说明宿主已经放行。
-      //
-      // 不能拿原始 req 再跑一遍 connection.admit()：桌面壳把页面请求从
-      // dsh-app://app 转发进来时，宿主自己的准入已经放行（peer 都在），这一步却
-      // 仍返回 403，于是桌面上每条 Host 路由都成了 forbidden（快照、关键词都写不
-      // 进文件）。只有宿主没交 peer 时（旧宿主或非标准挂载）才回退到 admit，仍
-      // 保持 fail closed：既拿不到 peer 又调不了 admit 时一律拒绝。
+      // 这里处理的是共享配置、主题和账户数据。身份只能来自宿主，不能从请求推断。
+      // 旧版 OperatorPeer 没有 principal 和 signal，只允许从同步 admit 的成功分支进入。
+      const peerRejection = (peer, allowOperator) => {
+        if (!peer || typeof peer !== 'object' || Array.isArray(peer)) return 403
+        if (typeof peer.id !== 'string' || !peer.id || !peer.ctx || typeof peer.dispose !== 'function') return 403
+        if (allowOperator && !('principal' in peer) && !('signal' in peer)) return undefined
+        if (peer.principal?.kind !== 'owner') return 403
+        if (peer.signal?.aborted === true) return 401
+        return peer.signal?.aborted === false ? undefined : 403
+      }
+
       const admissionRejection = (req, peer) => {
-        if (peer) return undefined
-        const connection = scoped.connection
-        if (!connection || typeof connection.admit !== 'function') return 403
         try {
+          // 新版 webServer 已执行 required。不能重跑源校验，也不能给无效身份第二次机会。
+          if (peer !== undefined) return peerRejection(peer, false)
+          const connection = scoped.connection
+          if (typeof connection?.admit !== 'function') return 403
           const admission = connection.admit(req)
-          return admission && typeof admission.rejection === 'number' ? admission.rejection : undefined
+          if (!admission || typeof admission !== 'object' || Array.isArray(admission)) return 403
+          // admit 是同步契约。异常的异步实现不可放行，也不能留下未处理的拒绝。
+          if (typeof admission.then === 'function') {
+            void Promise.resolve(admission).catch(() => {})
+            return 403
+          }
+          if ('rejection' in admission) {
+            const status = admission.rejection
+            return [401, 403, 503].includes(status) ? status : 403
+          }
+          if (!Object.hasOwn(admission, 'peer')) return 403
+          return peerRejection(admission.peer, true)
         } catch {
           return 403
         }
